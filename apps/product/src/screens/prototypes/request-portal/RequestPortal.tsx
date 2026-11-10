@@ -6,8 +6,18 @@
  * category column filters it; it is never a second list. Navigation is the
  * three tiers of PageTemplate: Login (1) · Information Request, help links and
  * progress (2) · engagement, status filter, Select All and bulk actions (3).
+ * The sender's own user is signed in to the platform, so their tiers are the
+ * product's: the main menu with Documents current (1) · All documents ·
+ * Requests (2) · the company, Open company and progress, then the tools (3).
+ * Info Request opens the New Information Request builder in place (NewRequest.tsx):
+ * the tiers stay, and sending adds the requests to this list as Pending.
+ * After a send, "Email & link" (Tier 3) reopens the email, copies each
+ * recipient's link and resends. A company with no requests (`state=empty`)
+ * shows one centred empty state: New Info Request (Blank) or Start from a
+ * template for the sender, a line of copy for the responder. Categories the
+ * sender added join the set's own (the company's default list).
  *
- * Every count — the ring, "N remaining", the category tallies, the filters —
+ * Every count — the progress bar, "N remaining", the category tallies, the filters —
  * derives from the same `requests` array (P1.3). Bulk actions act only on
  * requests that are selected AND visible AND eligible (P1.1, P1.2).
  *
@@ -16,18 +26,24 @@
  * Prototype switches (scenario.ts, kept in the URL): who sent the request
  * (Scalar → company, Scalar → fund admin, firm → portfolio company), who is
  * looking (the responder, or the sender's own user, who may change the due
- * date), and whether the link has expired (then only ExpiredLink shows, until
+ * date, and sees the platform's design: request progress as on Company ›
+ * Documents, a "Sent to" filter under the categories, and Info Request at the
+ * end of Tier 3), and whether the link has expired (then only ExpiredLink shows, until
  * the recipient logs in).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import {
-  Alert, Avatar, Banner, Button, FileRow, Checkbox, CompanyDropdown, CompanyDropdownPanel, CompanyInfo, ContextMenu, EmptyState, FilterDropdown,
-  FormField, Icon, InformationLabel, MainMenuItem, MenuDivider, MenuItem, Notification, Overline, PageTemplate, PrimaryMenu, ProgressBar,
+  Alert, Avatar, Badge, Banner, Button, FileRow, Checkbox, CompanyDropdown, CompanyDropdownPanel, CompanyInfo, ContextMenu, EmptyState, FilterDropdown,
+  FormField, Icon, InformationLabel, Link, MainMenuItem, MenuDivider, MenuItem, Notification, Overline, PageTemplate, PrimaryMenu, ProgressBar,
   Radio, RadioGroup, ScalarProvider, SecondaryMenu, SecondaryMenuItem, SegmentedControl, Select, SelectMenu, SelectMenuOption,
-  SubmenuItem, TertiaryMenu, Text, Toast, ToastViewport, ToolSwitch, breakpoint, color, elevation, icons, radius, size, space, zIndex,
+  SearchBar, Selector, SubmenuItem, TertiaryMenu, Text, Toast, ToastViewport, ToolSwitch, breakpoint, color, elevation, icons, radius, size, space, zIndex,
   glyphs, type ToolSwitchValue,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../../types.js';
+import { href } from '../../../router.js';
+import { routes } from '../../../routes.js';
+import { PageHeader } from '../../../shell/PageHeader.js';
+import { ToolbarKebab } from '../../../shell/Toolbar.js';
 import { ExpiredLink } from './ExpiredLink.js';
 import { AI_BUTTON_STYLE, ExpressModeDialog, type ExpressPlan } from './ExpressMode.js';
 import { CATEGORIES_FOR, INTRODUCTION, REQUEST_META, seedFor } from './fixtures.js';
@@ -35,6 +51,9 @@ import { byNumber, formatBytes, isResolved, matchesStatus, requestNumber, type R
 import {
   ContactDialog, DelegateDialog, DueDateDialog, HelpDialog, LoginDialog, PrivacyDialog, type PortalDialog,
 } from './PortalModals.js';
+import { rememberRequestsTab } from './requestsTab.js';
+import { EmailLinkDialog } from './EmailReview.js';
+import { NewRequestView } from './NewRequest.js';
 import { RequestRow } from './RequestRow.js';
 import { SCENARIOS, SCENARIO_IDS, usePrototypeConfig, type LinkState, type Viewer } from './scenario.js';
 import { peekRequests, usePortalStore } from './store.js';
@@ -44,6 +63,7 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'completed', label: 'Completed' },
 ];
+
 
 const fmt = (iso: string) => { const [y, m, d] = iso.split('-'); return `${m}/${d}/${y}`; };
 
@@ -88,14 +108,28 @@ export function RequestPortal({ state }: ScreenProps) {
   // A company from another scenario never carries over.
   useEffect(() => { setCompanyId(SCENARIOS[config.scenario].companies[0]!.id); }, [config.scenario]);
   const requestSet = scenario.requestSet;
-  const CATEGORIES = CATEGORIES_FOR[requestSet];
   const seed = useCallback(() => seedFor(state, companyIndex, requestSet), [state, companyIndex, requestSet]);
   const store = usePortalStore(storeKey(state, scenario.id, company.id), seed);
+  // The set's categories, then any the sender added (Add category): the company's default list.
+  const CATEGORIES = useMemo(() => [
+    ...CATEGORIES_FOR[requestSet],
+    ...store.categories.filter((c) => !CATEGORIES_FOR[requestSet].some((b) => b.id === c.id)),
+  ].sort((a, b) => a.order - b.order), [requestSet, store.categories]);
   const [loggedIn, setLoggedIn] = useState<string | null>(null);
   const [companyMenu, setCompanyMenu] = useState(false);
   // The sender's own user (Scalar or firm) is signed in to the platform, so an expired link never stops them.
   const isSender = config.viewer === 'sender';
+  /** PROTOTYPE: a recipient's link is this request's responder view plus their token. The real one is a magic link. */
+  const linkFor = (token: string) => {
+    const path = window.location.hash.replace(/^#/, '').split('?')[0] ?? '';
+    const q = new URLSearchParams({ state, scenario: scenario.id, viewer: 'responder', link: 'active', controls: 'off', invite: token });
+    return `${window.location.origin}${window.location.pathname}#${path}?${q.toString()}`;
+  };
   const [tool, setTool] = useState<ToolSwitchValue>('valuations');
+  // Info Request opens the builder here, in the portal's own chrome; it never leaves the page.
+  // `start`: the empty state opens it on Blank, or with the template field focused.
+  const [building, setBuilding] = useState<null | { template?: string; focusTemplate?: boolean }>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
   // An expired link shows nothing of the request until the recipient logs in.
   const expired = config.link === 'expired' && !loggedIn && !isSender;
   const mobile = useMobile();
@@ -103,6 +137,8 @@ export function RequestPortal({ state }: ScreenProps) {
   const intro = INTRODUCTION.map((p) => p.replace('{company}', company.name).replace('{sender}', scenario.senderName));
   const [introOpen, setIntroOpen] = useState(true);
   const [category, setCategory] = useState<string>('all');
+  // Sender only: whose requests the list shows ("Sent to" under the categories).
+  const [recipient, setRecipient] = useState<string>('all');
   const showIntro = () => { setCategory('all'); setIntroOpen(true); };
   const [expandMenu, setExpandMenu] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -134,7 +170,11 @@ export function RequestPortal({ state }: ScreenProps) {
   const total = all.length;
   const resolvedCount = all.filter(done).length;
   const remaining = total - resolvedCount;
-  const visible = all.filter((r) => (category === 'all' || r.categoryId === category) && matchesStatus(r, statusFilter, every));
+  // Who a request is with: the original recipient, or whoever it was delegated to.
+  const recipientOf = (r: (typeof all)[number]) => r.delegatee ?? scenario.recipient.name;
+  const recipients = [scenario.recipient.name, ...[...new Set(all.map((r) => r.delegatee).filter((d): d is string => !!d))]];
+  const forRecipient = (r: (typeof all)[number]) => !isSender || recipient === 'all' || recipientOf(r) === recipient;
+  const visible = all.filter((r) => (category === 'all' || r.categoryId === category) && forRecipient(r) && matchesStatus(r, statusFilter, every));
   const visibleIds = visible.map((r) => r.id);
   const categoriesInUse = CATEGORIES.filter((c) => all.some((r) => r.categoryId === c.id));
 
@@ -149,7 +189,7 @@ export function RequestPortal({ state }: ScreenProps) {
   }, [visibleKey]);
 
   // A different company's (or scenario's) list starts with nothing selected or open.
-  useEffect(() => { setSelected(new Set()); setExpanded(new Set()); setCategory('all'); setIntroOpen(true); }, [company.id, scenario.id]);
+  useEffect(() => { setSelected(new Set()); setExpanded(new Set()); setCategory('all'); setRecipient('all'); setIntroOpen(true); }, [company.id, scenario.id]);
 
   const selectedVisible = visible.filter((r) => selected.has(r.id));
   const allChecked = visible.length > 0 && selectedVisible.length === visible.length;
@@ -219,7 +259,7 @@ export function RequestPortal({ state }: ScreenProps) {
     },
   };
 
-  const clearFilters = () => { setCategory('all'); setStatusFilter('all'); };
+  const clearFilters = () => { setCategory('all'); setRecipient('all'); setStatusFilter('all'); };
   const statusText = STATUS_OPTIONS.find((o) => o.value === statusFilter)!.label;
 
   const expressButton = (
@@ -280,7 +320,9 @@ export function RequestPortal({ state }: ScreenProps) {
               name: (
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: space.l, width: '100%' }}>
                   <span>{x.company.name}</span>
-                  <Text as="span" step="s" tone={x.complete ? 'positive' : 'secondary'}>{x.complete ? 'Complete' : `${x.resolved}/${x.total}`}</Text>
+                  {x.total === 0
+                    ? <Badge aria-label="No requests">0</Badge>
+                    : <Text as="span" step="s" tone={x.complete ? 'positive' : 'secondary'}>{x.complete ? 'Complete' : `${x.resolved}/${x.total}`}</Text>}
                 </span>
               ),
             }))}
@@ -290,8 +332,50 @@ export function RequestPortal({ state }: ScreenProps) {
     </span>
   );
 
-  const navigation = (
+  // The sender's own user is signed in to the platform: Tier 1 is the product's own bar (AppFrame), Documents current.
+  // Tier 1 never shrinks: in PageTemplate's column a long request list would squeeze it below the product's 48px.
+  const navStyle = { flexShrink: 0 } as const;
+  const platformNavigation = (
     <PrimaryMenu
+      style={navStyle}
+      logo={
+        <a href={href(routes.home)} aria-label="Scalar home" style={{ display: 'inline-flex' }}>
+          <img className="scalar-primary-menu__logo" src="./assets/firm-logo.jpg" alt="" />
+        </a>
+      }
+      end={
+        <>
+          <SearchBar readOnly onClick={() => notify('info', 'Search is not part of this prototype.')} />
+          <Notification unread onClick={() => notify('info', 'Notifications are not part of this prototype.')} />
+          <ToolSwitch value={tool} onChange={setTool} />
+          <button type="button" aria-label={`${scenario.senderUser.name} — user menu`} title={scenario.senderUser.name}
+            onClick={() => notify('info', `Signed in as ${scenario.senderUser.name} (${scenario.senderRole}).`)}
+            style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
+            <Avatar size="s" className="scalar-avatar--ringed" initials={scenario.senderUser.initials} alt={scenario.senderUser.name} />
+          </button>
+          <button type="button" className="scalar-primary-menu__more" aria-label="More actions"
+            onClick={() => notify('info', 'The actions menu is not part of this prototype.')}>
+            <Icon size="l" tone="inherit"><icons.MoreVert /></Icon>
+          </button>
+        </>
+      }
+    >
+      <MainMenuItem href={href(routes.intelligence.summaries)}>Intelligence</MainMenuItem>
+      <MainMenuItem href={href(routes.valuations)}>Valuations</MainMenuItem>
+      <MainMenuItem href={href(routes.waterfalls)}>Waterfalls</MainMenuItem>
+      <MainMenuItem current href={href(routes.documents)}>Documents</MainMenuItem>
+      <MainMenuItem href={href(routes.reports)}>Reports</MainMenuItem>
+      {companySwitcher || (
+        <CompanyDropdown onClick={() => notify('info', 'The company picker is not part of this prototype.')}>Companies</CompanyDropdown>
+      )}
+      {/* The request's own report date, so the bar and the engagement agree. */}
+      <Selector label="Measurement Date" value={REQUEST_META.reportDate} onClick={() => notify('info', 'The date picker is not part of this prototype.')} />
+    </PrimaryMenu>
+  );
+
+  const navigation = isSender ? platformNavigation : (
+    <PrimaryMenu
+      style={navStyle}
       navLabel="Portal"
       logo={logo}
       end={isSender ? (
@@ -325,7 +409,23 @@ export function RequestPortal({ state }: ScreenProps) {
 
   // A thin determinate bar (AI-GUIDE §5: progress with a known total) fits the 32px tier; the ring did not.
   const pct = total > 0 ? Math.round((resolvedCount / total) * 100) : 0;
-  const progress = (
+  // The sender's own user sees the platform's request progress (Company › Documents): slim bar, done/total, counts in words.
+  const senderProgress = (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.s, flex: 'none' }}>
+      <ProgressBar
+        value={pct}
+        label="Information requests resolved"
+        style={{ width: `calc(${size.control.l} * 3)` }}
+      />
+      <Text as="span" step="s" tone="secondary" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        {resolvedCount}/{total}
+      </Text>
+      <Text as="span" step="s" tone="secondary" aria-live="polite" style={{ whiteSpace: 'nowrap' }}>
+        {`Requests: ${total} sent, ${resolvedCount} resolved, ${remaining} pending`}
+      </Text>
+    </span>
+  );
+  const progress = isSender && !mobile ? senderProgress : (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.s, flex: 'none' }}>
       <Text as="span" step="s" weight="semiBold" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
         {resolvedCount}/{total}
@@ -348,10 +448,20 @@ export function RequestPortal({ state }: ScreenProps) {
     </span>
   );
 
-  const companyInfo = (
+  // The sender's Tier 2 is the platform's Documents tabs, Requests current, as on Documents › Requests.
+  const here = window.location.hash.replace(/^#/, '');
+  useEffect(() => { if (isSender) rememberRequestsTab(here); }, [isSender, here]);
+  const companyInfo = isSender ? (
+    <PageHeader
+      title={<span className="scalar-visually-hidden">{`Documents — Requests · ${company.name}`}</span>}
+      tabs={[{ key: 'all', label: 'All documents', to: routes.documents }, { key: 'requests', label: 'Requests', to: here }]}
+      current="requests"
+      trailing={<ToolbarKebab />}
+    />
+  ) : (
     <CompanyInfo
       name={company.name}
-      end={expired ? undefined : <>
+      end={expired || total === 0 ? undefined : <>
         {!mobile && deadline}
         {progress}
       </>}
@@ -372,7 +482,7 @@ export function RequestPortal({ state }: ScreenProps) {
   const subNavigation = (
     <TertiaryMenu
       label="Request tools"
-      end={<>
+      end={total === 0 ? undefined : <>
         {/* A phone's toolbar is full: there Express mode sits above the list instead. */}
         {!isSender && !mobile && expressButton}
         <div style={{ position: 'relative' }}>
@@ -447,9 +557,33 @@ export function RequestPortal({ state }: ScreenProps) {
             </div>
           )}
         </div>
+        {isSender && deadline}
+        {/* The latest send's email and links: reopen the preview, copy a link again, resend. */}
+        {isSender && !mobile && store.outreach && (
+          <Button size="xs" variant="tertiary" leadingIcon={<Icon size="s" tone="inherit"><icons.Link /></Icon>} onClick={() => setEmailOpen(true)}>
+            Email &amp; link
+          </Button>
+        )}
+        {/* The sender starts a new request from here, as on Company › Documents in the platform. */}
+        {isSender && !mobile && (
+          <Button
+            size="xs"
+            variant="primary"
+            leadingIcon={<Icon size="s" tone="inherit"><icons.Mail /></Icon>}
+            onClick={() => setBuilding({})}
+          >
+            Info Request
+          </Button>
+        )}
       </>}
     >
-      {!mobile && engagement}
+      {isSender ? (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.m, minWidth: 0 }}>
+          <Text as="span" step="m" weight="semiBold" style={{ whiteSpace: 'nowrap' }}>{company.name}</Text>
+          <Link href={href(routes.company.documents(company.id))} size="s">Open company</Link>
+          {!mobile && total > 0 && progress}
+        </span>
+      ) : !mobile && engagement}
     </TertiaryMenu>
   );
 
@@ -481,6 +615,38 @@ export function RequestPortal({ state }: ScreenProps) {
     </nav>
   );
 
+  // Sender only: the people the request is with, and what each still owes. Picking one filters the list.
+  const sentToNav = isSender && (
+    <nav aria-label="Sent to" style={{ display: 'flex', flexDirection: 'column', gap: space['2xs'], padding: space.s, borderTop: `1px solid ${color.stroke.divider}` }}>
+      <Overline as="h2" style={{ padding: `${space.xs} ${space.s}` }}>Sent to</Overline>
+      <SubmenuItem current={recipient === 'all'} onClick={() => setRecipient('all')}>
+        <span style={{ display: 'flex', justifyContent: 'space-between', gap: space.s, width: '100%' }}>
+          <span>Everyone</span><Text as="span" step="s" tone="secondary">{remaining} pending</Text>
+        </span>
+      </SubmenuItem>
+      {recipients.map((name) => {
+        const theirs = all.filter((r) => recipientOf(r) === name);
+        const open = theirs.filter((r) => !done(r)).length;
+        return (
+          <SubmenuItem key={name} current={recipient === name} onClick={() => setRecipient(name)}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', gap: space.s, width: '100%' }}>
+              <span style={{ overflowWrap: 'anywhere' }}>{name}</span>
+              <Text as="span" step="s" tone={open ? 'secondary' : 'positive'} style={{ whiteSpace: 'nowrap' }}>{open ? `${open} pending` : 'Done'}</Text>
+            </span>
+          </SubmenuItem>
+        );
+      })}
+    </nav>
+  );
+
+  /** The screen state lives in the hash (`state=empty` is a company with no requests). */
+  const setScreenState = (next: string) => {
+    const [path = '', search = ''] = window.location.hash.replace(/^#/, '').split('?');
+    const q = new URLSearchParams(search);
+    q.set('state', next);
+    window.location.hash = `${path}?${q.toString()}`;
+  };
+
   const resetAll = () => {
     store.reset(scenario.companies.map((c) => storeKey(state, scenario.id, c.id)));
     setSelected(new Set()); setExpanded(new Set());
@@ -504,6 +670,9 @@ export function RequestPortal({ state }: ScreenProps) {
         onChange={(v) => setConfig({ link: v })}
         options={[{ value: 'active', label: 'Active link' }, { value: 'expired', label: 'Expired link' }]}
       />
+      <Checkbox size="s" checked={state === 'empty'} onChange={(e) => setScreenState(e.currentTarget.checked ? 'empty' : 'default')}>
+        <Text as="span" step="s">Company with no requests</Text>
+      </Checkbox>
       <Text step="s" tone="secondary">Answers and files are kept in this browser only. Nothing is uploaded or encrypted.</Text>
       <Checkbox size="s" checked={store.simulateFailure} onChange={(e) => store.setSimulateFailure(e.currentTarget.checked)}>
         <Text as="span" step="s">Simulate save / upload failure</Text>
@@ -567,7 +736,7 @@ export function RequestPortal({ state }: ScreenProps) {
     <EmptyState
       type="no-results"
       title={statusFilter === 'pending' && category === 'all' ? 'Nothing left to do' : 'No requests match these filters'}
-      body={`Showing ${statusText.toLowerCase()} requests${category === 'all' ? '' : ` in ${CATEGORIES.find((c) => c.id === category)?.name}`}.`}
+      body={`Showing ${statusText.toLowerCase()} requests${isSender && recipient !== 'all' ? ` sent to ${recipient}` : ''}${category === 'all' ? '' : ` in ${CATEGORIES.find((c) => c.id === category)?.name}`}.`}
       icon={<icons.FilterAlt />}
       actions={<Button variant="secondary" size="s" onClick={clearFilters}>Clear filters</Button>}
     />
@@ -589,6 +758,8 @@ export function RequestPortal({ state }: ScreenProps) {
               onDelegate={(id) => openDelegate([id])}
               notify={notify}
               mobile={mobile}
+              viewer={isSender ? 'sender' : 'recipient'}
+              respondent={scenario.recipient.name}
             />
           </RequestRowWithHeader>
         );
@@ -614,14 +785,72 @@ export function RequestPortal({ state }: ScreenProps) {
               </div>
             )}
           </PageTemplate>
+        ) : building ? (
+          <NewRequestView
+            navigation={navigation}
+            companyInfo={companyInfo}
+            company={company}
+            baseCategories={CATEGORIES_FOR[requestSet]}
+            companyCategories={store.categories}
+            requestSet={requestSet}
+            existing={every}
+            dueDate={store.dueDate}
+            brand={scenario.brand}
+            senderName={scenario.senderName}
+            senderUser={scenario.senderUser.name}
+            recipient={scenario.recipient.name}
+            start={building}
+            linkFor={linkFor}
+            onCancel={() => setBuilding(null)}
+            onSent={(added, due, extra, how) => {
+              store.addRequests(added, due, extra);
+              setBuilding(null);
+              setCategory('all');
+              const to = extra.outreach.invites.map((i) => i.recipient).join(', ');
+              const n = `${added.length} request${added.length === 1 ? '' : 's'}`;
+              notify('positive', how === 'email'
+                ? `${n} sent to ${to}, due ${fmt(due)}. They show as Pending until each one is answered.`
+                : `${n} created for ${to}, due ${fmt(due)}. No email went out: the link is copied. Email & link has every link.`);
+            }}
+          />
+        ) : total === 0 ? (
+          // A company with no requests: one centred empty state, never an empty list (plan item 1).
+          <PageTemplate fullHeight={false} navigation={navigation} companyInfo={companyInfo} subNavigation={subNavigation}>
+            <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: space.l, paddingBlock: space.xl }}>
+              <EmptyState
+                type="no-data"
+                icon={<Icon size="xl" tone="secondary"><icons.Inbox /></Icon>}
+                title={`No requests yet for ${company.name}`}
+                body={isSender
+                  ? 'Send an information request to collect documents and answers for this valuation.'
+                  : `There’s nothing to answer yet. You’ll get an email when ${scenario.senderName} sends a request.`}
+                actions={isSender ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.m }}>
+                    <Button variant="primary" leadingIcon={<Icon size="s" tone="inherit"><icons.Mail /></Icon>} onClick={() => setBuilding({ template: 'blank' })}>
+                      New Info Request
+                    </Button>
+                    <Link href="#" onClick={(e) => { e.preventDefault(); setBuilding({ focusTemplate: true }); }}>Start from a template</Link>
+                  </span>
+                ) : undefined}
+              />
+              {prototypeControls && (
+                <div style={{ width: '100%', maxWidth: '60ch', border: `1px solid ${color.stroke.default}`, borderRadius: radius.s, background: color.bg.surface }}>
+                  {prototypeControls}
+                </div>
+              )}
+            </div>
+          </PageTemplate>
         ) : (
         <PageTemplate fullHeight={false} navigation={navigation} companyInfo={companyInfo} subNavigation={subNavigation}>
           <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: mobile ? 'minmax(0, 1fr)' : 'minmax(min-content, 1fr) minmax(0, 4fr)', gap: space.l, paddingBlock: space.m }}>
             {!mobile && (
               <aside style={{ minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: `1px solid ${color.stroke.default}`, borderRadius: radius.s, background: color.bg.surface }}>
-                <div style={{ padding: space.s }}>
-                  <Overline as="h2" style={{ padding: `${space.xs} ${space.s}` }}>Categories</Overline>
-                  {categoryNav}
+                <div>
+                  <div style={{ padding: space.s }}>
+                    <Overline as="h2" style={{ padding: `${space.xs} ${space.s}` }}>Categories</Overline>
+                    {categoryNav}
+                  </div>
+                  {sentToNav}
                 </div>
                 <div>
                   {securityNote}
@@ -677,6 +906,16 @@ export function RequestPortal({ state }: ScreenProps) {
         </PageTemplate>
         )}
 
+        {isSender && store.outreach && (
+          <EmailLinkDialog
+            open={emailOpen}
+            onClose={() => setEmailOpen(false)}
+            outreach={store.outreach}
+            email={{ from: `${scenario.senderName} on behalf of ${scenario.senderUser.name}`, brand: scenario.brand, senderName: scenario.senderName, companyName: company.name }}
+            linkFor={linkFor}
+            onResend={(who) => { store.resendEmail(who); notify('positive', `Email resent to ${who} with a new link. The old link no longer works.`); }}
+          />
+        )}
         <ToastViewport aria-label="Notifications">
           {toasts.map((t) => (
             <Toast key={t.id} tone={t.tone} onDismiss={() => dropToast(t.id)}>
