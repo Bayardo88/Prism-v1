@@ -49,7 +49,7 @@ Behaviour & rules:
 
 **Request actions (stakeholder feedback, Nov 2026)** — `RequestActions`, the end of Tier 3 on company and firm Requests, for a Scalar analyst only:
 - **Preview recipient page** and the **copy portal link** icon are always there once requests exist, not only while editing.
-- **Draft email** (Scalar AI button) writes a copy-paste email: subject, the introduction, every request the client sees by category with its number and type, the portal link, the sign-off. *Copy email* puts it on the clipboard. Prototype: assembled in the browser, nothing is sent.
+- **Draft email** (Scalar AI button) writes a copy-paste email: subject, the introduction, the requests still pending (completed ones are left out, as are hidden ones) by category with their number and type, the portal link, the sign-off. *Copy email* puts it on the clipboard. Prototype: assembled in the browser, nothing is sent.
 - The primary button is **Edit Requests** once the company has requests (opens the builder in state `edit`), **Info Request** before that.
 - A **client user** gets none of these, cannot change the due date, and still sees each answer inline. A request the analyst hid is missing from the client's list and from every count; the analyst sees it with a *Hidden from client* chip.
 

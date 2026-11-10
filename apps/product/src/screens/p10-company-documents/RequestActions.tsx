@@ -1,7 +1,7 @@
 /**
  * The analyst's request actions, the last items of Tier 3 on Requests (company
  * and firm): Preview recipient page, copy the portal link, Draft email (Scalar
- * AI writes a copy-paste email listing every request with the link), then
+ * AI writes a copy-paste email listing the pending requests with the link), then
  * Edit Requests — or Info Request while nothing has been sent. A client user
  * gets none of them.
  *
@@ -27,7 +27,7 @@ type Notify = (tone: 'positive' | 'negative' | 'info', text: string) => void;
 const fmt = (iso: string) => { const [y, m, d] = iso.split('-'); return `${m}/${d}/${y}`; };
 
 /** The recipient's page for a company's requests (what the request email links to). */
-export const portalHref = (companyId: string) => href(routes.prototypes.requestPortal(`${companyId}-request`));
+export const portalHref = (companyId: string) => `${href(routes.prototypes.requestPortal(`${companyId}-request`))}?company=${encodeURIComponent(companyId)}`;
 const portalUrl = (companyId: string) => `${window.location.origin}${window.location.pathname}${portalHref(companyId)}`;
 
 async function copyText(text: string): Promise<boolean> {
@@ -52,26 +52,28 @@ export function PortalLinkTools({ companyId, notify }: { companyId: string; noti
   );
 }
 
-/** The email, as plain text: greeting, introduction, every request by category, the link. */
+/** The email, as plain text: greeting, introduction, the requests still pending by category, the link. Completed ones are left out. */
 export function requestEmail(company: Company, requests: readonly InformationRequest[], every: readonly InformationRequest[], introduction: string[], dueDate: string): string {
-  const pending = requests.filter((r) => !isResolved(r, every)).length;
+  const pending = requests.filter((r) => !isResolved(r, every));
   const intro = introduction.map((p) => p.replace('{company}', company.name).replace('{sender}', 'Scalar'));
   // The stored introduction opens with its own greeting and closes with its own sign-off.
   const lines = [
     `Subject: Information request for ${company.name} — due ${fmt(dueDate)}`,
     '',
     ...(intro.length ? intro.slice(0, -1).flatMap((p) => [p, '']) : [`Hello ${company.name} team,`, '']),
-    `We have ${requests.length} request${requests.length === 1 ? '' : 's'} for you, ${pending} still pending. Please answer or upload each one by ${fmt(dueDate)}.`,
+    pending.length
+      ? `We have ${pending.length} request${pending.length === 1 ? '' : 's'} still pending for you. Please answer or upload each one by ${fmt(dueDate)}.`
+      : 'Every request we sent you has been answered. Nothing is pending.',
     '',
   ];
   for (const c of CATEGORIES) {
-    const items = requests.filter((r) => r.categoryId === c.id);
+    const items = pending.filter((r) => r.categoryId === c.id);
     if (!items.length) continue;
     lines.push(`${c.order}. ${c.name}`);
-    for (const r of items) lines.push(`  ${requestNumber(r)}  ${r.title} (${responseTypeLabel[r.responseType]})${isResolved(r, every) ? ' — received' : ''}`);
+    for (const r of items) lines.push(`  ${requestNumber(r)}  ${r.title} (${responseTypeLabel[r.responseType]})`);
     lines.push('');
   }
-  lines.push('Answer and upload here:', portalUrl(company.id), '', intro.length ? intro[intro.length - 1]! : 'Thank you,\nScalar');
+  lines.push(pending.length ? 'Answer and upload here:' : 'See your responses here:', portalUrl(company.id), '', intro.length ? intro[intro.length - 1]! : 'Thank you,\nScalar');
   return lines.join('\n');
 }
 
@@ -89,7 +91,7 @@ function EmailDialog({ open, onClose, text, notify }: { open: boolean; onClose: 
     if (ok) onClose();
   };
   return (
-    <Modal open={open} onClose={onClose} title="Email with every request" size="l"
+    <Modal open={open} onClose={onClose} title="Email with the pending requests" size="l"
       footer={<>
         <Text step="s" tone="tertiary" style={{ marginRight: 'auto' }}>Prototype: written in your browser. Nothing is sent.</Text>
         <Button variant="secondary" onClick={onClose}>Close</Button>

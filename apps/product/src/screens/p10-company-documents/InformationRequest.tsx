@@ -33,7 +33,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Alert, Button, ButtonIcon, Chip, ComboboxPanel, ContextMenu, FormField, Heading, Icon, Input, MenuItem, Modal, Overline,
-  Select, SplitButton, SubmenuItem, Text, Textarea, Toast, ToastViewport, color, icons, radius, space, zIndex,
+  Select, SelectMenu, SelectMenuOption, SplitButton, SubmenuItem, Text, Textarea, Toast, ToastViewport, color, icons, radius, space, zIndex,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { navigate } from '../../router.js';
@@ -74,6 +74,55 @@ const BLANK: RequestTemplate = { id: 'blank', name: 'Blank', updatedAt: '', intr
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Edit Requests: a request with an answer, a file or a status is locked. */
 const isAnswered = (r: SentRequest) => r.status !== 'pending' || answerSummary(r) !== null;
+const templateNote = (t: RequestTemplate) =>
+  `${plural(t.requests.length, 'request')}${t.updatedAt ? ` · ${t.id === 'last' ? 'sent' : 'edited'} ${formatDay(t.updatedAt)}` : ''}`;
+
+/**
+ * The template field: a read-only field whose value is the chosen template, and whose
+ * chevron (or the field itself) opens the templates as a `SelectMenu`.
+ */
+function TemplatePicker({ templates, value, placeholder, onPick }: {
+  templates: RequestTemplate[];
+  /** The template in force; none while the field only adds (Edit Requests). */
+  value?: string;
+  placeholder?: string;
+  onPick: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(panelRef, open, close);
+  const current = templates.find((t) => t.id === value);
+  return (
+    <div style={{ position: 'relative' }} data-popover-trigger="">
+      <Input
+        readOnly
+        placeholder={placeholder}
+        value={current ? `${current.name} — ${templateNote(current)}` : ''}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
+        trailingIcon={
+          <ButtonIcon variant="tertiary" size="xs" tabIndex={-1} label={open ? 'Hide templates' : 'Show templates'} onClick={() => setOpen((o) => !o)}
+            icon={<Icon size="s" tone="secondary">{open ? <icons.KeyboardArrowUp /> : <icons.KeyboardArrowDown />}</Icon>} />
+        }
+      />
+      {open && (
+        <div ref={panelRef} style={{ position: 'absolute', top: '100%', left: 0, zIndex: zIndex.overlay, marginTop: space.xs }}>
+          <SelectMenu label="Templates" onEscape={close}>
+            {templates.map((t) => (
+              <SelectMenuOption key={t.id} selected={t.id === value} description={templateNote(t)} onSelect={() => { onPick(t.id); close(); }}>
+                {t.name}
+              </SelectMenuOption>
+            ))}
+          </SelectMenu>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const catOrder = (id: string) => CATEGORIES.find((c) => c.id === id)?.order ?? 99;
 
 /** Add a template's requests to the current ones, by category, skipping wording that already exists. */
@@ -260,20 +309,11 @@ export function InformationRequest({ state, params }: ScreenProps) {
       {/* Set-up first: the template decides the requests and the introduction. Commit actions stay in Tier 3. */}
       {editing ? (
         <FormField label="Add from template" helperText="Adds the template’s requests as new ones, skipping any whose wording is already on the list.">
-          <Select value="" onChange={(e) => addFromTemplate(e.currentTarget.value)}>
-            <option value="">Choose a template</option>
-            {templates.map((t) => <option key={t.id} value={t.id}>{`${t.name} — ${plural(t.requests.length, 'request')}`}</option>)}
-          </Select>
+          <TemplatePicker templates={templates} placeholder="Choose a template" onPick={addFromTemplate} />
         </FormField>
       ) : (
         <FormField label="Template" helperText="Sets the requests and the introduction. Recipients and the due date stay as they are.">
-          <Select value={templateId} onChange={(e) => pickTemplate(e.currentTarget.value)}>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {`${t.name} — ${plural(t.requests.length, 'request')}${t.updatedAt ? ` · ${t.id === 'last' ? 'sent' : 'edited'} ${formatDay(t.updatedAt)}` : ''}`}
-              </option>
-            ))}
-          </Select>
+          <TemplatePicker templates={templates} value={templateId} onPick={pickTemplate} />
         </FormField>
       )}
       <Heading level={2} step="m" id="ir-send-to">Send to</Heading>
@@ -296,7 +336,10 @@ export function InformationRequest({ state, params }: ScreenProps) {
                 onClick={() => setPickerOpen((o) => !o)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); setPickerOpen(true); } }}
                 leadingIcon={<Icon size="s" tone="secondary"><icons.PersonAdd /></Icon>}
-                trailingIcon={<Icon size="s" tone="secondary">{pickerOpen ? <icons.KeyboardArrowUp /> : <icons.KeyboardArrowDown />}</Icon>}
+                trailingIcon={
+                  <ButtonIcon variant="tertiary" size="xs" tabIndex={-1} label={pickerOpen ? 'Hide recipients' : 'Show recipients'} onClick={() => setPickerOpen((o) => !o)}
+                    icon={<Icon size="s" tone="secondary">{pickerOpen ? <icons.KeyboardArrowUp /> : <icons.KeyboardArrowDown />}</Icon>} />
+                }
               />
             </FormField>
             {pickerOpen && (
@@ -390,9 +433,11 @@ export function InformationRequest({ state, params }: ScreenProps) {
                     </span>
                   </div>
                   <Text step="s" tone="secondary" style={{ paddingTop: space.xs }}>{responseTypeLabel[r.responseType]}</Text>
-                  <ButtonIcon variant="tertiary" size="s" label={off ? `Show request ${n} to client` : `Hide request ${n} from client`}
+                  {/* The icon is the state, not the action: a crossed eye means the recipient does not see the request. */}
+                  <ButtonIcon variant="tertiary" size="s" aria-pressed={off}
+                    label={off ? `Request ${n} is hidden from the client. Show it` : `Request ${n} is shown to the client. Hide it`}
                     onClick={() => setHidden((h) => ({ ...h, [r.id]: !off }))}
-                    icon={<Icon size="s" tone="inherit">{off ? <icons.Visibility /> : <icons.VisibilityOff />}</Icon>} />
+                    icon={<Icon size="s" tone="inherit">{off ? <icons.VisibilityOff /> : <icons.Visibility />}</Icon>} />
                 </li>
               );
             }

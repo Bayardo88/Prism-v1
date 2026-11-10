@@ -109,6 +109,8 @@ export interface PrototypeConfig {
   link: LinkState;
   /** `controls=off` hides the Prototype view panel, for links that show one fixed view. */
   controls: boolean;
+  /** `company=<id>`: show that company's own request list (the one its Requests page holds), not the scenario's sample. */
+  company: string | null;
 }
 
 function read(): PrototypeConfig {
@@ -119,6 +121,7 @@ function read(): PrototypeConfig {
     viewer: q.get('viewer') === 'sender' ? 'sender' : 'responder',
     link: q.get('link') === 'expired' ? 'expired' : 'active',
     controls: q.get('controls') !== 'off',
+    company: q.get('company'),
   };
 }
 

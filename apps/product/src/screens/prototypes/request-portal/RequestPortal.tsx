@@ -51,6 +51,8 @@ import { byNumber, formatBytes, isResolved, matchesStatus, requestNumber, type R
 import {
   ContactDialog, DelegateDialog, DueDateDialog, HelpDialog, LoginDialog, PrivacyDialog, type PortalDialog,
 } from './PortalModals.js';
+import { companyById } from '../../../data/fixtures.js';
+import { loadMeta, requestsKey, requestsSeed } from '../../p10-company-documents/requestData.js';
 import { rememberRequestsTab } from './requestsTab.js';
 import { EmailLinkDialog } from './EmailReview.js';
 import { NewRequestView } from './NewRequest.js';
@@ -101,15 +103,21 @@ interface ToastItem { id: number; tone: 'positive' | 'negative' | 'info'; text: 
 export function RequestPortal({ state }: ScreenProps) {
   const [config, setConfig] = usePrototypeConfig();
   const scenario = SCENARIOS[config.scenario];
-  const multiCompany = scenario.companies.length > 1;
+  // `?company=<id>` (Preview recipient page): the list is the one the platform's Requests page and
+  // Edit Requests save for that company, so what the sender hid or reworded there is what shows here.
+  const linkedId = config.company;
+  const multiCompany = !linkedId && scenario.companies.length > 1;
   const [companyId, setCompanyId] = useState(scenario.companies[0]!.id);
   const companyIndex = Math.max(0, scenario.companies.findIndex((c) => c.id === companyId));
-  const company = scenario.companies[companyIndex]!;
+  const company = linkedId ? companyById(linkedId) : scenario.companies[companyIndex]!;
   // A company from another scenario never carries over.
   useEffect(() => { setCompanyId(SCENARIOS[config.scenario].companies[0]!.id); }, [config.scenario]);
   const requestSet = scenario.requestSet;
-  const seed = useCallback(() => seedFor(state, companyIndex, requestSet), [state, companyIndex, requestSet]);
-  const store = usePortalStore(storeKey(state, scenario.id, company.id), seed);
+  const seed = useCallback(
+    () => (linkedId ? requestsSeed(linkedId)() : seedFor(state, companyIndex, requestSet)),
+    [linkedId, state, companyIndex, requestSet],
+  );
+  const store = usePortalStore(linkedId ? requestsKey(linkedId) : storeKey(state, scenario.id, company.id), seed);
   // The set's categories, then any the sender added (Add category): the company's default list.
   const CATEGORIES = useMemo(() => [
     ...CATEGORIES_FOR[requestSet],
@@ -123,6 +131,7 @@ export function RequestPortal({ state }: ScreenProps) {
   const linkFor = (token: string) => {
     const path = window.location.hash.replace(/^#/, '').split('?')[0] ?? '';
     const q = new URLSearchParams({ state, scenario: scenario.id, viewer: 'responder', link: 'active', controls: 'off', invite: token });
+    if (linkedId) q.set('company', linkedId);
     return `${window.location.origin}${window.location.pathname}#${path}?${q.toString()}`;
   };
   const [tool, setTool] = useState<ToolSwitchValue>('valuations');
@@ -134,7 +143,7 @@ export function RequestPortal({ state }: ScreenProps) {
   const expired = config.link === 'expired' && !loggedIn && !isSender;
   const mobile = useMobile();
   // The analyst's instructions sit above All requests, with the list. Dismissing hides them; "Introduction" in the nav brings them back.
-  const intro = INTRODUCTION.map((p) => p.replace('{company}', company.name).replace('{sender}', scenario.senderName));
+  const intro = (linkedId ? loadMeta(linkedId).introduction : INTRODUCTION).map((p) => p.replace('{company}', company.name).replace('{sender}', scenario.senderName));
   const [introOpen, setIntroOpen] = useState(true);
   const [category, setCategory] = useState<string>('all');
   // Sender only: whose requests the list shows ("Sent to" under the categories).
@@ -165,7 +174,8 @@ export function RequestPortal({ state }: ScreenProps) {
   /* ---- one derived model for every count (P1.3) ---- */
   // Follow-ups live inside their parent: they are never rows and never counted on their own.
   const every = store.requests;
-  const all = useMemo(() => store.requests.filter((r) => !r.parentId).sort(byNumber), [store.requests]);
+  // A request the sender hid (the crossed eye in Edit Requests) is never on the recipient's page, nor in its counts.
+  const all = useMemo(() => store.requests.filter((r) => !r.parentId && (isSender || !r.hidden)).sort(byNumber), [store.requests, isSender]);
   const done = (r: (typeof all)[number]) => isResolved(r, every);
   const total = all.length;
   const resolvedCount = all.filter(done).length;
@@ -648,7 +658,7 @@ export function RequestPortal({ state }: ScreenProps) {
   };
 
   const resetAll = () => {
-    store.reset(scenario.companies.map((c) => storeKey(state, scenario.id, c.id)));
+    store.reset(linkedId ? [requestsKey(linkedId)] : scenario.companies.map((c) => storeKey(state, scenario.id, c.id)));
     setSelected(new Set()); setExpanded(new Set());
     notify('info', 'Prototype data reset.');
   };
