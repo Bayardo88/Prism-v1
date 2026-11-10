@@ -33,6 +33,7 @@ export const screens: ScreenDef[] = [
     states: [
       { key: 'default', label: 'Information Request — New request', figmaNode: '16:13871', section: 'Information Request' },
       { key: 'responsible-picker', label: 'Information Request — Responsible picker open', figmaNode: '19:19795', section: 'Information Request' },
+      { key: 'edit', label: 'Edit Requests — answered locked, hide from client, add new', figmaNode: 'proto:company-requests:4', section: 'Information Request' },
     ],
   },
   {
@@ -45,6 +46,7 @@ export const screens: ScreenDef[] = [
     states: [
       { key: 'default', label: 'Requests — sent request, mixed responses', figmaNode: 'proto:company-requests:1', section: 'Requests' },
       { key: 'pending', label: 'Requests — pending responses only', figmaNode: 'proto:company-requests:2', section: 'Requests' },
+      { key: 'client', label: 'Requests — client view (answers inline, no edit tools)', figmaNode: 'proto:company-requests:3', section: 'Requests' },
       // Questions folded into Requests: the Questions empty frame is now Requests' empty state.
       { key: 'empty', label: 'Questions — Empty', figmaNode: '14:10616', section: 'Requests' },
     ],

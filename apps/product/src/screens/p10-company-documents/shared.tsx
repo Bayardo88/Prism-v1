@@ -84,9 +84,11 @@ export interface MeterCounts { total: number; resolved: number; pending: number;
  * The compact request meter at the left of the Requests toolbar: a short bar
  * and "27 of 29 resolved". The breakdown is in its tooltip; pressing it shows
  * only what is pending. Complete: Positive bar, check and "All 29 resolved".
+ * `compact` (firm Requests, whose Tier 3 also holds the company filters) keeps
+ * a shorter bar and "27/29".
  */
-export function RequestsMeter({ counts, onShowPending }: { counts: MeterCounts; onShowPending: () => void }) {
-  const narrow = useNarrow(1280);
+export function RequestsMeter({ counts, onShowPending, compact = false }: { counts: MeterCounts; onShowPending: () => void; compact?: boolean }) {
+  const narrow = useNarrow(1280) || compact;
   const { total, resolved, pending, dueDate } = counts;
   if (!total) return null;
   const complete = pending === 0;
@@ -104,7 +106,7 @@ export function RequestsMeter({ counts, onShowPending }: { counts: MeterCounts; 
           background: 'none', border: 0, cursor: complete ? 'default' : 'pointer', font: 'inherit', color: 'inherit',
         }}
       >
-        <span style={{ width: `calc(${size.control.l} * 2)`, display: 'flex' }} aria-hidden>
+        <span style={{ width: compact ? size.control.l : `calc(${size.control.l} * 2)`, display: 'flex' }} aria-hidden>
           <ProgressBar value={(resolved / total) * 100} label="Requests resolved" />
         </span>
         {complete && <Icon size="s" tone="positive"><icons.CheckCircle /></Icon>}

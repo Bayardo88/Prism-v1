@@ -5,15 +5,15 @@
  * preview beside it.
  *
  * Row 2 holds the tabs — All documents · Requests — in place of a page title
- * (the top nav already says Documents), so no global Documents view has a
- * third nav row. The same row carries the active tab's tools on its right
- * (Select all, Search, Filter, Full screen), then pin and ⋮.
+ * (the top nav already says Documents), then pin and ⋮. The row under it
+ * (Tier 3) carries the tab's tools on its right: Select all, Search, Filter,
+ * Full screen (stakeholder feedback, Nov 2026).
  *
  * Figma: 05 · Documents (Firm) → All Documents · Company Documents · Viewer & Add Folder (5 frames).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Badge, Button, ButtonIcon, Checkbox, ComboboxPanel, EmptyState, FormField, Heading, Icon, Input, Link, Modal, ScrollHintPill, Text, TreeItem, icons, space,
+  Badge, Button, ButtonIcon, Checkbox, ComboboxPanel, EmptyState, FormField, Heading, Icon, Input, Link, Modal, ScrollHintPill, TertiaryMenu, Text, TreeItem, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { href, navigate } from '../../router.js';
@@ -192,8 +192,8 @@ export function Documents({ state }: ScreenProps) {
     onCheckedChange: (v: boolean) => setChecked(v ? new Set(everyId) : new Set()),
   };
   /**
-   * The document tools, on the tab row's right (Round 2 §2): the row that holds
-   * All documents · Requests carries the active tab's tools, then pin and ⋮.
+   * The document tools, on the right of Tier 3, under the row that holds
+   * All documents · Requests, pin and ⋮.
    */
   const tools = (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.xs }}>
@@ -236,8 +236,8 @@ export function Documents({ state }: ScreenProps) {
         tabs={firmDocsTabs}
         current="documents"
         trailing={<ToolbarKebab />}
-        actions={tools}
       />
+      <TertiaryMenu label="Document tools" end={tools} />
 
       <main style={{ ...scrollBody, display: 'flex', gap: space.l, padding: space.l, alignItems: 'stretch' }}>
         <CompanyColumn

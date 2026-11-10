@@ -7,10 +7,14 @@
  *
  * Tier 3: Documents · Requests · Exports · Final Report, then the request meter
  * (bar + "27 of 29 resolved", breakdown in its tooltip), Expand, Status, Select
- * All, Bulk actions, the due date and Info Request. Questions are requests too
+ * All, Bulk actions, the due date, then the analyst's request actions (Preview
+ * recipient page, copy link, Draft email, Edit Requests — `RequestActions`).
+ * A client user reads the due date and has none of those. Questions are requests too
  * (Yes / No, written answer, multiple choice, date), so there is no Questions tab.
- * Collapsed rows show each answer in place of the description, so the analyst
- * reads every answer without expanding a row.
+ * Collapsed rows show each answer in place of the description for both viewers,
+ * so every answer reads without expanding a row. A request the analyst hid from
+ * the client stays in the analyst's list (chip "Hidden from client") and is in
+ * no count; the client never sees it. State `client` forces the client view.
  *
  * Prototype (proto:company-requests): no Figma frames yet. Data lives in this browser.
  */
@@ -28,7 +32,8 @@ import { byNumber, isResolved, matchesStatus, type RequestStatus, type StatusFil
 import { DelegateDialog, DueDateDialog } from '../prototypes/request-portal/PortalModals.js';
 import { RequestRow } from '../prototypes/request-portal/RequestRow.js';
 import { usePortalStore } from '../prototypes/request-portal/store.js';
-import { CompanyDocsHeaderEnd, DocumentsSubNav, InfoRequestButton, RequestsMeter } from './shared.js';
+import { CompanyDocsHeaderEnd, DocumentsSubNav, RequestsMeter } from './shared.js';
+import { RequestActions } from './RequestActions.js';
 import { CATEGORIES, loadMeta, recipientsOf, requestsKey, requestsSeed, resetCompanyRequests } from './requestData.js';
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -50,6 +55,8 @@ export interface RequestsWorkspace {
   counts: { total: number; resolved: number; pending: number };
   /** Tier 3 tools: the request meter, Expand, Status, Select All, Bulk actions, due date. */
   tools: ReactNode;
+  /** The analyst's request actions, after the tools: preview, copy link, Draft email, Edit Requests. Null for a client. */
+  actions: ReactNode;
   content: ReactNode;
   overlay: ReactNode;
 }
@@ -75,7 +82,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   const company = companyById(companyId);
   // View as: a client user answers (the portal's wording) and doesn't set due dates.
   const [viewer] = useViewAs();
-  const sender = viewer === 'analyst';
+  const sender = viewer === 'analyst' && state !== 'client';
   const seed = useMemo(() => requestsSeed(company.id, state), [company.id, state]);
   const store = usePortalStore(requestsKey(company.id, state), seed);
   const metaKey = `${company.id}.${state}`;
@@ -122,14 +129,17 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   const every = store.requests;
   const all = useMemo(() => every.filter((r) => !r.parentId).sort(byNumber), [every]);
   const done = (r: (typeof all)[number]) => isResolved(r, every);
-  const total = all.length;
-  const resolvedCount = all.filter(done).length;
+  // What the client sees: nothing the analyst hid. Every count is of these.
+  const shown = useMemo(() => all.filter((r) => !r.hidden), [all]);
+  const listed = sender ? all : shown;
+  const total = shown.length;
+  const resolvedCount = shown.filter(done).length;
   const counts = { total, resolved: resolvedCount, pending: total - resolvedCount };
   const recipients = [...new Set(meta.batches.flatMap((b) => b.recipients))];
   const forRecipient = (r: (typeof all)[number]) => recipient === 'all' || recipientsOf(meta, r).includes(recipient);
-  const visible = all.filter((r) => (category === 'all' || r.categoryId === category) && forRecipient(r) && matchesStatus(r, statusFilter, every));
+  const visible = listed.filter((r) => (category === 'all' || r.categoryId === category) && forRecipient(r) && matchesStatus(r, statusFilter, every));
   const visibleIds = visible.map((r) => r.id);
-  const categoriesInUse = CATEGORIES.filter((c) => all.some((r) => r.categoryId === c.id));
+  const categoriesInUse = CATEGORIES.filter((c) => listed.some((r) => r.categoryId === c.id));
 
   // Selection never outlives the filter that showed it.
   const visibleKey = visibleIds.join('|');
@@ -171,7 +181,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   /* ---- tier 3 tools ---- */
   const tools = (
     <>
-      <RequestsMeter counts={{ ...counts, dueDate: total ? store.dueDate : undefined }} onShowPending={() => setStatusFilter('pending')} />
+      <RequestsMeter counts={{ ...counts, dueDate: total ? store.dueDate : undefined }} onShowPending={() => setStatusFilter('pending')} compact={opts.firm} />
       <div style={{ position: 'relative' }}>
         <Button size="xs" variant="tertiary" disabled={!visible.length} aria-haspopup="menu" aria-expanded={expandMenu}
           leadingIcon={<Icon size="s" tone="inherit"><icons.UnfoldMore /></Icon>}
@@ -272,7 +282,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
         {meta.introduction.length > 0 && <SubmenuItem onClick={() => { setCategory('all'); setIntroOpen(true); }}>Introduction</SubmenuItem>}
         <SubmenuItem current={category === 'all'} onClick={() => setCategory('all')}>{row('All requests', tally(resolvedCount, total))}</SubmenuItem>
         {categoriesInUse.map((c) => {
-          const items = all.filter((r) => r.categoryId === c.id);
+          const items = shown.filter((r) => r.categoryId === c.id);
           return (
             <SubmenuItem key={c.id} current={category === c.id} onClick={() => setCategory(c.id)}>
               {row(`${c.order}. ${c.name}`, tally(items.filter(done).length, items.length))}
@@ -285,7 +295,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
           <Overline as="h2" style={{ padding: `${space.xs} ${space.s}` }}>Sent to</Overline>
           <SubmenuItem current={recipient === 'all'} onClick={() => setRecipient('all')}>{row('Everyone', <Text as="span" step="s" tone="secondary">{counts.pending} pending</Text>)}</SubmenuItem>
           {recipients.map((name) => {
-            const theirs = all.filter((r) => recipientsOf(meta, r).includes(name));
+            const theirs = shown.filter((r) => recipientsOf(meta, r).includes(name));
             const pending = theirs.filter((r) => !done(r)).length;
             return (
               <SubmenuItem key={name} current={recipient === name} onClick={() => setRecipient(name)}>
@@ -316,7 +326,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
     </div>
   );
 
-  const list = total === 0 ? (
+  const list = listed.length === 0 ? (
     <EmptyState
       type="no-data"
       title="No requests sent yet"
@@ -350,6 +360,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
               notify={notify}
               mobile={false}
               viewer={sender ? 'sender' : 'recipient'}
+              inlineAnswers
               respondent={r.delegatee ?? recipientsOf(meta, r)[0]}
             />
           </RowWithHeader>
@@ -391,7 +402,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   const content = (
     <>
       {sentNote && (
-        <Banner tone="positive" title="Information request sent" onDismiss={() => setSentNote(null)}>{sentNote}</Banner>
+        <Banner tone="positive" title="Requests saved" onDismiss={() => setSentNote(null)}>{sentNote}</Banner>
       )}
       {opts.firm && total > 0 && counts.pending === 0 && (
         <Banner
@@ -417,12 +428,15 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
     </>
   );
 
-  return { company, counts, tools, content, overlay };
+  const actions = sender
+    ? <RequestActions company={company} requests={shown} every={every} introduction={meta.introduction} dueDate={store.dueDate} notify={notify} />
+    : null;
+
+  return { company, counts, tools, actions, content, overlay };
 }
 
 export function Requests({ state, params }: ScreenProps) {
   const w = useRequestsWorkspace(params.companyId, state);
-  const [viewer] = useViewAs();
   usePageTitle(`${w.company.name} — Requests`);
   return (
     <CompanyLayout
@@ -431,7 +445,7 @@ export function Requests({ state, params }: ScreenProps) {
       date={w.company.asOf}
       headerEnd={<CompanyDocsHeaderEnd companyId={w.company.id} />}
       subNav={<DocumentsSubNav companyId={w.company.id} current="requests" />}
-      subNavEnd={<>{w.tools}{viewer === 'analyst' && <InfoRequestButton companyId={w.company.id} />}</>}
+      subNavEnd={<>{w.tools}{w.actions}</>}
       dock={false}
       overlay={w.overlay}
     >

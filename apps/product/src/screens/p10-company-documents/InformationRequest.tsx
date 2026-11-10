@@ -2,39 +2,58 @@
  * Information Request — the request builder. The same layout as Requests (and
  * the Unified Request Portal): categories on the left, one numbered list on the
  * right. The analyst writes each request, picks how it is answered, chooses who
- * receives it and when it is due, and sends. Sending adds the requests to the
+ * receives it and when it is due, and saves. Saving adds the requests to the
  * company's Requests list as Pending, numbered after what was already sent.
  *
  * Opened from "Info Request" on Company · Requests,
  * from Firm Valuations and from the Workspace drawer's "Request new document".
- * The company's three navigation tiers stay; Cancel and Send sit in Tier 3.
+ * The company's three navigation tiers stay. Tier 3 ends with the count of new
+ * requests since the last save, Preview recipient page, copy portal link,
+ * Cancel and the split save: "Save & Send Email", or "Save (no email)" from
+ * its menu (recipients are needed only for the email).
+ *
+ * State `edit` — "Edit Requests" on a company that already has requests — opens
+ * the builder on the list already sent. An answered request is locked (its
+ * wording and answer read-only); the analyst can only hide it from the client,
+ * or show it again. A pending one can be reworded or removed. New requests are
+ * added per category or from a template, and are numbered after the last one
+ * sent. Nothing changes until a save.
  *
  * The first field is the Template (Standard valuation request, the company's
  * last request, Blank, or a saved template): it sets the requests and the
  * introduction. Switching after edits asks first — Replace or Add to current
  * (merged by category, skipping requests whose wording already exists).
- * Recipients and the due date never change with the template.
+ * Recipients and the due date never change with the template. The saved
+ * templates are the firm's (Request Templates, in the user menu).
  *
  * Figma: 10 · Company · Documents & Requests → Information Request (2 frames);
  * layout from the Unified Request Portal prototype.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
-  Alert, Button, ButtonIcon, Chip, ComboboxPanel, FormField, Heading, Icon, Input, Modal, Overline, Select, SubmenuItem,
-  Text, Textarea, color, icons, radius, space, zIndex,
+  Alert, Button, ButtonIcon, Chip, ComboboxPanel, ContextMenu, FormField, Heading, Icon, Input, MenuItem, Modal, Overline,
+  Select, SplitButton, SubmenuItem, Text, Textarea, Toast, ToastViewport, color, icons, radius, space, zIndex,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
-import { href, navigate } from '../../router.js';
+import { navigate } from '../../router.js';
 import { routes } from '../../routes.js';
 import { companyById } from '../../data/fixtures.js';
 import { CompanyLayout } from '../../shell/CompanyLayout.js';
 import { useDismiss } from '../p04-waterfalls/useDismiss.js';
 import { REQUEST_META } from '../prototypes/request-portal/fixtures.js';
-import { formatDay, responseTypeLabel } from '../prototypes/request-portal/model.js';
+import { byNumber, formatDay, requestNumber, responseTypeLabel, type InformationRequest as SentRequest } from '../prototypes/request-portal/model.js';
 import { DueDateDialog } from '../prototypes/request-portal/PortalModals.js';
+import { answerSummary } from '../prototypes/request-portal/RequestRow.js';
+import { peekDueDate, peekRequests } from '../prototypes/request-portal/store.js';
+import { loadTemplates } from '../prototypes/request-templates/templatesStore.js';
 import { CompanyActionsButton, DocumentsSubNav } from './shared.js';
-import { requestTemplates, responsibles, type RequestTemplate } from './data.js';
-import { BUILDER_TYPES, CATEGORIES, lastSentTemplate, seedDueDate, sendInformationRequest, type DraftRequest } from './requestData.js';
+import { responsibles, type RequestTemplate } from './data.js';
+import {
+  BUILDER_TYPES, CATEGORIES, lastSentTemplate, loadMeta, recipientsFor, requestsKey, requestsSeed, saveRequestEdits, seedDueDate,
+  sendInformationRequest, type DraftRequest,
+} from './requestData.js';
+import { PortalLinkTools } from './RequestActions.js';
 import { SENT_NOTE_KEY } from './Requests.js';
 
 const fmt = (iso: string) => { const [y, m, d] = iso.split('-'); return `${m}/${d}/${y}`; };
@@ -51,6 +70,10 @@ const introText = (t: { introduction: string[] }) => t.introduction.join('\n\n')
 /** What counts as an edit: the requests (wording, type, category) and the introduction. */
 const snapshot = (drafts: DraftRequest[], intro: string) =>
   JSON.stringify([drafts.map((d) => [d.categoryId, d.title, d.responseType]), intro]);
+const BLANK: RequestTemplate = { id: 'blank', name: 'Blank', updatedAt: '', introduction: [], requests: [] };
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** Edit Requests: a request with an answer, a file or a status is locked. */
+const isAnswered = (r: SentRequest) => r.status !== 'pending' || answerSummary(r) !== null;
 const catOrder = (id: string) => CATEGORIES.find((c) => c.id === id)?.order ?? 99;
 
 /** Add a template's requests to the current ones, by category, skipping wording that already exists. */
@@ -63,28 +86,50 @@ function mergeInto(current: DraftRequest[], adding: Draftable[]): DraftRequest[]
 
 export function InformationRequest({ state, params }: ScreenProps) {
   const company = companyById(params.companyId);
-  // The template list: the company's last request and Blank first, then the firm's saved templates.
+  // Edit Requests: the list already sent, in number order. Empty in a new request.
+  const existing = useMemo(
+    () => (state === 'edit' ? peekRequests(requestsKey(company.id), requestsSeed(company.id)).filter((r) => !r.parentId).sort(byNumber) : []),
+    [company.id, state],
+  );
+  const editing = existing.length > 0;
+  // The firm's saved templates; a new request also offers the company's last request and Blank.
   const templates = useMemo<RequestTemplate[]>(() => {
+    const saved = loadTemplates();
+    if (editing) return saved;
     const last = lastSentTemplate(company.id);
     return [
       ...(last.requests.length ? [{ id: 'last', name: 'Last request sent to this company', updatedAt: last.sentAt ?? '', introduction: last.introduction, requests: last.requests }] : []),
-      { id: 'blank', name: 'Blank', updatedAt: '', introduction: [], requests: [] },
-      ...requestTemplates,
+      BLANK,
+      ...saved,
     ];
-  }, [company.id]);
-  const standard = templates.find((t) => t.id === 'standard')!;
-  const [templateId, setTemplateId] = useState(standard.id);
+  }, [company.id, editing]);
+  const initial = templates.find((t) => t.id === 'standard') ?? templates.find((t) => t.id !== 'last' && t.id !== 'blank') ?? BLANK;
+  const [templateId, setTemplateId] = useState(initial.id);
   const [switchTo, setSwitchTo] = useState<RequestTemplate | null>(null);
-  const [drafts, setDrafts] = useState<DraftRequest[]>(() => withKeys(standard.requests));
+  // Edit Requests starts with no new request; a new request starts from the template.
+  const [drafts, setDrafts] = useState<DraftRequest[]>(() => (editing ? [] : withKeys(initial.requests)));
   const [category, setCategory] = useState<string>('all');
-  const [recipients, setRecipients] = useState<string[]>([]);
+  const [recipients, setRecipients] = useState<string[]>(() => (editing ? recipientsFor(company.id) : []));
   const [pickerOpen, setPickerOpen] = useState(state === 'responsible-picker');
   const [query, setQuery] = useState('');
-  const [dueDate, setDueDate] = useState(seedDueDate);
+  const [dueDate, setDueDate] = useState(() => (editing ? peekDueDate(requestsKey(company.id), requestsSeed(company.id)) : seedDueDate()));
   const [dueOpen, setDueOpen] = useState(false);
-  const [intro, setIntro] = useState(() => introText(standard));
+  const [intro, setIntro] = useState(() => (editing ? introText(loadMeta(company.id)) : introText(initial)));
   const [baseline, setBaseline] = useState(() => snapshot(drafts, intro));
   const edited = snapshot(drafts, intro) !== baseline;
+  /* ---- Edit Requests: what changes on the list already sent ---- */
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const kept = existing.filter((r) => !gone.has(r.id));
+  const isHidden = (r: SentRequest) => hidden[r.id] ?? !!r.hidden;
+  const [saveMenu, setSaveMenu] = useState(false);
+  const [toasts, setToasts] = useState<{ id: number; tone: 'positive' | 'negative' | 'info'; text: string }[]>([]);
+  const notify = (tone: 'positive' | 'negative' | 'info', text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, tone, text }]);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+  };
 
   const applyTemplate = (t: RequestTemplate) => {
     const next = withKeys(t.requests);
@@ -97,30 +142,64 @@ export function InformationRequest({ state, params }: ScreenProps) {
     if (!t || id === templateId) return;
     if (edited) setSwitchTo(t); else applyTemplate(t);
   };
-  const [tried, setTried] = useState(false);
+  /** Edit Requests: add a template's requests, skipping wording already sent or already added. */
+  const addFromTemplate = (id: string) => {
+    const t = templates.find((x) => x.id === id);
+    if (!t) return;
+    const sent = new Set(existing.map((r) => r.title.trim().toLowerCase()));
+    const before = drafts.length;
+    const next = mergeInto(drafts, t.requests.filter((d) => !sent.has(d.title.trim().toLowerCase())));
+    setDrafts(next);
+    const added = next.length - before;
+    notify('info', added
+      ? `${plural(added, 'request')} added from ‘${t.name}’.${added < t.requests.length ? ` ${t.requests.length - added} already on the list.` : ''}`
+      : `Every request in ‘${t.name}’ is already on the list.`);
+  };
+  /** Which save was tried last: the email needs recipients, a plain save does not. */
+  const [tried, setTried] = useState<'email' | 'save' | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const focusKey = useRef<string | null>(null);
   const closePicker = useCallback(() => setPickerOpen(false), []);
   useDismiss(panelRef, pickerOpen, closePicker);
 
-  const blank = drafts.filter((d) => !d.title.trim());
-  const problems = [
-    !recipients.length && 'Choose at least one person to send the request to.',
-    !drafts.length && 'Add at least one request.',
-    blank.length > 0 && `${blank.length} request${blank.length === 1 ? ' has' : 's have'} no wording. Write it or remove ${blank.length === 1 ? 'it' : 'them'}.`,
+  const blank = drafts.filter((d) => !d.title.trim()).length
+    + kept.filter((r) => !isAnswered(r) && !(titles[r.id] ?? r.title).trim()).length;
+  const problemsFor = (email: boolean) => [
+    email && !recipients.length && 'Choose at least one person to email, or use Save (no email).',
+    !editing && !drafts.length && 'Add at least one request.',
+    blank > 0 && `${blank} request${blank === 1 ? ' has' : 's have'} no wording. Write it or remove ${blank === 1 ? 'it' : 'them'}.`,
   ].filter((p): p is string => !!p);
+  const problems = tried ? problemsFor(tried === 'email') : [];
 
   const back = () => navigate(routes.company.requests(company.id));
-  const send = () => {
-    setTried(true);
-    if (problems.length) return;
-    const n = sendInformationRequest(
-      company.id, drafts, recipients, dueDate,
-      intro.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean),
-    );
-    try {
-      window.sessionStorage.setItem(SENT_NOTE_KEY, `${n} request${n === 1 ? '' : 's'} sent to ${recipients.join(', ')}, due ${fmt(dueDate)}. They show as Pending until each one is answered.`);
-    } catch { /* storage blocked: the list still shows them */ }
+  const save = (email: boolean) => {
+    setSaveMenu(false);
+    setTried(email ? 'email' : 'save');
+    if (problemsFor(email).length) return;
+    const paragraphs = intro.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const mailed = email ? `Email sent to ${recipients.join(', ')}.` : 'No email was sent: copy the portal link or draft the email from here.';
+    let note: string;
+    if (editing) {
+      const reworded = kept.filter((r) => titles[r.id] !== undefined && titles[r.id]!.trim() !== r.title).length;
+      const nowHidden = kept.filter((r) => isHidden(r) && !r.hidden).length;
+      const nowShown = kept.filter((r) => !isHidden(r) && r.hidden).length;
+      const n = saveRequestEdits(
+        company.id, { titles, removed: [...gone], hidden, added: drafts },
+        recipients.length ? recipients : recipientsFor(company.id), dueDate, paragraphs,
+      );
+      const parts = [
+        n > 0 && `${plural(n, 'new request')}`,
+        reworded > 0 && `${reworded} reworded`,
+        gone.size > 0 && `${gone.size} removed`,
+        nowHidden > 0 && `${nowHidden} hidden from the client`,
+        nowShown > 0 && `${nowShown} shown to the client again`,
+      ].filter((x): x is string => !!x);
+      note = `${parts.length ? `${parts.join(', ')}.` : 'No request changed.'} Due ${fmt(dueDate)}. ${mailed}`;
+    } else {
+      const n = sendInformationRequest(company.id, drafts, recipients, dueDate, paragraphs);
+      note = `${plural(n, 'request')} saved, due ${fmt(dueDate)}. They show as Pending until each one is answered. ${mailed}`;
+    }
+    try { window.sessionStorage.setItem(SENT_NOTE_KEY, note); } catch { /* storage blocked: the list still shows them */ }
     back();
   };
 
@@ -141,7 +220,9 @@ export function InformationRequest({ state, params }: ScreenProps) {
   };
   const addRecipient = (name: string) => { if (name && !recipients.includes(name)) setRecipients((r) => [...r, name]); };
 
-  const shownCategories = CATEGORIES.filter((c) => category === 'all' ? drafts.some((d) => d.categoryId === c.id) : c.id === category);
+  const inCategory = (id: string) => kept.filter((r) => r.categoryId === id).length + drafts.filter((d) => d.categoryId === id).length;
+  const shownCategories = CATEGORIES.filter((c) => (category === 'all' ? inCategory(c.id) > 0 : c.id === category));
+  const listed = kept.length + drafts.length;
   const typed = query.trim();
   const pickerItems = [
     ...CONTACTS.filter((n) => n.toLowerCase().includes(typed.toLowerCase())).map((n) => ({ value: n, label: n })),
@@ -155,11 +236,11 @@ export function InformationRequest({ state, params }: ScreenProps) {
         <Overline as="h2" style={{ padding: `${space.xs} ${space.s}` }}>Categories</Overline>
         <SubmenuItem current={category === 'all'} onClick={() => setCategory('all')}>
           <span style={{ display: 'flex', justifyContent: 'space-between', gap: space.s, width: '100%' }}>
-            <span>All requests</span><Text as="span" step="s" tone="secondary">{drafts.length}</Text>
+            <span>All requests</span><Text as="span" step="s" tone="secondary">{listed}</Text>
           </span>
         </SubmenuItem>
         {CATEGORIES.map((c) => {
-          const n = drafts.filter((d) => d.categoryId === c.id).length;
+          const n = inCategory(c.id);
           return (
             <SubmenuItem key={c.id} current={category === c.id} onClick={() => setCategory(c.id)}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: space.s, width: '100%' }}>
@@ -177,25 +258,34 @@ export function InformationRequest({ state, params }: ScreenProps) {
   const sendTo = (
     <section aria-labelledby="ir-send-to" style={{ display: 'flex', flexDirection: 'column', gap: space.m, padding: space.m, borderBottom: `1px solid ${color.stroke.divider}` }}>
       {/* Set-up first: the template decides the requests and the introduction. Commit actions stay in Tier 3. */}
-      <FormField label="Template" helperText="Sets the requests and the introduction. Recipients and the due date stay as they are.">
-        <Select value={templateId} onChange={(e) => pickTemplate(e.currentTarget.value)}>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {`${t.name} — ${t.requests.length} request${t.requests.length === 1 ? '' : 's'}${t.updatedAt ? ` · ${t.id === 'last' ? 'sent' : 'edited'} ${formatDay(t.updatedAt)}` : ''}`}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      {editing ? (
+        <FormField label="Add from template" helperText="Adds the template’s requests as new ones, skipping any whose wording is already on the list.">
+          <Select value="" onChange={(e) => addFromTemplate(e.currentTarget.value)}>
+            <option value="">Choose a template</option>
+            {templates.map((t) => <option key={t.id} value={t.id}>{`${t.name} — ${plural(t.requests.length, 'request')}`}</option>)}
+          </Select>
+        </FormField>
+      ) : (
+        <FormField label="Template" helperText="Sets the requests and the introduction. Recipients and the due date stay as they are.">
+          <Select value={templateId} onChange={(e) => pickTemplate(e.currentTarget.value)}>
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {`${t.name} — ${plural(t.requests.length, 'request')}${t.updatedAt ? ` · ${t.id === 'last' ? 'sent' : 'edited'} ${formatDay(t.updatedAt)}` : ''}`}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <Heading level={2} step="m" id="ir-send-to">Send to</Heading>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: space.l, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
           <div style={{ position: 'relative' }} data-popover-trigger="">
             <FormField
               label="Recipients"
-              state={tried && !recipients.length ? 'error' : undefined}
-              helperText={tried && !recipients.length
-                ? 'Choose at least one recipient.'
-                : 'Each person gets an email with a link to these requests. Pick a contact or type an email address.'}
+              state={tried === 'email' && !recipients.length ? 'error' : undefined}
+              helperText={tried === 'email' && !recipients.length
+                ? 'Choose at least one recipient, or use Save (no email).'
+                : 'Save & Send Email sends each person a link to these requests. Save (no email) needs no recipient.'}
             >
               <Input
                 readOnly
@@ -246,7 +336,7 @@ export function InformationRequest({ state, params }: ScreenProps) {
             </div>
           )}
         </div>
-        <FormField label="Due date" helperText="Recipients see how many days are left. You can change it after sending.">
+        <FormField label="Due date" helperText="Recipients see how many days are left. You can change it after saving.">
           <div>
             <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.EditCalendar /></Icon>} onClick={() => setDueOpen(true)}
               aria-label={`Due ${fmt(dueDate)}. Change due date`}>
@@ -262,20 +352,70 @@ export function InformationRequest({ state, params }: ScreenProps) {
   );
 
   /* ---- the numbered list ---- */
+  const rowStyle = {
+    listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) minmax(min-content, 22%) auto',
+    alignItems: 'start', gap: space.s, padding: `${space.s} ${space.m}`, borderBottom: `1px solid ${color.stroke.divider}`,
+  } as const;
+  const number = (n: string, tag?: ReactNode) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.s, paddingTop: space.xs }}>
+      <Text as="span" step="m" weight="semiBold" tone="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>{n}</Text>
+      {tag}
+    </span>
+  );
   const list = (
-    <ul aria-label="Requests to send" style={{ margin: 0, padding: 0 }}>
+    <ul aria-label={editing ? 'Requests' : 'Requests to send'} style={{ margin: 0, padding: 0 }}>
       {shownCategories.map((c) => {
+        const sent = kept.filter((r) => r.categoryId === c.id);
         const items = drafts.filter((d) => d.categoryId === c.id);
+        // New requests are numbered after the last one sent in the category (a removed one keeps its number).
+        const base = Math.max(0, ...existing.filter((r) => r.categoryId === c.id).map((r) => r.requestOrder));
         return [
           <li key={`h-${c.id}`} style={{ listStyle: 'none', padding: `${space.s} ${space.m} ${space.xs}`, background: color.bg.subtle, borderBottom: `1px solid ${color.stroke.divider}` }}>
             <Overline>{`${c.order}. ${c.name}`}</Overline>
           </li>,
-          ...items.map((d, i) => {
-            const n = `${c.order}.${i + 1}`;
-            const missing = tried && !d.title.trim();
+          ...sent.map((r) => {
+            const n = requestNumber(r);
+            if (isAnswered(r)) {
+              const answer = answerSummary(r);
+              const off = isHidden(r);
+              return (
+                <li key={r.id} style={rowStyle}>
+                  {number(n)}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: space.xs, minWidth: 0, paddingTop: space.xs }}>
+                    <Text step="m" tone={off ? 'secondary' : undefined}>{r.title}</Text>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
+                      <Chip size="s" leadingIcon={<Icon size="xs" tone="inherit"><icons.Lock /></Icon>}>Answered</Chip>
+                      {answer && <Text as="span" step="s" tone="secondary">{answer.node}</Text>}
+                      {off && <Chip size="s" leadingIcon={<Icon size="xs" tone="inherit"><icons.VisibilityOff /></Icon>}>Hidden from client</Chip>}
+                    </span>
+                  </div>
+                  <Text step="s" tone="secondary" style={{ paddingTop: space.xs }}>{responseTypeLabel[r.responseType]}</Text>
+                  <ButtonIcon variant="tertiary" size="s" label={off ? `Show request ${n} to client` : `Hide request ${n} from client`}
+                    onClick={() => setHidden((h) => ({ ...h, [r.id]: !off }))}
+                    icon={<Icon size="s" tone="inherit">{off ? <icons.Visibility /> : <icons.VisibilityOff />}</Icon>} />
+                </li>
+              );
+            }
+            const title = titles[r.id] ?? r.title;
+            const missing = !!tried && !title.trim();
             return (
-              <li key={d.key} style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) minmax(min-content, 22%) auto', alignItems: 'start', gap: space.s, padding: `${space.s} ${space.m}`, borderBottom: `1px solid ${color.stroke.divider}` }}>
-                <Text as="span" step="m" weight="semiBold" tone="secondary" style={{ paddingTop: space.xs, fontVariantNumeric: 'tabular-nums' }}>{n}</Text>
+              <li key={r.id} style={rowStyle}>
+                {number(n)}
+                <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
+                  <Input aria-label={`Request ${n}`} value={title} onChange={(e) => setTitles((t) => ({ ...t, [r.id]: e.target.value }))} />
+                </FormField>
+                <Text step="s" tone="secondary" style={{ paddingTop: space.xs }}>{responseTypeLabel[r.responseType]}</Text>
+                <ButtonIcon variant="tertiary" size="s" label={`Remove request ${n}`} onClick={() => setGone((g) => new Set(g).add(r.id))}
+                  icon={<Icon size="s" tone="inherit"><icons.Delete /></Icon>} />
+              </li>
+            );
+          }),
+          ...items.map((d, i) => {
+            const n = `${c.order}.${base + i + 1}`;
+            const missing = !!tried && !d.title.trim();
+            return (
+              <li key={d.key} style={rowStyle}>
+                {number(n, editing && <Chip size="s">New</Chip>)}
                 <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
                   <Input
                     aria-label={`Request ${n}`}
@@ -319,19 +459,34 @@ export function InformationRequest({ state, params }: ScreenProps) {
       subNav={<DocumentsSubNav companyId={company.id} current="requests" />}
       subNavEnd={
         <>
-          {/* Prototype: what a recipient sees from the request email. */}
-          <Button variant="tertiary" size="xs" asChild>
-            <a href={href(routes.prototypes.requestPortal(`${company.id}-request`))}>Preview recipient page</a>
-          </Button>
+          <Chip size="s" aria-label={`${plural(drafts.length, 'new request')} since the last save`}>{`${drafts.length} new since last save`}</Chip>
+          <PortalLinkTools companyId={company.id} notify={notify} />
           <Button variant="tertiary" size="xs" onClick={back}>Cancel</Button>
-          <Button variant="primary" size="xs" trailingIcon={<Icon size="s" tone="inherit"><icons.Send /></Icon>} onClick={send}>
-            {`Send ${drafts.length} request${drafts.length === 1 ? '' : 's'}`}
-          </Button>
+          {/* The email is the default; the menu saves without telling anyone. */}
+          <SplitButton
+            variant="primary"
+            size="xs"
+            leadingIcon={<Icon size="s" tone="inherit"><icons.Send /></Icon>}
+            onClick={() => save(true)}
+            menuLabel="More save options"
+            menuOpen={saveMenu}
+            onOpenChange={setSaveMenu}
+            menu={
+              <ContextMenu label="Save options">
+                <MenuItem icon={<Icon size="s" tone="inherit"><icons.Save /></Icon>} onClick={() => save(false)}>Save (no email)</MenuItem>
+              </ContextMenu>
+            }
+          >
+            Save &amp; Send Email
+          </SplitButton>
         </>
       }
       dock={false}
       overlay={
         <>
+          <ToastViewport aria-label="Notifications">
+            {toasts.map((t) => <Toast key={t.id} tone={t.tone} onDismiss={() => setToasts((all) => all.filter((x) => x.id !== t.id))}>{t.text}</Toast>)}
+          </ToastViewport>
           <DueDateDialog open={dueOpen} onClose={() => setDueOpen(false)} dueDate={dueDate} onSave={setDueDate} />
           <Modal
             open={switchTo !== null}
@@ -356,12 +511,16 @@ export function InformationRequest({ state, params }: ScreenProps) {
       }
     >
       <div style={{ display: 'flex', alignItems: 'baseline', gap: space.m }}>
-        <Heading level={2} step="2xl">New Information Request</Heading>
-        <Text step="m" tone="secondary">{`${company.name} · Report Date ${company.asOf} · ${drafts.length} requests in ${new Set(drafts.map((d) => d.categoryId)).size} categories`}</Text>
+        <Heading level={2} step="2xl">{editing ? 'Edit Requests' : 'New Information Request'}</Heading>
+        <Text step="m" tone="secondary">
+          {editing
+            ? `${company.name} · Report Date ${company.asOf} · ${plural(kept.length, 'request')} sent, ${drafts.length} new`
+            : `${company.name} · Report Date ${company.asOf} · ${drafts.length} requests in ${new Set(drafts.map((d) => d.categoryId)).size} categories`}
+        </Text>
       </div>
 
       {tried && problems.length > 0 && (
-        <Alert tone="negative" title="This request can’t be sent yet">
+        <Alert tone="negative" title="These requests can’t be saved yet">
           <ul style={{ margin: 0, paddingLeft: space.l }}>
             {problems.map((p) => <li key={p}><Text step="m">{p}</Text></li>)}
           </ul>

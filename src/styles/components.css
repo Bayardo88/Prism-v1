@@ -1572,7 +1572,9 @@ button.scalar-breadcrumb-item { background: none; border: 0; padding: 0; cursor:
   text-decoration: none;
 }
 .scalar-submenu-item:hover { background: var(--color-bg-subtle); }
+/* 'page' is the item of a plain nav list (outside a MenuPanel); 'true' the one inside a menu. */
 .scalar-submenu-item[aria-current='true'],
+.scalar-submenu-item[aria-current='page'],
 .scalar-submenu-item[data-state='pinned'] { background: var(--color-bg-brand-subtle); color: var(--color-text-brand); }
 .scalar-submenu-item[data-state='ai'] { color: var(--color-text-ai); }
 .scalar-submenu-item:disabled { color: var(--color-text-disabled); cursor: not-allowed; }

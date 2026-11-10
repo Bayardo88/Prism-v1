@@ -75,3 +75,10 @@ Answers live in localStorage and file bytes in IndexedDB, in this browser only. 
 - **Progress is a `ProgressBar`, not a ring.** `ProgressRing` is 48px and the Secondary Menu bar is 32px; at 32px its 12px label collided with the stroke. The bar (`7/27 ▬▬ 26%` plus an `InformationLabel` "Remaining 20 requests": brand while work is left, positive when all resolved) fits the tier with room to spare and is the AI-GUIDE §5 choice for progress with a known total.
 - **Clickable `Chip` is a toggle** (`aria-pressed`), so the deadline is a tertiary `Button`, not a chip.
 - **Templates are CSV.** Real `.xlsx` assets need a content sign-off on columns (G3.3) before they replace these.
+
+## Stakeholder feedback, Nov 2026
+
+- **Selected category:** the category picked on the left is highlighted (brand-subtle fill, brand text), so the list's scope is always visible.
+- **Template row:** the template provided by Scalar is one file row with the same file icon as the Documents page (`FileRow typeIndicator="icon"`) and its Download action; the sub-text under it is gone.
+- **Upload requirements:** the "Excel, CSV · max 250 MB" line no longer shows by default. Type and size are still validated in the browser; the limits appear in the error message when a file is refused. This replaces the "always visible" requirement line described above.
+

@@ -31,6 +31,7 @@ export const screens: ScreenDef[] = [{
   component: FirmRequests,
   states: [
     { key: 'default', label: 'Requests — company list + request pane', figmaNode: 'proto:firm-requests:1', section: 'Requests' },
+    { key: 'client', label: 'Requests — client view (no edit tools, due date read-only)', figmaNode: 'proto:firm-requests:3', section: 'Requests' },
   ],
 },
 {

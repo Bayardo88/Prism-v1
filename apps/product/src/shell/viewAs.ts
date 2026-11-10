@@ -21,3 +21,16 @@ export function useViewAs(): [Viewer, (v: Viewer) => void] {
 }
 
 export const setViewAs = (v: Viewer) => writePersisted(KEY, v);
+
+/**
+ * Prototype "Scalar super user" — Scalar staff who maintain every firm's
+ * request templates (Request Templates). Off by default: a firm admin sees
+ * their own firm's only.
+ */
+const SUPER_KEY = 'scalar.prototype.super-user';
+const superSeed = () => false;
+
+export function useSuperUser(): [boolean, (on: boolean) => void] {
+  const [on, set] = usePersisted<boolean>(SUPER_KEY, superSeed);
+  return [on, set];
+}

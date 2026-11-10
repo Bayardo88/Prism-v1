@@ -6,25 +6,28 @@
  * answers, Yes / No, upload, template, N/A, Delegate), so every fix there
  * lands here too.
  *
- * Left: one company list — search, Fund, "With pending only" (on by default),
- * the count line; rows show the pending count, pending first, then the nearest
- * due date, then name. ↑/↓ move the selection. Right: the company name and
- * "Open company" (the only way into company context), the request tools
- * (meter, Expand, Status, Select All, Bulk actions, due date), then the list.
- * When the last pending request is resolved, the pane offers the next company.
+ * Tier 3 (stakeholder feedback, Nov 2026): the company filters on the left —
+ * Fund, "With pending only" (on by default) — and the open company's request
+ * tools on the right (meter, Expand, Status, Select All, Bulk actions, due
+ * date, then the analyst's request actions), so neither pane carries a toolbar.
+ *
+ * Left: one company list — search and the count line; rows show the pending
+ * count, pending first, then the nearest due date, then name. ↑/↓ move the
+ * selection. Right: the company name and "Open company" (the only way into
+ * company context), then the list. When the last pending request is resolved,
+ * the pane offers the next company.
  *
  * `#/documents/requests` selects the first company with pending requests;
  * `#/documents/requests/:companyId` deep-links one. Search, filters, the
  * selection and the list's scroll survive Back (sessionStorage).
  *
- * Row 2 holds the tabs (All documents · Requests) in place of a title; on this
- * tab nothing else sits there beyond the pin and ⋮ — the request tools act on
- * one company, so they live in the right pane.
+ * Row 2 holds the tabs (All documents · Requests) in place of a title, then
+ * the pin and ⋮; the filters and tools are the row under it.
  *
  * Prototype (proto:firm-requests): no Figma frames yet.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Heading, Icon, Link, Switch, Text, color, icons, space } from '@scalar/design-system';
+import { Badge, Heading, Icon, Link, Switch, TertiaryMenu, Text, icons, space } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { href } from '../../router.js';
 import { routes } from '../../routes.js';
@@ -88,6 +91,18 @@ export function FirmRequests({ state, params }: ScreenProps) {
   return (
     <AppFrame area="documents" date="03/31/2025" overlay={w.overlay}>
       <PageHeader title={<span className="scalar-visually-hidden">Documents — Requests</span>} tabs={firmDocsTabs} current="requests" trailing={<ToolbarKebab />} />
+      <TertiaryMenu
+        label="Company filters and request tools"
+        end={<>{w.tools}{w.actions}</>}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.m, whiteSpace: 'nowrap' }}>
+          <FilterSelect label="Fund" value={view.fund} onChange={(fund) => set({ fund })}
+            options={[{ value: 'all', label: 'All funds' }, ...funds.map((f) => ({ value: f, label: f }))]} />
+          <Switch size="s" checked={view.pendingOnly} onChange={(e) => set({ pendingOnly: e.currentTarget.checked })}>
+            <Text as="span" step="s" style={{ whiteSpace: 'nowrap' }}>With pending only</Text>
+          </Switch>
+        </span>
+      </TertiaryMenu>
       <main style={{ ...scrollBody, display: 'flex', gap: space.l, padding: space.l, alignItems: 'stretch' }}>
         <CompanyListPanel
           label="Companies"
@@ -101,15 +116,6 @@ export function FirmRequests({ state, params }: ScreenProps) {
           onSelect={select}
           query={view.query}
           onQueryChange={(query) => set({ query })}
-          filters={
-            <>
-              <FilterSelect label="Fund" value={view.fund} onChange={(fund) => set({ fund })}
-                options={[{ value: 'all', label: 'All funds' }, ...funds.map((f) => ({ value: f, label: f }))]} />
-              <Switch size="s" checked={view.pendingOnly} onChange={(e) => set({ pendingOnly: e.currentTarget.checked })}>
-                <Text as="span" step="s">With pending only</Text>
-              </Switch>
-            </>
-          }
           summary={`${rows.length} of ${companies.length} companies · ${withPending} with requests pending`}
         />
 
@@ -117,10 +123,6 @@ export function FirmRequests({ state, params }: ScreenProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: space.m, flexWrap: 'wrap' }}>
             <Heading level={2} step="m">{w.company.name}</Heading>
             <Link href={href(routes.company.requests(w.company.id))} size="s">Open company</Link>
-          </div>
-          <div role="toolbar" aria-label={`${w.company.name} request tools`}
-            style={{ display: 'flex', alignItems: 'center', gap: space.s, flexWrap: 'wrap', paddingBottom: space.s, borderBottom: `1px solid ${color.stroke.divider}` }}>
-            {w.tools}
           </div>
           {w.content}
         </section>

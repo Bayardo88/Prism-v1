@@ -60,6 +60,12 @@ export function appendRequests(key: string, seed: () => InformationRequest[], ad
   persist(key, { ...d, requests: [...d.requests, ...add], dueDate: dueDate ?? d.dueDate });
 }
 
+/** Rewrite a stored list without mounting it (Edit Requests saves wording, removals and what is hidden). */
+export function updateRequests(key: string, seed: () => InformationRequest[], fn: (rs: InformationRequest[]) => InformationRequest[], dueDate?: string) {
+  const d = load(key, seed);
+  persist(key, { ...d, requests: fn(d.requests), dueDate: dueDate ?? d.dueDate });
+}
+
 /* ---- file bytes (IndexedDB) ---- */
 
 const DB = 'scalar-request-portal';

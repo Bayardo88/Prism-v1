@@ -32,6 +32,7 @@ The Unified Request Portal list as the signed-in sender sees it: questions and d
 |---|---|---|---|
 | default | Requests — sent request, mixed responses | proto:company-requests:1 | `#/companies/abc-co/documents/requests` |
 | pending | Requests — pending responses only | proto:company-requests:2 | `#/companies/abc-co/documents/requests?state=pending` |
+| client | Requests — client view (answers inline, no edit tools) | proto:company-requests:3 | `#/companies/abc-co/documents/requests?state=client` |
 | empty | Requests — nothing sent yet (Figma: Questions — Empty) | [14:10616](https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=14-10616) | `#/companies/abc-co/documents/requests?state=empty` |
 
 Components used: CompanyLayout, CompanyDocsHeaderEnd (ContextMenu), RequestsMeter (ProgressBar, Tooltip), FilterDropdown + SelectMenu, Checkbox, Button + ContextMenu (Expand, Bulk actions), SubmenuItem, Overline, Alert, Banner, EmptyState, Toast, and from the portal prototype: RequestRow (`viewer="sender"`), usePortalStore, DueDateDialog, DelegateDialog.
@@ -46,22 +47,31 @@ Behaviour & rules:
 - After New Info Request sends, a positive Banner confirms how many requests went to whom.
 - Reset prototype data restores the fixture (requests live in this browser's localStorage).
 
+**Request actions (stakeholder feedback, Nov 2026)** — `RequestActions`, the end of Tier 3 on company and firm Requests, for a Scalar analyst only:
+- **Preview recipient page** and the **copy portal link** icon are always there once requests exist, not only while editing.
+- **Draft email** (Scalar AI button) writes a copy-paste email: subject, the introduction, every request the client sees by category with its number and type, the portal link, the sign-off. *Copy email* puts it on the clipboard. Prototype: assembled in the browser, nothing is sent.
+- The primary button is **Edit Requests** once the company has requests (opens the builder in state `edit`), **Info Request** before that.
+- A **client user** gets none of these, cannot change the due date, and still sees each answer inline. A request the analyst hid is missing from the client's list and from every count; the analyst sees it with a *Hidden from client* chip.
+
 ### Information Request — `/companies/:companyId/documents/information-request`
-The request builder, in the same layout as Requests: categories on the left; on the right **Send to** (recipients, due date, introduction) above the numbered list of requests. The three tiers stay; Tier 3 shows Requests selected with Preview recipient page · Cancel · Send N requests at its end.
+The request builder, in the same layout as Requests: categories on the left; on the right **Send to** (recipients, due date, introduction) above the numbered list of requests. The three tiers stay; Tier 3 shows Requests selected and ends with **N new since last save** · Preview recipient page · copy portal link · Cancel · the split save **Save & Send Email ▾** (menu: **Save (no email)**).
 
 | State | Figma frame | Node | Open with |
 |---|---|---|---|
 | default | Information Request — New request | [16:13871](https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=16-13871) | `#/companies/abc-co/documents/information-request?state=default` |
 | responsible-picker | Information Request — Responsible picker open | [19:19795](https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=19-19795) | `#/companies/abc-co/documents/information-request?state=responsible-picker` |
+| edit | Edit Requests — answered locked, hide from client, add new | proto:company-requests:4 | `#/companies/abc-co/documents/information-request?state=edit` |
 
-Components used: CompanyLayout, SubmenuItem, Overline, FormField, Input, Select, Textarea, ComboboxPanel (multiple), Chip (onRemove), Button, ButtonIcon, Alert, Modal, DueDateDialog.
+Components used: CompanyLayout, SubmenuItem, Overline, FormField, Input, Select, Textarea, ComboboxPanel (multiple), Chip (onRemove), Button, ButtonIcon, SplitButton + ContextMenu, Alert, Modal, Toast, DueDateDialog, PortalLinkTools.
 
 Behaviour & rules:
-- **Template** is the first field, above Send to: *Last request sent to this company* (when there is one) · *Blank* · the firm's saved templates (*Standard valuation request* — 17, *Annual audit* — 22, *Quarterly update* — 8), each with its request count and last-edited date. It sets the requests and the introduction; the subtitle's counts update live. Recipients and the due date never change with it. With no edits the switch is instant; after edits a dialog asks "Replace your 17 requests with ‘Annual audit’ (22 requests)?" — **Replace**, **Add to current** (merged by category, skipping wording that already exists), Cancel. The action bar keeps only Preview recipient page · Cancel · Send N requests.
+- **Template** is the first field, above Send to: *Last request sent to this company* (when there is one) · *Blank* · the firm's saved templates (*Standard valuation request* — 17, *Annual audit* — 22, *Quarterly update* — 8), each with its request count and last-edited date. It sets the requests and the introduction; the subtitle's counts update live. Recipients and the due date never change with it. With no edits the switch is instant; after edits a dialog asks "Replace your 17 requests with ‘Annual audit’ (22 requests)?" — **Replace**, **Add to current** (merged by category, skipping wording that already exists), Cancel. The saved templates are the firm's, kept on [Request Templates](prototype-request-templates.md).
 - Standard starts from the frame's 7 document requests and 10 questions, filed into the portal's categories with a response type each. Response types list the question types first (Yes / No · Written answer · Date · Upload document) — "Add request" is also how a question is asked. Wording is editable inline; each row can be removed.
 - "Add request to <category>" adds a blank request at the end of that category and focuses it. Picking a category on the left shows only it (so an empty category can be filled).
 - Recipients: a multi-select of the company's contacts, or any typed email address ("Send to …" / Add a new responsible). Chosen people show as removable chips.
-- Send validates (no recipient, no requests, blank wording) with a negative Alert and field errors; nothing is sent until it passes. On send the requests are added to Requests as Pending, numbered after what each category already holds (numbers never move), recorded against their recipients, and the page returns to Requests.
+- **Save** is a split button: **Save & Send Email** needs at least one recipient; **Save (no email)** does not (the analyst then copies the portal link or drafts the email from Requests). Both validate (no requests in a new request, blank wording) with a negative Alert and field errors; nothing is saved until it passes. On save the requests are added to Requests as Pending, numbered after what each category already holds (numbers never move), recorded against their recipients, and the page returns to Requests with a banner saying what was saved and whether an email went out.
+- The chip **N new since last save** counts the requests added since the list was last saved.
+- **Edit Requests** (state `edit`, when the company already has requests) opens the builder on the list already sent, with its recipients, due date and introduction. An **answered** request (it has an answer, a file or a status) is locked: wording and answer are read-only under an *Answered* chip, and its only action is **Hide from client** / **Show to client** (the answer is kept; a hidden request leaves the client's list and all counts). A **pending** request can be reworded or removed; its type is fixed. New requests carry a *New* chip and are numbered after the last one sent. *Add from template* merges a firm template's requests in, skipping wording already on the list. Nothing changes until a save.
 
 ### Exports — `/companies/:companyId/documents/exports`
 The data files the platform generated — Excel exports from Financials, Cap Table or Waterfall — out of the Documents tree. Same structure as Documents: measurement-date folders, the company's date open, the others collapsed.
@@ -108,7 +118,7 @@ Behaviour & rules:
 ## Cross-platform links
 - Firm **Reports** (`#/reports`, `#/reports/:companyId`) is list + preview (Round 2 §3): a company list with each final report's status (analysts: Not created and Out of date first; clients: Published first, never "Out of date"), and the selected company's final version in the same `ReportViewer`, read-only, with the measurement date it resolved to and *Open in company*. A Tier 3 row holds the Fund and Status filters on the left and, on the right, Zoom | Download · Print | Request Report · Create Report (analysts only; Create Report opens the selected company's create flow). Row 2 is the title, pin and ⋮.
 - In: company Secondary Menu → Documents; Firm Valuations › Process Management pills (both → Requests, Pending); firm Documents › Requests opens a company here; Reports opens a company's Final Report; the Excel Export dialog links to Exports; Workspace drawer on Waterfalls (04) and company Waterfall (09); firm Documents (05) empty viewer; Firm Valuations → New Info Request.
-- Out: Documents ↔ Requests ↔ Exports ↔ Final Report (Tier 3); Info Request → Information Request → Requests; Preview recipient page → Unified Request Portal prototype.
+- Out: Documents ↔ Requests ↔ Exports ↔ Final Report (Tier 3); Info Request / Edit Requests → Information Request → Requests; Preview recipient page → Unified Request Portal prototype.
 - Company switcher (Primary Menu › Companies): on Documents, Requests, Exports, Final Report or the Info Request builder, picking another company opens the same page for that company instead of its Summary (`shell/overlays/CompaniesMenu.tsx`). Everywhere else it still opens Summary.
 
 ## Domain rules

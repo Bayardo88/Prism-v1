@@ -62,6 +62,7 @@ export const routes = {
   admin: {
     users: '/admin/users',
     compGroups: '/admin/comp-groups',
+    requestTemplates: '/admin/request-templates',
     auditLogs: '/admin/audit-logs',
   },
   firmSettings: {

@@ -31,13 +31,16 @@ Behaviour & rules:
 - **Left — one company list** (`CompanyListPanel`, about 360 px): Find company, Fund, a *With pending only* switch (on by default) and the "N of 200 companies · N with requests pending" count. Each row: name, fund chip, pending count (a check when all resolved). Sort: pending first, then the nearest due date, then name. ↑/↓ move the selection.
 - **Right — the company's requests**: the company Requests tab's own workspace (`useRequestsWorkspace(…, { firm: true })`), so inline answers, file names, Yes / No, upload, template, N/A and Delegate behave exactly as there. Above it: the company name and *Open company* (→ `#/companies/:id/documents/requests`, the only way into company context), then the meter, Expand, Status, Select All, Bulk actions and Due date. No Fund filter here — Fund belongs to the list. The introduction starts folded to one line ("Introduction from Scalar ▸"). When the last pending request is resolved: "All requests resolved · Next company with pending requests →".
 - `#/documents/requests` selects the first company with pending requests; `#/documents/requests/:companyId` deep-links one (selecting updates the address without navigating). Search, filters and selection survive Back (sessionStorage).
-- Row 2 on this tab holds nothing beyond the tabs, pin and ⋮: the request tools act on one company, so they live in the right pane.
+- Row 2 on this tab holds nothing beyond the tabs, pin and ⋮.
+- **Tier 3 (stakeholder feedback, Nov 2026)** — the row under the tabs holds every tool, so neither pane has a toolbar. Left: **Fund** and **With pending only** (they filter the company list). Right: the open company's request tools — meter, Expand, Status, Select All, Bulk actions, Due date — then, for a Scalar analyst, **Preview recipient page**, the **copy portal link** icon, **Draft email** (Scalar AI) and **Edit Requests** (or **Info Request** while the company has none). See [10 · Requests](10-company-documents.md). The same move was made on **All documents**: Select all, Search, Filter and Full screen sit in Tier 3; row 2 keeps the tabs, pin and ⋮.
+- **Client user** (state `client`, or View as in the prototype panel): the due date is read-only text and none of the analyst's actions show; answers still show inline in each request.
 - **Questions folded into Requests** at both levels: requests already carry questions (Yes / No, written answer, multiple choice, date). `#/documents/questions` → firm Requests, `#/documents/questions/:id` → firm Requests with that company, `#/companies/:id/documents/questions` → company Requests (`routes.ts › redirectOf`).
 - View as: Client user (prototype panel) switches the copy to the respondent's ("Your saved answer") and hides the due-date edit.
 
 | State | Label | Node |
 |---|---|---|
 | default (`/documents/requests`) | Requests — company list + request pane | proto:firm-requests:1 |
+| client (`/documents/requests?state=client`) | Requests — client view (no edit tools, due date read-only) | proto:firm-requests:3 |
 | default (`/documents/requests/:companyId`) | Requests — one company open | proto:firm-requests:2 |
 
 Every count here, on the company pages and in Firm Valuations › Process Management reads the same per-company request list.

@@ -338,6 +338,13 @@
         "figmaNode": "proto:firm-requests:1",
         "section": "Requests",
         "figmaUrl": null
+      },
+      {
+        "key": "client",
+        "label": "Requests — client view (no edit tools, due date read-only)",
+        "figmaNode": "proto:firm-requests:3",
+        "section": "Requests",
+        "figmaUrl": null
       }
     ]
   },
@@ -789,6 +796,13 @@
         "figmaNode": "19:19795",
         "section": "Information Request",
         "figmaUrl": "https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=19-19795"
+      },
+      {
+        "key": "edit",
+        "label": "Edit Requests — answered locked, hide from client, add new",
+        "figmaNode": "proto:company-requests:4",
+        "section": "Information Request",
+        "figmaUrl": null
       }
     ]
   },
@@ -811,6 +825,13 @@
         "key": "pending",
         "label": "Requests — pending responses only",
         "figmaNode": "proto:company-requests:2",
+        "section": "Requests",
+        "figmaUrl": null
+      },
+      {
+        "key": "client",
+        "label": "Requests — client view (answers inline, no edit tools)",
+        "figmaNode": "proto:company-requests:3",
         "section": "Requests",
         "figmaUrl": null
       },
@@ -1512,6 +1533,30 @@
         "label": "Request Portal — no requests",
         "figmaNode": "proto:request-portal:6",
         "section": "Prototype",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "admin.request-templates",
+    "title": "Request Templates",
+    "figmaPage": "Prototype · Request templates",
+    "route": "/admin/request-templates",
+    "summary": "Maintain the request lists a firm’s analysts start an Information Request from. A Scalar super user can edit every firm’s.",
+    "component": "RequestTemplates",
+    "states": [
+      {
+        "key": "default",
+        "label": "Request Templates — firm admin (own firm)",
+        "figmaNode": "proto:request-templates:1",
+        "section": "Request Templates",
+        "figmaUrl": null
+      },
+      {
+        "key": "super-user",
+        "label": "Request Templates — Scalar super user (Firm filter, any firm)",
+        "figmaNode": "proto:request-templates:2",
+        "section": "Request Templates",
         "figmaUrl": null
       }
     ]

@@ -59,6 +59,7 @@ export function UserMenuOverlay({ menu, onClose }: OverlayProps) {
         <MenuItem icon={ic(<icons.SwapHoriz />)} hasSubmenu onClick={go(routes.home)}>Switch firm</MenuItem>
         <MenuItem icon={ic(<icons.ManageAccounts />)} onClick={go(routes.admin.users)}>User management</MenuItem>
         <MenuItem icon={ic(<icons.Groups />)} onClick={go(routes.admin.compGroups)}>Comp groups</MenuItem>
+        <MenuItem icon={ic(<icons.EditNote />)} onClick={go(routes.admin.requestTemplates)}>Request templates</MenuItem>
         <MenuDivider />
         <MenuItem icon={ic(<icons.History />)} onClick={go(routes.admin.auditLogs)}>Audit logs</MenuItem>
         <MenuItem

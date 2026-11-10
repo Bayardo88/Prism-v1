@@ -105,6 +105,12 @@ export interface InformationRequest {
   updatedAt?: string;
   /** The saved answer was drafted by Express mode from pasted text and confirmed by the recipient. */
   answeredViaExpress?: boolean;
+  /**
+   * The analyst hid this request from the client (Edit Requests). It keeps its
+   * answer and number, leaves the client's list and every count, and the
+   * analyst can show it again.
+   */
+  hidden?: boolean;
 }
 
 export const MAX_FILE_BYTES = 250 * 1024 * 1024;

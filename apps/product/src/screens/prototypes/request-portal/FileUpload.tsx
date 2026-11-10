@@ -8,17 +8,17 @@
  * - A one-line upload bar instead of the tall Dropzone. Below the request's `maxFiles` it reads
  *   "Add another file" once a file exists; at a one-file limit it is "Replace file". While a file is
  *   dragged, the whole request card is the drop target (RequestRow), so the small bar costs no precision.
- * - The limits are always visible, from the request's own limits: in the empty bar they are part of
- *   the dropzone line ("Drag & drop or select a file · PDF, Office, CSV · max 250 MB"), elsewhere
- *   beside the action, with every format in a tooltip. The picker's `accept` filters the system dialog;
- *   type and size are checked in the browser before an upload starts (P0.5), because a drop ignores `accept`.
+ * - The limits (formats, max size) are not shown up front: they appear under the bar only after an
+ *   upload was refused, beside the error, with every format in a tooltip. The picker's `accept`
+ *   filters the system dialog; type and size are checked in the browser before an upload starts
+ *   (P0.5), because a drop ignores `accept`.
  *
- * Built from DS parts (Button, ButtonIcon, FileTypeBadge, ProgressBar, Tooltip, Text): the DS Dropzone
+ * Built from DS parts (Button, ButtonIcon, Icon, ProgressBar, Tooltip, Text): the DS Dropzone
  * has no one-line variant, and its `accept` silently discards dropped files that don't match.
  */
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import {
-  Button, ButtonIcon, FileTypeBadge, Icon, ProgressBar, Text, Tooltip, color, icons, radius, space,
+  Button, ButtonIcon, Icon, ProgressBar, Text, Tooltip, color, icons, radius, space,
 } from '@scalar/design-system';
 import {
   acceptedList, currentFiles, formatBytes, formatDay, maxFilesOf, requirementsLine, type InformationRequest, type UploadedFile,
@@ -90,7 +90,8 @@ function FileLine({ f, removable, onRemove, onDownload, narrow, veryNarrow }: {
   ].filter(Boolean) as { key: string; text: string; shrink: boolean }[];
   return (
     <li style={{ listStyle: 'none', display: 'flex', alignItems: 'center', gap: space.s, minWidth: 0, padding: `${space.xs} ${space.s}`, border: `1px solid ${color.stroke.default}`, borderRadius: radius.s, background: color.bg.surface }}>
-      <FileTypeBadge file={f.name} />
+      {/* The Documents page's file icon (FileRow typeIndicator="icon"), not the type badge. */}
+      <Icon size="s" tone="secondary"><icons.Description /></Icon>
       {/* One line; on a phone the metadata moves under the name, so the date is never cut. */}
       <span style={{ display: 'flex', flexDirection: veryNarrow ? 'column' : 'row', alignItems: veryNarrow ? 'flex-start' : 'baseline', gap: veryNarrow ? 0 : space.xs, minWidth: 0, flex: '0 1 auto' }}>
         <Tooltip content={f.name} style={{ minWidth: 0, maxWidth: '100%', flex: '0 1 auto', overflow: 'hidden' }}>
@@ -201,14 +202,17 @@ export function UploadBar({ req, op, store, notify, onFiles, dragOver, num, labe
     />
   );
 
-  const reqLine = (
+  // The limits are shown only once an upload was refused (the error is the Alert under the response).
+  const failed = op?.phase === 'failed';
+  const reqLine = failed && (
     <span id={reqId} style={{ display: 'inline-flex', alignItems: 'center', gap: space['2xs'], minWidth: 0 }}>
-      <Text as="span" step="s" tone="secondary">{requirements}</Text>
+      <Text as="span" step="s" tone="negative">{requirements}</Text>
       <Tooltip content={`Accepted formats: ${accepted.join(', ')}`}>
         <ButtonIcon variant="tertiary" size="xs" label={`Accepted formats for request ${num}: ${accepted.join(', ')}`} icon={<Icon size="xs" tone="inherit"><icons.Info /></Icon>} />
       </Tooltip>
     </span>
   );
+  const describedBy = failed ? reqId : undefined;
 
   if (busy) {
     const text = op.phase === 'validating' ? `Checking ${op.fileName}…` : op.phase === 'saving' ? `Saving ${op.fileName}…` : `Uploading ${op.fileName}`;
@@ -227,7 +231,7 @@ export function UploadBar({ req, op, store, notify, onFiles, dragOver, num, labe
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
         {picker}
-        <Button variant="tertiary" size="s" aria-describedby={reqId} leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={pick}>
+        <Button variant="tertiary" size="s" aria-describedby={describedBy} leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={pick}>
           Add another file
         </Button>
         <Text as="span" step="s" tone="secondary">{`${files.length} of ${max}`}</Text>
@@ -250,7 +254,7 @@ export function UploadBar({ req, op, store, notify, onFiles, dragOver, num, labe
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
         {picker}
-        <Button variant="secondary" size="s" aria-describedby={reqId} leadingIcon={<Icon size="s" tone="inherit"><icons.SwapHoriz /></Icon>} onClick={pick}>
+        <Button variant="secondary" size="s" aria-describedby={describedBy} leadingIcon={<Icon size="s" tone="inherit"><icons.SwapHoriz /></Icon>} onClick={pick}>
           Replace file
         </Button>
         {reqLine}
@@ -273,11 +277,8 @@ export function UploadBar({ req, op, store, notify, onFiles, dragOver, num, labe
         <Text as="span" step="s">{dragOver ? 'Drop to upload' : <>Drag & drop {label ?? ''} or</>}</Text>
         {!dragOver && (
           <>
-            <Button variant="tertiary" size="xs" aria-describedby={reqId} onClick={pick}>{multiple ? 'select files' : 'select a file'}</Button>
-            {/* The limits sit in the dropzone line itself, muted, so they are read before a file is dropped. */}
-            <Text as="span" id={reqId} step="s" tone="secondary" title={`Accepted formats: ${accepted.join(', ')}`}>
-              <span aria-hidden>· </span>{requirements}
-            </Text>
+            <Button variant="tertiary" size="xs" aria-describedby={describedBy} onClick={pick}>{multiple ? 'select files' : 'select a file'}</Button>
+            {reqLine}
           </>
         )}
       </div>

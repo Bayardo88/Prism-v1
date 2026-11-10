@@ -71,6 +71,12 @@ interface RowProps {
   viewer?: 'recipient' | 'sender';
   /** Who answered, for the sender's wording. */
   respondent?: string;
+  /**
+   * Show the answer on the collapsed row for a recipient too (the product's
+   * Requests list, where a client user reads back what was answered). The
+   * external portal leaves it off: there the description is the instruction.
+   */
+  inlineAnswers?: boolean;
 }
 
 /**
@@ -109,7 +115,7 @@ export function answerSummary(req: InformationRequest): { node: ReactNode; text:
   }
 }
 
-export function RequestRow({ req, all, expanded, onToggle, selected = false, onSelect, store, onDelegate, notify, mobile, viewer = 'recipient', respondent }: RowProps) {
+export function RequestRow({ req, all, expanded, onToggle, selected = false, onSelect, store, onDelegate, notify, mobile, viewer = 'recipient', respondent, inlineAnswers = false }: RowProps) {
   const num = requestNumber(req);
   const panelId = `req-panel-${req.id}`;
   const op = store.ops[req.id];
@@ -119,7 +125,7 @@ export function RequestRow({ req, all, expanded, onToggle, selected = false, onS
   const status = shownStatus(req, all);
   const waitingOnFollowUp = req.status === 'complete' && status === 'pending';
   // The sender reads answers without opening rows: the answer takes the description's slot while collapsed.
-  const answer = viewer === 'sender' && !expanded ? answerSummary(req) : null;
+  const answer = (viewer === 'sender' || inlineAnswers) && !expanded ? answerSummary(req) : null;
   const when = req.updatedAt ?? currentFiles(req)[0]?.uploadedAt;
   const savedLabel = viewer === 'sender' ? `Answered by ${respondent ?? 'the recipient'}${when ? ` · ${formatDay(when)}` : ''}` : undefined;
   const ids = { num: useId(), title: useId(), note: useId(), details: useId(), type: useId() };
@@ -197,6 +203,8 @@ export function RequestRow({ req, all, expanded, onToggle, selected = false, onS
           </span>
           <Icon size="s" tone="secondary">{expanded ? <icons.KeyboardArrowUp /> : <icons.KeyboardArrowDown />}</Icon>
         </button>
+        {/* Only the analyst's list still holds a hidden request. */}
+        {req.hidden && <Chip size="s" leadingIcon={<Icon size="xs" tone="inherit"><icons.VisibilityOff /></Icon>}>Hidden from client</Chip>}
         {req.delegatee && !mobile && (
           <Chip size="s" leadingIcon={<Icon size="xs" tone="inherit"><icons.Person /></Icon>}>{req.delegatee}</Chip>
         )}
@@ -513,7 +521,8 @@ function TemplateResponse(props: ResponseProps) {
         <Text step="s" tone="secondary">Step 1 · Template provided by Scalar</Text>
         <div style={{ display: 'flex', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <FileRow name={t.fileName} meta={[{ label: t.name }, { label: `CSV · v${t.version}` }, { label: `Issued ${t.issued}` }]} />
+            {/* The Documents page's file row: type icon and name, nothing under it. */}
+            <FileRow layout="inline" typeIndicator="icon" name={t.fileName} />
           </div>
           <Button variant="secondary" size="s" loading={busy} leadingIcon={<Icon size="s" tone="inherit"><icons.Download /></Icon>} onClick={download}>
             Download template

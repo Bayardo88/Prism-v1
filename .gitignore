@@ -7,3 +7,4 @@ apps/product/build
 storybook-static
 coverage
 .netlify/
+portal-site

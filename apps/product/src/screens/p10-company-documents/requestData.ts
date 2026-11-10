@@ -18,7 +18,7 @@ import { CATEGORIES, FIXTURES, INTRODUCTION, REQUEST_META, seedDueDate } from '.
 import {
   DOC_EXTENSIONS, isResolved, type InformationRequest, type ResponseType,
 } from '../prototypes/request-portal/model.js';
-import { appendRequests, peekDueDate, peekRequests } from '../prototypes/request-portal/store.js';
+import { appendRequests, peekDueDate, peekRequests, updateRequests } from '../prototypes/request-portal/store.js';
 
 export { CATEGORIES };
 
@@ -131,13 +131,9 @@ export interface DraftRequest {
  * Turn the drafts into pending requests, numbered after whatever the company
  * already has in each category (numbers never move), and record who they went to.
  */
-export function sendInformationRequest(companyId: string, drafts: DraftRequest[], recipients: string[], dueDate: string, introduction: string[]) {
-  const key = requestsKey(companyId);
-  const seed = requestsSeed(companyId);
-  const existing = peekRequests(key, seed);
+function toRequests(drafts: DraftRequest[], existing: InformationRequest[], stamp: number): InformationRequest[] {
   const next = new Map<string, number>();
-  const stamp = Date.now();
-  const added: InformationRequest[] = drafts.map((d, i) => {
+  return drafts.map((d, i) => {
     const cat = CATEGORIES.find((c) => c.id === d.categoryId)!;
     const order = next.get(cat.id) ?? Math.max(0, ...existing.filter((r) => r.categoryId === cat.id).map((r) => r.requestOrder));
     next.set(cat.id, order + 1);
@@ -152,10 +148,61 @@ export function sendInformationRequest(companyId: string, drafts: DraftRequest[]
       ...(d.responseType === 'file' ? { allowedExtensions: DOC_EXTENSIONS, maxFiles: 5 } : {}),
     };
   });
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function sendInformationRequest(companyId: string, drafts: DraftRequest[], recipients: string[], dueDate: string, introduction: string[]) {
+  const key = requestsKey(companyId);
+  const seed = requestsSeed(companyId);
+  const stamp = Date.now();
+  const added = toRequests(drafts, peekRequests(key, seed), stamp);
   appendRequests(key, seed, added, dueDate);
   const meta = loadMeta(companyId);
   saveMeta(companyId, 'default', {
-    batches: [...meta.batches, { id: `b-${stamp}`, sentAt: new Date().toISOString().slice(0, 10), recipients, requestIds: added.map((r) => r.id) }],
+    batches: [...meta.batches, { id: `b-${stamp}`, sentAt: today(), recipients, requestIds: added.map((r) => r.id) }],
+    introduction,
+  });
+  return added.length;
+}
+
+/** What Edit Requests changed on the list already sent, plus the requests it adds. */
+export interface RequestEdits {
+  /** New wording of pending requests, by id. */
+  titles: Record<string, string>;
+  /** Pending requests the analyst removed. Their follow-ups go with them. */
+  removed: string[];
+  /** Answered requests hidden from (true) or shown again to (false) the client. */
+  hidden: Record<string, boolean>;
+  added: DraftRequest[];
+}
+
+/**
+ * Save Edit Requests. Numbers never move: a removed request leaves a gap, and
+ * new requests are numbered after the last one of their category. New requests
+ * are recorded against `recipients` whether or not the email goes out.
+ */
+export function saveRequestEdits(companyId: string, edits: RequestEdits, recipients: string[], dueDate: string, introduction: string[]) {
+  const key = requestsKey(companyId);
+  const seed = requestsSeed(companyId);
+  const stamp = Date.now();
+  const gone = new Set(edits.removed);
+  const added = toRequests(edits.added, peekRequests(key, seed), stamp);
+  updateRequests(key, seed, (rs) => [
+    ...rs.filter((r) => !gone.has(r.id) && !(r.parentId && gone.has(r.parentId))).map((r) => {
+      const title = edits.titles[r.id]?.trim();
+      const hidden = edits.hidden[r.id];
+      const next = { ...r, ...(title ? { title } : {}), ...(hidden === undefined ? {} : { hidden: hidden || undefined }) };
+      return title && title !== r.title ? { ...next, updatedAt: new Date().toISOString() } : next;
+    }),
+    ...added,
+  ], dueDate);
+  const meta = loadMeta(companyId);
+  saveMeta(companyId, 'default', {
+    batches: [
+      ...meta.batches.map((b) => ({ ...b, requestIds: b.requestIds.filter((id) => !gone.has(id)) })),
+      ...(added.length ? [{ id: `b-${stamp}`, sentAt: today(), recipients, requestIds: added.map((r) => r.id) }] : []),
+    ],
     introduction,
   });
   return added.length;
@@ -199,7 +246,8 @@ export function requestCounts(companyId: string, state = 'default'): RequestCoun
   const key = requestsKey(companyId, state);
   const seed = requestsSeed(companyId, state);
   const every = peekRequests(key, seed);
-  const all = every.filter((r) => !r.parentId);
+  // A request hidden from the client is in no count.
+  const all = every.filter((r) => !r.parentId && !r.hidden);
   const qs = all.filter(isQuestion);
   const resolved = all.filter((r) => isResolved(r, every)).length;
   return {
