@@ -33,7 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Alert, Button, ButtonIcon, Chip, ComboboxPanel, ContextMenu, FormField, Heading, Icon, Input, MenuItem, Modal, Overline,
-  Select, SelectMenu, SelectMenuOption, SplitButton, SubmenuItem, Text, Textarea, Toast, ToastViewport, color, icons, radius, space, zIndex,
+  SelectMenu, SelectMenuOption, SplitButton, SubmenuItem, Text, Textarea, Toast, ToastViewport, color, icons, radius, space, zIndex,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { navigate } from '../../router.js';
@@ -114,6 +114,42 @@ function TemplatePicker({ templates, value, placeholder, onPick }: {
             {templates.map((t) => (
               <SelectMenuOption key={t.id} selected={t.id === value} description={templateNote(t)} onSelect={() => { onPick(t.id); close(); }}>
                 {t.name}
+              </SelectMenuOption>
+            ))}
+          </SelectMenu>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** How a request is answered: the same field and menu as the template picker, one per request row. */
+function TypePicker({ label, value, onPick }: { label: string; value: DraftRequest['responseType']; onPick: (t: DraftRequest['responseType']) => void }) {
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(panelRef, open, close);
+  return (
+    <div style={{ position: 'relative' }} data-popover-trigger="">
+      <Input
+        readOnly
+        aria-label={label}
+        value={responseTypeLabel[value]}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
+        trailingIcon={
+          <ButtonIcon variant="tertiary" size="xs" tabIndex={-1} label={open ? 'Hide request types' : 'Show request types'} onClick={() => setOpen((o) => !o)}
+            icon={<Icon size="s" tone="secondary">{open ? <icons.KeyboardArrowUp /> : <icons.KeyboardArrowDown />}</Icon>} />
+        }
+      />
+      {open && (
+        <div ref={panelRef} style={{ position: 'absolute', top: '100%', right: 0, zIndex: zIndex.overlay, marginTop: space.xs }}>
+          <SelectMenu label={label} onEscape={close}>
+            {BUILDER_TYPES.map((t) => (
+              <SelectMenuOption key={t} selected={t === value} onSelect={() => { onPick(t); close(); }}>
+                {responseTypeLabel[t]}
               </SelectMenuOption>
             ))}
           </SelectMenu>
@@ -518,10 +554,7 @@ export function InformationRequest({ state, params }: ScreenProps) {
                     onChange={(e) => update(d.key, { title: e.target.value })}
                   />
                 </FormField>
-                <Select aria-label={`How request ${n} is answered`} value={d.responseType}
-                  onChange={(e) => update(d.key, { responseType: e.currentTarget.value as DraftRequest['responseType'] })}>
-                  {BUILDER_TYPES.map((t) => <option key={t} value={t}>{responseTypeLabel[t]}</option>)}
-                </Select>
+                <TypePicker label={`How request ${n} is answered`} value={d.responseType} onPick={(responseType) => update(d.key, { responseType })} />
                 <ButtonIcon variant="tertiary" size="s" label={`Remove request ${n}`} onClick={() => remove(d.key)}
                   icon={<Icon size="s" tone="inherit"><icons.Delete /></Icon>} />
               </li>
