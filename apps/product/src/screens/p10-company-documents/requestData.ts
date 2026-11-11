@@ -124,13 +124,29 @@ export function recipientsOf(meta: Meta, r: Pick<InformationRequest, 'id' | 'par
  * Scalar. Question types first — Questions folded into Requests, so "Add
  * request" is also how a question is asked.
  */
-export const BUILDER_TYPES: ResponseType[] = ['choice', 'text', 'date', 'file'];
+/** The request types every builder offers (new request, Edit Requests, Request Templates), in this order. */
+export const BUILDER_TYPES: ResponseType[] = ['choice', 'text', 'date', 'file', 'multiple_choice'];
+/** A Multiple Options request needs this many written options. */
+export const MIN_OPTIONS = 2;
+export const writtenOptions = (d: { options?: string[] }) => (d.options ?? []).map((o) => o.trim()).filter(Boolean);
+/** Multiple Options with too few written options: it can't be saved yet. */
+export const fewOptions = (d: { responseType: ResponseType; options?: string[] }) =>
+  d.responseType === 'multiple_choice' && writtenOptions(d).length < MIN_OPTIONS;
+/** Change a request's type. Multiple Options keeps any options already written, topped up to two blanks. */
+export const withType = <T extends { options?: string[] }>(d: T, responseType: ResponseType): T & { responseType: ResponseType } => ({
+  ...d,
+  responseType,
+  ...(responseType === 'multiple_choice' && (d.options?.length ?? 0) < MIN_OPTIONS
+    ? { options: [...(d.options ?? []), '', ''].slice(0, MIN_OPTIONS) } : {}),
+});
 
 export interface DraftRequest {
   key: string;
   categoryId: string;
   title: string;
   responseType: ResponseType;
+  /** Multiple Options only: what the responder picks from. */
+  options?: string[];
 }
 
 /**
@@ -152,6 +168,10 @@ function toRequests(drafts: DraftRequest[], existing: InformationRequest[], stam
       responseType: d.responseType,
       status: 'pending',
       ...(d.responseType === 'file' ? { allowedExtensions: DOC_EXTENSIONS, maxFiles: 5 } : {}),
+      ...(d.responseType === 'multiple_choice' ? {
+        shortNote: 'Select all that apply.',
+        choice: { mode: 'multiple' as const, options: writtenOptions(d).map((label, j) => ({ id: `o${j + 1}`, label })) },
+      } : {}),
     };
   });
 }
@@ -227,7 +247,9 @@ export function lastSentTemplate(companyId: string): { requests: Omit<DraftReque
     requests: sent.map((r) => ({
       categoryId: r.categoryId,
       title: r.title,
-      responseType: BUILDER_TYPES.includes(r.responseType) ? r.responseType : r.responseType === 'multiple_choice' ? 'choice' : 'file',
+      // A template file falls back to Upload Document: the builder has no template library.
+      responseType: BUILDER_TYPES.includes(r.responseType) ? r.responseType : 'file',
+      ...(r.responseType === 'multiple_choice' ? { options: (r.choice?.options ?? []).filter((o) => !o.other).map((o) => o.label) } : {}),
     })),
     introduction: meta.introduction,
     sentAt: meta.batches.map((b) => b.sentAt).sort().pop(),

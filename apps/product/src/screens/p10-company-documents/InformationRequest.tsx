@@ -50,7 +50,7 @@ import { loadTemplates } from '../prototypes/request-templates/templatesStore.js
 import { CompanyActionsButton, DocumentsSubNav } from './shared.js';
 import { responsibles, type RequestTemplate } from './data.js';
 import {
-  BUILDER_TYPES, CATEGORIES as STANDARD_CATEGORIES, companyCategories, lastSentTemplate, loadMeta, recipientsFor, requestsKey, requestsSeed, saveRequestEdits, seedDueDate,
+  BUILDER_TYPES, CATEGORIES as STANDARD_CATEGORIES, MIN_OPTIONS, companyCategories, fewOptions, lastSentTemplate, withType, loadMeta, recipientsFor, requestsKey, requestsSeed, saveRequestEdits, seedDueDate,
   sendInformationRequest, type DraftRequest,
 } from './requestData.js';
 import { PortalLinkTools } from './RequestActions.js';
@@ -69,7 +69,7 @@ const withKeys = (rs: Draftable[]) => rs.map((d) => ({ ...d, key: newKey() }));
 const introText = (t: { introduction: string[] }) => t.introduction.join('\n\n').replace('{sender}', 'Scalar');
 /** What counts as an edit: the requests (wording, type, category) and the introduction. */
 const snapshot = (drafts: DraftRequest[], intro: string) =>
-  JSON.stringify([drafts.map((d) => [d.categoryId, d.title, d.responseType]), intro]);
+  JSON.stringify([drafts.map((d) => [d.categoryId, d.title, d.responseType, d.options]), intro]);
 const BLANK: RequestTemplate = { id: 'blank', name: 'Blank', updatedAt: '', introduction: [], requests: [] };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Edit Requests: a request with an answer, a file or a status is locked. */
@@ -119,6 +119,51 @@ function TemplatePicker({ templates, value, placeholder, onPick }: {
           </SelectMenu>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Multiple Options: the options the responder picks from, as many as apply. Sits under the request's wording
+ * in every builder (new request, Edit Requests, Request Templates).
+ */
+export function OptionsEditor({ label, options, short, onChange }: {
+  /** The request, for the fields' names ("Request 2.3"). */
+  label: string;
+  options: string[];
+  /** Fewer than two written options, after a save was tried. */
+  short: boolean;
+  onChange: (options: string[]) => void;
+}) {
+  const focusAt = useRef<number | null>(null);
+  const add = () => { focusAt.current = options.length; onChange([...options, '']); };
+  return (
+    <div role="group" aria-label={`Options for ${label}`} style={{ display: 'flex', flexDirection: 'column', gap: space.xs, paddingTop: space.xs }}>
+      <Text as="span" step="s" tone={short ? 'negative' : 'secondary'}>
+        {short ? `Write at least ${MIN_OPTIONS} options.` : 'Options. The responder can select as many as apply.'}
+      </Text>
+      {options.map((o, i) => (
+        // Options have no id until saved; position is their identity here.
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: space.s }}>
+          <Icon size="s" tone="disabled"><icons.CheckBoxOutlineBlank /></Icon>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Input
+              aria-label={`Option ${i + 1} for ${label}`}
+              placeholder={`Option ${i + 1}`}
+              value={o}
+              ref={(el) => { if (el && focusAt.current === i) { el.focus(); focusAt.current = null; } }}
+              onChange={(e) => onChange(options.map((x, j) => (j === i ? e.target.value : x)))}
+              // Enter adds the next option below the last one.
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (i === options.length - 1) add(); } }}
+            />
+          </div>
+          <ButtonIcon variant="tertiary" size="s" label={`Remove option ${i + 1}`} disabled={options.length <= MIN_OPTIONS}
+            onClick={() => onChange(options.filter((_, j) => j !== i))} icon={<Icon size="s" tone="inherit"><icons.Close /></Icon>} />
+        </div>
+      ))}
+      <div>
+        <Button variant="tertiary" size="s" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={add}>Add option</Button>
+      </div>
     </div>
   );
 }
@@ -295,10 +340,12 @@ export function InformationRequest({ state, params }: ScreenProps) {
 
   const blank = drafts.filter((d) => !d.title.trim()).length
     + kept.filter((r) => !isAnswered(r) && !(titles[r.id] ?? r.title).trim()).length;
+  const short = drafts.filter(fewOptions).length;
   const problemsFor = (email: boolean) => [
     email && !recipients.length && 'Choose at least one person to email, or use Save (no email).',
     !editing && !drafts.length && 'Add at least one request.',
     blank > 0 && `${blank} request${blank === 1 ? ' has' : 's have'} no wording. Write it or remove ${blank === 1 ? 'it' : 'them'}.`,
+    short > 0 && `${short} Multiple Options request${short === 1 ? ' needs' : 's need'} at least ${MIN_OPTIONS} options.`,
   ].filter((p): p is string => !!p);
   const problems = tried ? problemsFor(tried === 'email') : [];
 
@@ -571,17 +618,22 @@ export function InformationRequest({ state, params }: ScreenProps) {
             return (
               <li key={d.key} style={rowStyle}>
                 {number(n, editing && <Chip size="s">New</Chip>)}
-                <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
-                  <Input
-                    aria-label={`Request ${n}`}
-                    // Focus a request the analyst just added.
-                    ref={(el) => { if (el && focusKey.current === d.key) { el.focus(); focusKey.current = null; } }}
-                    placeholder={d.responseType === 'file' ? 'Name the document you need' : 'Write the question'}
-                    value={d.title}
-                    onChange={(e) => update(d.key, { title: e.target.value })}
-                  />
-                </FormField>
-                <TypePicker label={`How request ${n} is answered`} value={d.responseType} onPick={(responseType) => update(d.key, { responseType })} />
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
+                    <Input
+                      aria-label={`Request ${n}`}
+                      // Focus a request the analyst just added.
+                      ref={(el) => { if (el && focusKey.current === d.key) { el.focus(); focusKey.current = null; } }}
+                      placeholder={d.responseType === 'file' ? 'Name the document you need' : 'Write the question'}
+                      value={d.title}
+                      onChange={(e) => update(d.key, { title: e.target.value })}
+                    />
+                  </FormField>
+                  {d.responseType === 'multiple_choice' && (
+                    <OptionsEditor label={`request ${n}`} options={d.options ?? []} short={!!tried && fewOptions(d)} onChange={(options) => update(d.key, { options })} />
+                  )}
+                </div>
+                <TypePicker label={`How request ${n} is answered`} value={d.responseType} onPick={(t) => update(d.key, withType(d, t))} />
                 <ButtonIcon variant="tertiary" size="s" label={`Remove request ${n}`} onClick={() => remove(d.key)}
                   icon={<Icon size="s" tone="inherit"><icons.Delete /></Icon>} />
               </li>

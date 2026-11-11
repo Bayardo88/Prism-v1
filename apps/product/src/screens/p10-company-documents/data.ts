@@ -87,7 +87,8 @@ export const defaultDrafts: Array<{ title: string; categoryId: string; responseT
 /* ---- request templates (the builder's first field) ---- */
 
 /** A request as a template holds it: category, wording and how it is answered. */
-export interface TemplateRequest { title: string; categoryId: string; responseType: ResponseType }
+/** `options`: what the responder picks from, for Multiple Options only. */
+export interface TemplateRequest { title: string; categoryId: string; responseType: ResponseType; options?: string[] }
 
 export interface RequestTemplate {
   id: string;

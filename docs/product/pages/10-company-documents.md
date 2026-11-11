@@ -129,7 +129,7 @@ Behaviour & rules:
 ## Gaps & open questions
 - Requests and the builder's new layout have no Figma frames yet (`proto:company-requests:*`); the builder keeps its two frame ids but no longer matches them.
 - Recipients are recorded per sent batch, not per request; a request can't yet go to a different person than the rest of its batch (Delegate covers forwarding).
-- The builder offers the response types that need no Scalar asset; templates and multiple choice need a template library and an option editor. Template files and multiple choice in "Last request sent" fall back to Upload document / Yes / No.
+- Every builder (new request, Edit Requests, Request Templates, the in-portal builder) offers the same five types in the same order: Yes/No, Written Answer, Date, Upload Document, Multiple Options. Multiple Options takes its options under the request's wording and needs at least two. Template files need a template library, so in "Last request sent" they fall back to Upload Document.
 - Answers carry no answered-at time in the seed data, so "Answered by …" shows no date until a recipient saves one.
 - The meter's tooltip can't hold a link, so the meter itself is the "show pending" control.
 - Final Report open questions: which valuation saves mark a report out of date (2), whether a Draft valuation can have a final report (3) — every company shows Draft —, what "Scalar-made" means for the badge wording (6), client email on publish (7). Clients can't reach other versions or Exports in the API (403) — not modelled in the prototype.

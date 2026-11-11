@@ -155,11 +155,11 @@ export const statusLabel: Record<RequestStatus, string> = {
 };
 
 export const responseTypeLabel: Record<ResponseType, string> = {
-  text: 'Written answer',
-  choice: 'Yes / No',
-  multiple_choice: 'Multiple choice',
+  text: 'Written Answer',
+  choice: 'Yes/No',
+  multiple_choice: 'Multiple Options',
   date: 'Date',
-  file: 'Upload document',
+  file: 'Upload Document',
   template_file: 'Template',
 };
 

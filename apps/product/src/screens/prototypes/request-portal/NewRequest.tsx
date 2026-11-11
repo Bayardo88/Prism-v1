@@ -46,7 +46,8 @@ import { typeIcon } from './RequestRow.js';
 import { newToken, type Outreach } from './store.js';
 
 type BuilderType = 'choice' | 'multiple_choice' | 'text' | 'date' | 'file';
-const BUILDER_TYPES: BuilderType[] = ['file', 'text', 'choice', 'multiple_choice', 'date'];
+// One list, in one order, on every screen that creates or edits a request.
+const BUILDER_TYPES: BuilderType[] = ['choice', 'text', 'date', 'file', 'multiple_choice'];
 const toBuilderType = (t: ResponseType): BuilderType => ((BUILDER_TYPES as ResponseType[]).includes(t) ? t as BuilderType : 'file');
 /** A multiple-choice request starts with two empty options; it needs two written ones to send. */
 const MIN_OPTIONS = 2;

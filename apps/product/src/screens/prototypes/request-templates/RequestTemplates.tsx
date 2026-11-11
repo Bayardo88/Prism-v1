@@ -28,8 +28,8 @@ import { PrototypePanel } from '../../../shell/PrototypePanel.js';
 import { useSuperUser } from '../../../shell/viewAs.js';
 import { CompanyRow, FilterSelect, columnPanel } from '../../p05-documents/parts.js';
 import type { RequestTemplate, TemplateRequest } from '../../p10-company-documents/data.js';
-import { TypePicker } from '../../p10-company-documents/InformationRequest.js';
-import { CATEGORIES as STANDARD_CATEGORIES } from '../../p10-company-documents/requestData.js';
+import { OptionsEditor, TypePicker } from '../../p10-company-documents/InformationRequest.js';
+import { CATEGORIES as STANDARD_CATEGORIES, MIN_OPTIONS, fewOptions, withType, writtenOptions } from '../../p10-company-documents/requestData.js';
 import { formatDay } from '../request-portal/model.js';
 import { resetTemplates, useTemplates } from './templatesStore.js';
 
@@ -85,9 +85,11 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
 
   const unnamed = draft.filter((t) => !t.name.trim()).length;
   const blank = draft.reduce((n, t) => n + t.requests.filter((r) => !r.title.trim()).length, 0);
+  const short = draft.reduce((n, t) => n + t.requests.filter(fewOptions).length, 0);
   const problems = tried ? [
     unnamed > 0 && `${plural(unnamed, 'template')} ${unnamed === 1 ? 'has' : 'have'} no name.`,
     blank > 0 && `${plural(blank, 'request')} ${blank === 1 ? 'has' : 'have'} no wording. Write ${blank === 1 ? 'it' : 'them'} or remove ${blank === 1 ? 'it' : 'them'}.`,
+    short > 0 && `${plural(short, 'Multiple Options request')} ${short === 1 ? 'needs' : 'need'} at least ${MIN_OPTIONS} options.`,
   ].filter((p): p is string => !!p) : [];
 
   const add = () => {
@@ -97,12 +99,14 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
   };
   const save = () => {
     setTried(true);
-    if (unnamed || blank) return;
+    if (unnamed || blank || short) return;
     // Only the templates that changed take today's date.
     // A category added here with no request under it is not kept.
     const next = draft.map((t) => {
       const used = t.categories?.filter((c) => t.requests.some((r) => r.categoryId === c.id));
       const { categories: _dropped, ...rest } = t;
+      // Options belong to Multiple Options only, and blank ones are not kept.
+      rest.requests = rest.requests.map(({ options: _o, ...r }) => (r.responseType === 'multiple_choice' ? { ...r, options: writtenOptions({ options: _o }) } : r));
       const tidy: RequestTemplate = used?.length ? { ...rest, categories: used } : rest;
       return changed(t) ? { ...tidy, updatedAt: today() } : tidy;
     });
@@ -153,18 +157,24 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
               return (
                 <li key={`${c.id}-${i}`} style={rowStyle}>
                   <Text as="span" step="m" weight="semiBold" tone="secondary" style={{ paddingTop: space.xs, fontVariantNumeric: 'tabular-nums' }}>{n}</Text>
-                  <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
-                    <Input
-                      aria-label={`Request ${n}`}
-                      // Focus a request that was just added.
-                      ref={(el) => { if (el && focusAt.current === focusKey) { el.focus(); focusAt.current = null; } }}
-                      placeholder={r.responseType === 'file' ? 'Name the document you need' : 'Write the question'}
-                      value={r.title}
-                      onChange={(e) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
-                    />
-                  </FormField>
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                    <FormField state={missing ? 'error' : undefined} helperText={missing ? 'Write the request or remove it.' : undefined}>
+                      <Input
+                        aria-label={`Request ${n}`}
+                        // Focus a request that was just added.
+                        ref={(el) => { if (el && focusAt.current === focusKey) { el.focus(); focusAt.current = null; } }}
+                        placeholder={r.responseType === 'file' ? 'Name the document you need' : 'Write the question'}
+                        value={r.title}
+                        onChange={(e) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                      />
+                    </FormField>
+                    {r.responseType === 'multiple_choice' && (
+                      <OptionsEditor label={`request ${n}`} options={r.options ?? []} short={tried && fewOptions(r)}
+                        onChange={(options) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, options } : x)))} />
+                    )}
+                  </div>
                   <TypePicker label={`How request ${n} is answered`} value={r.responseType}
-                    onPick={(responseType) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, responseType } : x)))} />
+                    onPick={(t) => setRequests((rs) => rs.map((x, j) => (j === i ? withType(x, t) : x)))} />
                   <ButtonIcon variant="tertiary" size="s" label={`Remove request ${n}`} onClick={() => setRequests((rs) => rs.filter((_, j) => j !== i))}
                     icon={<Icon size="s" tone="inherit"><icons.Delete /></Icon>} />
                 </li>
