@@ -31,7 +31,8 @@ export const companyCategories = (companyId: string): Category[] =>
 /** `empty` starts with nothing sent; every other state starts from the company's seeded request. */
 const listOf = (state: string) => (state === 'empty' ? 'empty' : 'default');
 // v2: lists are seeded per company from its valuation status.
-export const requestsKey = (companyId: string, state = 'default') => `company.v2.${companyId}.${listOf(state)}`;
+// v3: ABC Co starts with requests pending.
+export const requestsKey = (companyId: string, state = 'default') => `company.v3.${companyId}.${listOf(state)}`;
 
 const QUESTION_TYPES: ResponseType[] = ['text', 'choice', 'multiple_choice', 'date'];
 const FILE_TYPES: ResponseType[] = ['file', 'template_file'];
@@ -81,7 +82,7 @@ export interface SentBatch {
 
 interface Meta { batches: SentBatch[]; introduction: string[] }
 
-const META_KEY = (companyId: string, state: string) => `scalar.company-requests.v2.${companyId}.${listOf(state)}`;
+const META_KEY = (companyId: string, state: string) => `scalar.company-requests.v3.${companyId}.${listOf(state)}`;
 
 /** Who the seeded request went to: ABC Co's contact on file, otherwise the company's finance inbox. */
 const contactFor = (companyId: string) =>
