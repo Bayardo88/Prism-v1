@@ -17,7 +17,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Button, ButtonIcon, Chip, EmptyState, FormField, Heading, Icon, Input, Modal, Overline, Select, TertiaryMenu, Text,
+  Alert, Button, ButtonIcon, Chip, EmptyState, FormField, Heading, Icon, Input, Modal, Overline, TertiaryMenu, Text,
   Textarea, Toast, ToastViewport, color, icons, radius, size, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../../types.js';
@@ -28,8 +28,9 @@ import { PrototypePanel } from '../../../shell/PrototypePanel.js';
 import { useSuperUser } from '../../../shell/viewAs.js';
 import { CompanyRow, FilterSelect, columnPanel } from '../../p05-documents/parts.js';
 import type { RequestTemplate, TemplateRequest } from '../../p10-company-documents/data.js';
-import { BUILDER_TYPES, CATEGORIES } from '../../p10-company-documents/requestData.js';
-import { formatDay, responseTypeLabel } from '../request-portal/model.js';
+import { TypePicker } from '../../p10-company-documents/InformationRequest.js';
+import { CATEGORIES as STANDARD_CATEGORIES } from '../../p10-company-documents/requestData.js';
+import { formatDay } from '../request-portal/model.js';
 import { resetTemplates, useTemplates } from './templatesStore.js';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -62,6 +63,26 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
   const patch = (p: Partial<RequestTemplate>) => setDraft((all) => all.map((t) => (t.id === openId ? { ...t, ...p } : t)));
   const setRequests = (fn: (rs: TemplateRequest[]) => TemplateRequest[]) => { if (open) patch({ requests: fn(open.requests) }); };
 
+  // The standard categories, then the ones added to the open template.
+  const CATEGORIES = [...STANDARD_CATEGORIES, ...(open?.categories ?? [])];
+  const [naming, setNaming] = useState<{ value: string; error?: string } | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const namingOpen = naming !== null;
+  useEffect(() => { if (namingOpen) nameRef.current?.focus(); }, [namingOpen]);
+  useEffect(() => setNaming(null), [openId]);
+  const addCategory = () => {
+    if (!naming || !open) return;
+    const name = naming.value.trim();
+    if (!name) { setNaming(null); return; }
+    if (CATEGORIES.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) {
+      setNaming({ ...naming, error: `There is already a category called ${name}.` });
+      return;
+    }
+    const id = `c-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
+    patch({ categories: [...(open.categories ?? []), { id, order: Math.max(0, ...CATEGORIES.map((c) => c.order)) + 1, name }] });
+    setNaming(null);
+  };
+
   const unnamed = draft.filter((t) => !t.name.trim()).length;
   const blank = draft.reduce((n, t) => n + t.requests.filter((r) => !r.title.trim()).length, 0);
   const problems = tried ? [
@@ -78,7 +99,13 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
     setTried(true);
     if (unnamed || blank) return;
     // Only the templates that changed take today's date.
-    const next = draft.map((t) => (changed(t) ? { ...t, updatedAt: today() } : t));
+    // A category added here with no request under it is not kept.
+    const next = draft.map((t) => {
+      const used = t.categories?.filter((c) => t.requests.some((r) => r.categoryId === c.id));
+      const { categories: _dropped, ...rest } = t;
+      const tidy: RequestTemplate = used?.length ? { ...rest, categories: used } : rest;
+      return changed(t) ? { ...tidy, updatedAt: today() } : tidy;
+    });
     setSaved(next); setDraft(next); setTried(false);
     notify('positive', `${firmName}’s request templates saved. New requests start from them.`);
   };
@@ -136,10 +163,8 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
                       onChange={(e) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
                     />
                   </FormField>
-                  <Select aria-label={`How request ${n} is answered`} value={r.responseType}
-                    onChange={(e) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, responseType: e.currentTarget.value as TemplateRequest['responseType'] } : x)))}>
-                    {BUILDER_TYPES.map((t) => <option key={t} value={t}>{responseTypeLabel[t]}</option>)}
-                  </Select>
+                  <TypePicker label={`How request ${n} is answered`} value={r.responseType}
+                    onPick={(responseType) => setRequests((rs) => rs.map((x, j) => (j === i ? { ...x, responseType } : x)))} />
                   <ButtonIcon variant="tertiary" size="s" label={`Remove request ${n}`} onClick={() => setRequests((rs) => rs.filter((_, j) => j !== i))}
                     icon={<Icon size="s" tone="inherit"><icons.Delete /></Icon>} />
                 </li>
@@ -153,6 +178,29 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
             </li>,
           ];
         })}
+        {/* New categories are added here, at the foot of the list. One with no request is dropped on save. */}
+        <li style={{ listStyle: 'none', padding: `${space.s} ${space.m}` }}>
+          {naming ? (
+            <FormField state={naming.error ? 'error' : undefined} helperText={naming.error ?? 'Enter adds it. Esc cancels.'}>
+              <Input
+                ref={nameRef}
+                aria-label="New category name"
+                placeholder="Category name"
+                value={naming.value}
+                onChange={(e) => setNaming({ value: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); addCategory(); }
+                  if (e.key === 'Escape') { e.stopPropagation(); setNaming(null); }
+                }}
+                onBlur={() => { if (!naming.value.trim()) setNaming(null); }}
+              />
+            </FormField>
+          ) : (
+            <Button variant="secondary" size="s" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => setNaming({ value: '' })}>
+              Add category
+            </Button>
+          )}
+        </li>
       </ul>
     </>
   );

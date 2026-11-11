@@ -124,11 +124,13 @@ function TemplatePicker({ templates, value, placeholder, onPick }: {
 }
 
 /** How a request is answered: the same field and menu as the template picker, one per request row. */
-function TypePicker({ label, value, onPick }: { label: string; value: DraftRequest['responseType']; onPick: (t: DraftRequest['responseType']) => void }) {
+export function TypePicker({ label, value, onPick }: { label: string; value: DraftRequest['responseType']; onPick: (t: DraftRequest['responseType']) => void }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(panelRef, open, close);
+  // On a row near the foot of the list the menu opens below the fold: bring it into view.
+  useEffect(() => { if (open) panelRef.current?.scrollIntoView({ block: 'nearest' }); }, [open]);
   return (
     <div style={{ position: 'relative' }} data-popover-trigger="">
       <Input
@@ -161,6 +163,23 @@ function TypePicker({ label, value, onPick }: { label: string; value: DraftReque
 
 const catOrder = (id: string) => STANDARD_CATEGORIES.find((c) => c.id === id)?.order ?? 99;
 
+/**
+ * A template's own categories, fitted to this request: one whose name is already here reuses that
+ * category, any other is added with the next free number. Returns the requests re-filed, and the new categories.
+ */
+function adopt(t: RequestTemplate, have: readonly Category[]): { requests: Draftable[]; cats: Category[] } {
+  const cats: Category[] = [];
+  const remap = new Map<string, string>();
+  let last = Math.max(0, ...have.map((c) => c.order));
+  for (const c of t.categories ?? []) {
+    if (!t.requests.some((r) => r.categoryId === c.id) || have.some((h) => h.id === c.id)) continue;
+    const twin = have.find((h) => h.name.trim().toLowerCase() === c.name.trim().toLowerCase());
+    if (twin) remap.set(c.id, twin.id);
+    else cats.push({ ...c, order: ++last });
+  }
+  return { requests: t.requests.map((r) => ({ ...r, categoryId: remap.get(r.categoryId) ?? r.categoryId })), cats };
+}
+
 /** Add a template's requests to the current ones, by category, skipping wording that already exists. */
 function mergeInto(current: DraftRequest[], adding: Draftable[]): DraftRequest[] {
   const seen = new Set(current.map((d) => d.title.trim().toLowerCase()));
@@ -192,10 +211,12 @@ export function InformationRequest({ state, params }: ScreenProps) {
   const [templateId, setTemplateId] = useState(initial.id);
   const [switchTo, setSwitchTo] = useState<RequestTemplate | null>(null);
   // Edit Requests starts with no new request; a new request starts from the template.
-  const [drafts, setDrafts] = useState<DraftRequest[]>(() => (editing ? [] : withKeys(initial.requests)));
+  const [start] = useState(() => adopt(editing ? BLANK : initial, companyCategories(company.id)));
+  const [drafts, setDrafts] = useState<DraftRequest[]>(() => withKeys(start.requests));
   const [category, setCategory] = useState<string>('all');
-  // Categories: the standard ones, the company's own, then any added here (kept on save once a request is filed under them).
-  const [newCats, setNewCats] = useState<Category[]>([]);
+  // Categories: the standard ones, the company's own, then any added here or brought by a template
+  // (kept on save once a request is filed under them).
+  const [newCats, setNewCats] = useState<Category[]>(start.cats);
   const CATEGORIES = useMemo(() => [...companyCategories(company.id), ...newCats], [company.id, newCats]);
   const [naming, setNaming] = useState<{ value: string; error?: string } | null>(null);
   const addCategory = () => {
@@ -235,12 +256,18 @@ export function InformationRequest({ state, params }: ScreenProps) {
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   };
 
+  /** A template's requests, with the categories it brings added to this request's list. */
+  const take = (t: RequestTemplate) => {
+    const a = adopt(t, CATEGORIES);
+    if (a.cats.length) setNewCats((all) => [...all, ...a.cats]);
+    return a.requests;
+  };
   const applyTemplate = (t: RequestTemplate) => {
-    const next = withKeys(t.requests);
+    const next = withKeys(take(t));
     const text = introText(t);
     setDrafts(next); setIntro(text); setBaseline(snapshot(next, text)); setTemplateId(t.id); setCategory('all'); setSwitchTo(null);
   };
-  const addTemplate = (t: RequestTemplate) => { setDrafts((cur) => mergeInto(cur, t.requests)); setTemplateId(t.id); setSwitchTo(null); };
+  const addTemplate = (t: RequestTemplate) => { const rs = take(t); setDrafts((cur) => mergeInto(cur, rs)); setTemplateId(t.id); setSwitchTo(null); };
   const pickTemplate = (id: string) => {
     const t = templates.find((x) => x.id === id);
     if (!t || id === templateId) return;
@@ -252,7 +279,7 @@ export function InformationRequest({ state, params }: ScreenProps) {
     if (!t) return;
     const sent = new Set(existing.map((r) => r.title.trim().toLowerCase()));
     const before = drafts.length;
-    const next = mergeInto(drafts, t.requests.filter((d) => !sent.has(d.title.trim().toLowerCase())));
+    const next = mergeInto(drafts, take(t).filter((d) => !sent.has(d.title.trim().toLowerCase())));
     setDrafts(next);
     const added = next.length - before;
     notify('info', added

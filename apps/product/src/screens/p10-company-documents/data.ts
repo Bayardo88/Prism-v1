@@ -97,6 +97,8 @@ export interface RequestTemplate {
   /** Paragraphs; `{company}` and `{sender}` are filled in. */
   introduction: string[];
   requests: TemplateRequest[];
+  /** Categories added to this template (Add category in Request Templates), after the standard ones. */
+  categories?: { id: string; order: number; name: string }[];
 }
 
 /** The firm's saved templates. "Last request sent to this company" and "Blank" are added per company by the builder. */
