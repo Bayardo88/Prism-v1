@@ -34,7 +34,7 @@ import { RequestRow } from '../prototypes/request-portal/RequestRow.js';
 import { usePortalStore } from '../prototypes/request-portal/store.js';
 import { CompanyDocsHeaderEnd, DocumentsSubNav, RequestsMeter } from './shared.js';
 import { RequestActions } from './RequestActions.js';
-import { CATEGORIES, loadMeta, recipientsOf, requestsKey, requestsSeed, resetCompanyRequests } from './requestData.js';
+import { loadMeta, recipientsOf, requestsKey, requestsSeed, resetCompanyRequests, withAdded } from './requestData.js';
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -139,6 +139,8 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   const forRecipient = (r: (typeof all)[number]) => recipient === 'all' || recipientsOf(meta, r).includes(recipient);
   const visible = listed.filter((r) => (category === 'all' || r.categoryId === category) && forRecipient(r) && matchesStatus(r, statusFilter, every));
   const visibleIds = visible.map((r) => r.id);
+  // The standard categories, then any the sender added for this company (Add category in the builder).
+  const CATEGORIES = useMemo(() => withAdded(store.categories), [store.categories]);
   const categoriesInUse = CATEGORIES.filter((c) => listed.some((r) => r.categoryId === c.id));
 
   // Selection never outlives the filter that showed it.
@@ -429,7 +431,7 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
   );
 
   const actions = sender
-    ? <RequestActions company={company} requests={shown} every={every} introduction={meta.introduction} dueDate={store.dueDate} notify={notify} />
+    ? <RequestActions company={company} requests={shown} every={every} introduction={meta.introduction} dueDate={store.dueDate} categories={CATEGORIES} notify={notify} />
     : null;
 
   return { company, counts, tools, actions, content, overlay };

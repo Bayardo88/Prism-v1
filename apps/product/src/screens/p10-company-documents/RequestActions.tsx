@@ -18,9 +18,9 @@ import { routes } from '../../routes.js';
 import type { Company } from '../../data/fixtures.js';
 import { AI_BUTTON_STYLE } from '../prototypes/request-portal/ExpressMode.js';
 import {
-  isResolved, requestNumber, responseTypeLabel, type InformationRequest,
+  isResolved, requestNumber, responseTypeLabel, type Category, type InformationRequest,
 } from '../prototypes/request-portal/model.js';
-import { CATEGORIES } from './requestData.js';
+import { withAdded } from './requestData.js';
 
 type Notify = (tone: 'positive' | 'negative' | 'info', text: string) => void;
 
@@ -53,7 +53,7 @@ export function PortalLinkTools({ companyId, notify }: { companyId: string; noti
 }
 
 /** The email, as plain text: greeting, introduction, the requests still pending by category, the link. Completed ones are left out. */
-export function requestEmail(company: Company, requests: readonly InformationRequest[], every: readonly InformationRequest[], introduction: string[], dueDate: string): string {
+export function requestEmail(company: Company, requests: readonly InformationRequest[], every: readonly InformationRequest[], introduction: string[], dueDate: string, categories: readonly Category[] = withAdded([])): string {
   const pending = requests.filter((r) => !isResolved(r, every));
   const intro = introduction.map((p) => p.replace('{company}', company.name).replace('{sender}', 'Scalar'));
   // The stored introduction opens with its own greeting and closes with its own sign-off.
@@ -66,7 +66,7 @@ export function requestEmail(company: Company, requests: readonly InformationReq
       : 'Every request we sent you has been answered. Nothing is pending.',
     '',
   ];
-  for (const c of CATEGORIES) {
+  for (const c of categories) {
     const items = pending.filter((r) => r.categoryId === c.id);
     if (!items.length) continue;
     lines.push(`${c.order}. ${c.name}`);
@@ -112,13 +112,15 @@ function EmailDialog({ open, onClose, text, notify }: { open: boolean; onClose: 
   );
 }
 
-export function RequestActions({ company, requests, every, introduction, dueDate, notify }: {
+export function RequestActions({ company, requests, every, introduction, dueDate, categories, notify }: {
   company: Company;
   /** The requests the client sees (top level, none hidden). */
   requests: readonly InformationRequest[];
   every: readonly InformationRequest[];
   introduction: string[];
   dueDate: string;
+  /** The standard categories and any the sender added for this company. */
+  categories: readonly Category[];
   notify: Notify;
 }) {
   const [emailOpen, setEmailOpen] = useState(false);
@@ -143,7 +145,7 @@ export function RequestActions({ company, requests, every, introduction, dueDate
         {sent ? 'Edit Requests' : 'Info Request'}
       </Button>
       <EmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} notify={notify}
-        text={emailOpen ? requestEmail(company, requests, every, introduction, dueDate) : ''} />
+        text={emailOpen ? requestEmail(company, requests, every, introduction, dueDate, categories) : ''} />
     </>
   );
 }

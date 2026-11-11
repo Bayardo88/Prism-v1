@@ -16,11 +16,17 @@ import { companyById } from '../../data/fixtures.js';
 import { seedTasksOf } from '../p03-valuations/data.js';
 import { CATEGORIES, FIXTURES, INTRODUCTION, REQUEST_META, seedDueDate } from '../prototypes/request-portal/fixtures.js';
 import {
-  DOC_EXTENSIONS, isResolved, type InformationRequest, type ResponseType,
+  DOC_EXTENSIONS, isResolved, type Category, type InformationRequest, type ResponseType,
 } from '../prototypes/request-portal/model.js';
-import { appendRequests, peekDueDate, peekRequests, updateRequests } from '../prototypes/request-portal/store.js';
+import { appendRequests, peekCategories, peekDueDate, peekRequests, updateRequests } from '../prototypes/request-portal/store.js';
 
 export { CATEGORIES };
+
+/** The standard categories, then any the sender added for this company (Add category in the builder), by number. */
+export const withAdded = (added: readonly Category[]): Category[] =>
+  [...CATEGORIES, ...added.filter((a) => !CATEGORIES.some((c) => c.id === a.id))].sort((a, b) => a.order - b.order);
+export const companyCategories = (companyId: string): Category[] =>
+  withAdded(peekCategories(requestsKey(companyId), requestsSeed(companyId)));
 
 /** `empty` starts with nothing sent; every other state starts from the company's seeded request. */
 const listOf = (state: string) => (state === 'empty' ? 'empty' : 'default');
@@ -131,10 +137,10 @@ export interface DraftRequest {
  * Turn the drafts into pending requests, numbered after whatever the company
  * already has in each category (numbers never move), and record who they went to.
  */
-function toRequests(drafts: DraftRequest[], existing: InformationRequest[], stamp: number): InformationRequest[] {
+function toRequests(drafts: DraftRequest[], existing: InformationRequest[], stamp: number, categories: readonly Category[]): InformationRequest[] {
   const next = new Map<string, number>();
   return drafts.map((d, i) => {
-    const cat = CATEGORIES.find((c) => c.id === d.categoryId)!;
+    const cat = categories.find((c) => c.id === d.categoryId)!;
     const order = next.get(cat.id) ?? Math.max(0, ...existing.filter((r) => r.categoryId === cat.id).map((r) => r.requestOrder));
     next.set(cat.id, order + 1);
     return {
@@ -152,12 +158,13 @@ function toRequests(drafts: DraftRequest[], existing: InformationRequest[], stam
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function sendInformationRequest(companyId: string, drafts: DraftRequest[], recipients: string[], dueDate: string, introduction: string[]) {
+/** `newCategories`: the ones added in the builder. Only those a request was filed under are kept. */
+export function sendInformationRequest(companyId: string, drafts: DraftRequest[], recipients: string[], dueDate: string, introduction: string[], newCategories: Category[] = []) {
   const key = requestsKey(companyId);
   const seed = requestsSeed(companyId);
   const stamp = Date.now();
-  const added = toRequests(drafts, peekRequests(key, seed), stamp);
-  appendRequests(key, seed, added, dueDate);
+  const added = toRequests(drafts, peekRequests(key, seed), stamp, [...companyCategories(companyId), ...newCategories]);
+  appendRequests(key, seed, added, dueDate, newCategories.filter((c) => added.some((r) => r.categoryId === c.id)));
   const meta = loadMeta(companyId);
   saveMeta(companyId, 'default', {
     batches: [...meta.batches, { id: `b-${stamp}`, sentAt: today(), recipients, requestIds: added.map((r) => r.id) }],
@@ -182,12 +189,12 @@ export interface RequestEdits {
  * new requests are numbered after the last one of their category. New requests
  * are recorded against `recipients` whether or not the email goes out.
  */
-export function saveRequestEdits(companyId: string, edits: RequestEdits, recipients: string[], dueDate: string, introduction: string[]) {
+export function saveRequestEdits(companyId: string, edits: RequestEdits, recipients: string[], dueDate: string, introduction: string[], newCategories: Category[] = []) {
   const key = requestsKey(companyId);
   const seed = requestsSeed(companyId);
   const stamp = Date.now();
   const gone = new Set(edits.removed);
-  const added = toRequests(edits.added, peekRequests(key, seed), stamp);
+  const added = toRequests(edits.added, peekRequests(key, seed), stamp, [...companyCategories(companyId), ...newCategories]);
   updateRequests(key, seed, (rs) => [
     ...rs.filter((r) => !gone.has(r.id) && !(r.parentId && gone.has(r.parentId))).map((r) => {
       const title = edits.titles[r.id]?.trim();
@@ -196,7 +203,7 @@ export function saveRequestEdits(companyId: string, edits: RequestEdits, recipie
       return title && title !== r.title ? { ...next, updatedAt: new Date().toISOString() } : next;
     }),
     ...added,
-  ], dueDate);
+  ], dueDate, newCategories.filter((c) => added.some((r) => r.categoryId === c.id)));
   const meta = loadMeta(companyId);
   saveMeta(companyId, 'default', {
     batches: [

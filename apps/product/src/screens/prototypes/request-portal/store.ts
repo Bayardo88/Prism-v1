@@ -74,15 +74,27 @@ export function peekDueDate(key: string, seed: () => InformationRequest[]): stri
 }
 
 /** Add requests to a stored list without mounting it (Company · Documents › New Info Request sends them). */
-export function appendRequests(key: string, seed: () => InformationRequest[], add: InformationRequest[], dueDate?: string) {
+export function appendRequests(key: string, seed: () => InformationRequest[], add: InformationRequest[], dueDate?: string, categories: Category[] = []) {
   const d = load(key, seed);
-  persist(key, { ...d, requests: [...d.requests, ...add], dueDate: dueDate ?? d.dueDate });
+  persist(key, { ...d, requests: [...d.requests, ...add], dueDate: dueDate ?? d.dueDate, categories: mergeCategories(d.categories, categories) });
 }
 
+/** The categories the sender added to a stored list, without mounting it. */
+export function peekCategories(key: string, seed: () => InformationRequest[]): Category[] {
+  return load(key, seed).categories ?? [];
+}
+
+/** Merge by id: a category keeps its id and number. */
+const mergeCategories = (have: Category[] = [], add: Category[] = []) => {
+  const merged = new Map(have.map((c) => [c.id, c]));
+  add.forEach((c) => merged.set(c.id, c));
+  return [...merged.values()];
+};
+
 /** Rewrite a stored list without mounting it (Edit Requests saves wording, removals and what is hidden). */
-export function updateRequests(key: string, seed: () => InformationRequest[], fn: (rs: InformationRequest[]) => InformationRequest[], dueDate?: string) {
+export function updateRequests(key: string, seed: () => InformationRequest[], fn: (rs: InformationRequest[]) => InformationRequest[], dueDate?: string, categories: Category[] = []) {
   const d = load(key, seed);
-  persist(key, { ...d, requests: fn(d.requests), dueDate: dueDate ?? d.dueDate });
+  persist(key, { ...d, requests: fn(d.requests), dueDate: dueDate ?? d.dueDate, categories: mergeCategories(d.categories, categories) });
 }
 
 /* ---- file bytes (IndexedDB) ---- */

@@ -29,7 +29,7 @@
  * Figma: 10 · Company · Documents & Requests → Information Request (2 frames);
  * layout from the Unified Request Portal prototype.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Alert, Button, ButtonIcon, Chip, ComboboxPanel, ContextMenu, FormField, Heading, Icon, Input, MenuItem, Modal, Overline,
@@ -42,7 +42,7 @@ import { companyById } from '../../data/fixtures.js';
 import { CompanyLayout } from '../../shell/CompanyLayout.js';
 import { useDismiss } from '../p04-waterfalls/useDismiss.js';
 import { REQUEST_META } from '../prototypes/request-portal/fixtures.js';
-import { byNumber, formatDay, requestNumber, responseTypeLabel, type InformationRequest as SentRequest } from '../prototypes/request-portal/model.js';
+import { byNumber, formatDay, requestNumber, responseTypeLabel, type Category, type InformationRequest as SentRequest } from '../prototypes/request-portal/model.js';
 import { DueDateDialog } from '../prototypes/request-portal/PortalModals.js';
 import { answerSummary } from '../prototypes/request-portal/RequestRow.js';
 import { peekDueDate, peekRequests } from '../prototypes/request-portal/store.js';
@@ -50,7 +50,7 @@ import { loadTemplates } from '../prototypes/request-templates/templatesStore.js
 import { CompanyActionsButton, DocumentsSubNav } from './shared.js';
 import { responsibles, type RequestTemplate } from './data.js';
 import {
-  BUILDER_TYPES, CATEGORIES, lastSentTemplate, loadMeta, recipientsFor, requestsKey, requestsSeed, saveRequestEdits, seedDueDate,
+  BUILDER_TYPES, CATEGORIES as STANDARD_CATEGORIES, companyCategories, lastSentTemplate, loadMeta, recipientsFor, requestsKey, requestsSeed, saveRequestEdits, seedDueDate,
   sendInformationRequest, type DraftRequest,
 } from './requestData.js';
 import { PortalLinkTools } from './RequestActions.js';
@@ -123,7 +123,7 @@ function TemplatePicker({ templates, value, placeholder, onPick }: {
   );
 }
 
-const catOrder = (id: string) => CATEGORIES.find((c) => c.id === id)?.order ?? 99;
+const catOrder = (id: string) => STANDARD_CATEGORIES.find((c) => c.id === id)?.order ?? 99;
 
 /** Add a template's requests to the current ones, by category, skipping wording that already exists. */
 function mergeInto(current: DraftRequest[], adding: Draftable[]): DraftRequest[] {
@@ -158,6 +158,25 @@ export function InformationRequest({ state, params }: ScreenProps) {
   // Edit Requests starts with no new request; a new request starts from the template.
   const [drafts, setDrafts] = useState<DraftRequest[]>(() => (editing ? [] : withKeys(initial.requests)));
   const [category, setCategory] = useState<string>('all');
+  // Categories: the standard ones, the company's own, then any added here (kept on save once a request is filed under them).
+  const [newCats, setNewCats] = useState<Category[]>([]);
+  const CATEGORIES = useMemo(() => [...companyCategories(company.id), ...newCats], [company.id, newCats]);
+  const [naming, setNaming] = useState<{ value: string; error?: string } | null>(null);
+  const addCategory = () => {
+    if (!naming) return;
+    const name = naming.value.trim();
+    if (!name) { setNaming(null); return; }
+    if (CATEGORIES.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) {
+      setNaming({ ...naming, error: `There is already a category called ${name}.` });
+      return;
+    }
+    const id = `c-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
+    // Numbered after every number in use; saved numbers never move.
+    setNewCats((all) => [...all, { id, order: Math.max(0, ...CATEGORIES.map((c) => c.order)) + 1, name }]);
+    // Open it, so "Add request to …" is right there.
+    setCategory(id);
+    setNaming(null);
+  };
   const [recipients, setRecipients] = useState<string[]>(() => (editing ? recipientsFor(company.id) : []));
   const [pickerOpen, setPickerOpen] = useState(state === 'responsible-picker');
   const [query, setQuery] = useState('');
@@ -234,7 +253,7 @@ export function InformationRequest({ state, params }: ScreenProps) {
       const nowShown = kept.filter((r) => !isHidden(r) && r.hidden).length;
       const n = saveRequestEdits(
         company.id, { titles, removed: [...gone], hidden, added: drafts },
-        recipients.length ? recipients : recipientsFor(company.id), dueDate, paragraphs,
+        recipients.length ? recipients : recipientsFor(company.id), dueDate, paragraphs, newCats,
       );
       const parts = [
         n > 0 && `${plural(n, 'new request')}`,
@@ -245,7 +264,7 @@ export function InformationRequest({ state, params }: ScreenProps) {
       ].filter((x): x is string => !!x);
       note = `${parts.length ? `${parts.join(', ')}.` : 'No request changed.'} Due ${fmt(dueDate)}. ${mailed}`;
     } else {
-      const n = sendInformationRequest(company.id, drafts, recipients, dueDate, paragraphs);
+      const n = sendInformationRequest(company.id, drafts, recipients, dueDate, paragraphs, newCats);
       note = `${plural(n, 'request')} saved, due ${fmt(dueDate)}. They show as Pending until each one is answered. ${mailed}`;
     }
     try { window.sessionStorage.setItem(SENT_NOTE_KEY, note); } catch { /* storage blocked: the list still shows them */ }
@@ -278,6 +297,11 @@ export function InformationRequest({ state, params }: ScreenProps) {
     ...(EMAIL.test(typed) && !CONTACTS.includes(typed) ? [{ value: typed, label: `Send to ${typed}` }] : []),
   ];
 
+  // The name field takes focus when Add category opens it.
+  const nameRef = useRef<HTMLInputElement>(null);
+  const namingOpen = naming !== null;
+  useEffect(() => { if (namingOpen) nameRef.current?.focus(); }, [namingOpen]);
+
   /* ---- left column: categories ---- */
   const aside = (
     <aside style={{ alignSelf: 'start', border: `1px solid ${color.stroke.default}`, borderRadius: radius.s, background: color.bg.surface }}>
@@ -299,6 +323,29 @@ export function InformationRequest({ state, params }: ScreenProps) {
             </SubmenuItem>
           );
         })}
+        {/* New categories are added here, at the foot of the list. */}
+        <div style={{ padding: `${space.xs} ${space.s}`, borderTop: `1px solid ${color.stroke.divider}`, marginTop: space.xs }}>
+          {naming ? (
+            <FormField state={naming.error ? 'error' : undefined} helperText={naming.error ?? 'Enter adds it. Esc cancels.'}>
+              <Input
+                ref={nameRef}
+                aria-label="New category name"
+                placeholder="Category name"
+                value={naming.value}
+                onChange={(e) => setNaming({ value: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); addCategory(); }
+                  if (e.key === 'Escape') { e.stopPropagation(); setNaming(null); }
+                }}
+                onBlur={() => { if (!naming.value.trim()) setNaming(null); }}
+              />
+            </FormField>
+          ) : (
+            <Button variant="tertiary" size="s" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => setNaming({ value: '' })}>
+              Add category
+            </Button>
+          )}
+        </div>
       </nav>
     </aside>
   );
