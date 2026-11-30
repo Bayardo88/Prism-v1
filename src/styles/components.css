@@ -3734,13 +3734,11 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   padding: var(--space-xs) var(--space-s);
   gap: var(--space-xs);
   border: 0;
-  background: transparent;
   color: var(--color-text-editable);
   font-size: var(--font-size-text-s);
   line-height: var(--line-height-text-s);
   font-weight: var(--font-weight-regular);
 }
-.scalar-grid--entry .scalar-incell-cell .scalar-incell:is(:hover, .scalar-incell--open) { background: var(--color-bg-brand-subtle); }
 .scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-regular); text-transform: none; }
 .scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
 .scalar-grid--entry .scalar-column-divider--pinned { width: var(--space-2xs); background: var(--color-stroke-grid-rule); }
