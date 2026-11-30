@@ -3666,7 +3666,8 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
  * Background/Disabled, Heading/XS bold labels, 26px rows with no rules and no zebra, 12px Light
  * text, Row Label child indent of Space/L, Subtle bands for group headers and totals.
  */
-.scalar-grid--entry {
+.scalar-grid--entry,
+.scalar-grid--reading {
   /* The grid scrolls inside itself, so it must contain its absolutely positioned hidden labels (WCAG 1.4.10 reflow). */
   position: relative;
   /* Figma resolves Heading/XS to 10 / 14 in this file; tokens.css carries 12 / 16 (known gap 18). Held here, declared once. */
@@ -3675,21 +3676,24 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header,
 .scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) { box-sizing: border-box; }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header {
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header {
   min-height: var(--size-row-header);
   padding: var(--space-xs) var(--space-s);
   gap: var(--space-xs);
-  background: var(--color-bg-disabled);
-  color: var(--color-text-secondary);
   border: 0;
   font-size: var(--entry-header-size);
   line-height: var(--entry-header-line);
   letter-spacing: var(--letter-spacing-heading-xs);
   font-weight: var(--font-weight-bold);
 }
-.scalar-grid--entry .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header { background: var(--color-bg-disabled); color: var(--color-text-secondary); }
+.scalar-grid--entry .scalar-grid__head .scalar-column-header__label,
+.scalar-grid--reading .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
 .scalar-grid--entry .scalar-row--zebra,
 .scalar-grid--entry .scalar-row--zebra > * { background: transparent; }
 .scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) {
@@ -3775,3 +3779,50 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) .scalar-incell-cell .scalar-incell {
   background: var(--color-bg-subtle);
 }
+
+/* --- Reading Data Style (Figma "reading data styles" page, iHCcSaa9lsv28sgypCFUbM) -----------------
+ * Opt-in through `<DataGrid reading>`. Same compact geometry as Data Entry Style (40px header, 26px rows, 12px Light,
+ * 4 / 8 padding) in a read-only palette: Background/On Brand header with Text/On Brand Subtle labels, Text/Secondary values,
+ * Text/Disabled dashes, Subtle zebra across the whole row, no rules, no editable colouring.
+ */
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header {
+  background: var(--color-bg-on-brand);
+  color: var(--color-text-on-brand-subtle);
+  justify-content: flex-start;
+  text-align: left;
+}
+.scalar-grid--reading .scalar-grid__head .scalar-column-header__label { flex: 0 1 auto; }
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label, .scalar-row-header, .scalar-value-cell, .scalar-cell) {
+  box-sizing: border-box;
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  border: 0;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  letter-spacing: var(--letter-spacing-text-s);
+  font-weight: var(--font-weight-light);
+}
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label, .scalar-row-header) { color: var(--color-text-primary); line-height: var(--line-height-heading-xs); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--editable { color: var(--color-text-editable); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--sourced { color: var(--color-text-sourced); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--not-applicable { color: var(--color-text-disabled); }
+.scalar-grid--reading .scalar-row--total { background: transparent; }
+.scalar-grid--reading .scalar-row > :is(.scalar-value-cell--total, .scalar-row-header--total, .scalar-cell--total) { font-weight: var(--font-weight-light); }
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label--total, .scalar-row-label--subtotal) { font-weight: var(--font-weight-semi-bold); font-size: var(--entry-header-size); line-height: var(--entry-header-line); }
+.scalar-grid--reading .scalar-row > .scalar-row-label--child { padding-left: var(--space-l); font-size: var(--entry-header-size); line-height: var(--entry-header-line); font-weight: var(--font-weight-regular); }
+.scalar-grid--reading .scalar-row--zebra > :is(.scalar-row-label, .scalar-row-header, .scalar-value-cell, .scalar-cell) { background: var(--color-bg-subtle); }
+/* A group row is one Stroke/Grid Rule band (the frame fills it with that grey) carrying an uppercase Overline label. The frame's white label is 2.56:1 on it,
+ * below AA, so the label is Text/Primary (known gap 19). */
+.scalar-grid--reading .scalar-row > .scalar-row-label--group-header {
+  background: var(--color-stroke-grid-rule);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-overline-m);
+  line-height: var(--line-height-overline-m);
+  letter-spacing: var(--letter-spacing-overline-m);
+  font-weight: var(--font-weight-semi-bold);
+  text-transform: uppercase;
+}
+/* A cell holding a 20px chip (status, task pill) keeps the 26px row: the chip's own height replaces the vertical padding. */
+.scalar-grid--reading .scalar-row > .scalar-value-cell:has(.scalar-status, .scalar-task-pill, .scalar-chip) { padding-top: 0; padding-bottom: 0; }

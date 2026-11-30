@@ -32,6 +32,12 @@ interface DataGridBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
    * text, Subtle bands for group headers and totals.
    */
   entry?: boolean;
+  /**
+   * Reading Data Style (Figma *reading data styles* page): the read-only twin of `entry` — same compact geometry in a
+   * navy-header palette with Light 12px text, Secondary values, grey dashes and a Subtle zebra across the whole row.
+   * Use it for lists the user reads (Summaries, Schedule of Investments, Daily NAV, Firm Valuations, Summary Holdings).
+   */
+  reading?: boolean;
 }
 
 export type DataGridProps = DataGridBaseProps & DataGridName;
@@ -99,7 +105,7 @@ export function columnTracks(head: ReactNode): string[] {
  * Accessibility: **a name is required** — `label` or `aria-labelledby`.
  */
 export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataGrid(
-  { head, groupHead, children, label, columns, maxHeight, entry, className, style, ...rest },
+  { head, groupHead, children, label, columns, maxHeight, entry, reading, className, style, ...rest },
   ref,
 ) {
   const tracks = columns ?? columnTracks(head);
@@ -116,7 +122,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
       tabIndex={maxHeight ? 0 : undefined}
       {...rest}
       role="table"
-      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', className)}
+      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', reading && 'scalar-grid--reading', className)}
       style={gridStyle}
     >
       {groupHead && (

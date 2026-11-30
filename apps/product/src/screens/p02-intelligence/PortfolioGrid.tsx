@@ -190,7 +190,7 @@ export function PortfolioGrid({
 
   return (
     <div ref={outer} style={{ position: 'relative', minWidth: 0 }}>
-      <DataGrid
+      <DataGrid reading
         label={label}
         style={{ border: `1px solid ${color.stroke.divider}` }}
         groupHead={groups && (

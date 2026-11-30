@@ -80,15 +80,15 @@ export function CompanyValuationsV2({ state, params }: ScreenProps) {
         </div>
 
         <Card title="Versions" action={<Link size="s" href={summary}>Open current version</Link>}>
-          <DataGrid
+          <DataGrid reading
             label="Valuation versions"
             head={
               <>
-                <ColumnHeader grow={2} tone="subtle">Version</ColumnHeader>
-                <ColumnHeader tone="subtle">Measurement date</ColumnHeader>
-                <ColumnHeader tone="subtle">Status</ColumnHeader>
-                <ColumnHeader numeric tone="subtle">Equity value</ColumnHeader>
-                <ColumnHeader numeric tone="subtle">Unrealized value</ColumnHeader>
+                <ColumnHeader grow={2}>Version</ColumnHeader>
+                <ColumnHeader>Measurement date</ColumnHeader>
+                <ColumnHeader>Status</ColumnHeader>
+                <ColumnHeader numeric>Equity value</ColumnHeader>
+                <ColumnHeader numeric>Unrealized value</ColumnHeader>
               </>
             }
           >
