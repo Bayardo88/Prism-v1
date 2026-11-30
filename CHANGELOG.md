@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **Reading Data Style (`DataGrid reading`).** New opt-in `reading` prop on `DataGrid`, implementing the Figma *reading data styles* page (`iHCcSaa9lsv28sgypCFUbM`): the read-only twin of
+  `entry` with the same 40px header, 26px rows, 12px Light text and 4 / 8 padding in a reading palette — `Background/On Brand` header with `Text/On Brand Subtle` labels
+  (left-aligned over right-aligned values), a Subtle zebra across the whole row, `Text/Secondary` values, `Text/Disabled` dashes, no rules. Group rows are one `Stroke/Grid Rule` band with
+  an uppercase Overline label; child labels are 10px Regular and totals 10px Semi Bold; a cell holding a 20px chip keeps the 26px row. Applied to Summaries, Schedule of Investments,
+  Daily NAV and Firm Valuations (`PortfolioGrid`), Summary Holdings and the Valuations overview version table. New Storybook group *Data / Reading Style* (2 stories). AI-GUIDE R18, known gap 19. The `entry` / `reading` grid is rounded at its top corners itself, so the first header keeps its curve while the columns scroll under the pinned one;
+  in Intelligence Summaries the Valuation Status column now follows All Funds. Summaries and Firm Valuations no longer end with an "Add Column" header: the action is a Small Secondary
+  button (`ToolbarAddColumn`) in the Tertiary Menu after the currency selector. Under `reading`, Firm Valuations' Process Management chips follow the frame (126:68231): the chips
+  fill the cell edge to edge and share it equally, each a 22px Radius/XS tint with a 10px glyph and a Regular 12px count.
 - **Data Entry Style (`DataGrid entry`).** New opt-in `entry` prop on `DataGrid`, implementing the tables on the Figma *Data Entry Style* page
   (`iHCcSaa9lsv28sgypCFUbM`): 40px header band on `bg.disabled` with Heading/XS bold labels, 26px rows with no rules or zebra, 12px Light cell text,
   Subtle bands across the whole row when its label is highlighted (total, subtotal, group header), a 2px Stroke/Grid Rule pinned divider that starts under

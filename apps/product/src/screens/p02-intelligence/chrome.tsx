@@ -11,7 +11,7 @@ import {
 } from '@scalar/design-system';
 import { routes } from '../../routes.js';
 import { PageHeader } from '../../shell/PageHeader.js';
-import { ToolbarAi, ToolbarCurrency, ToolbarTableTools } from '../../shell/Toolbar.js';
+import { ToolbarAddColumn, ToolbarAi, ToolbarCurrency, ToolbarTableTools } from '../../shell/Toolbar.js';
 
 /** Outside-click and Escape dismissal for a popover the trigger owns. */
 export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void): void {
@@ -108,7 +108,7 @@ export function ExportMenuItems({ onBulk }: { onBulk?: () => void } = {}) {
  * a ⋮ that opens Edit / Clone / Delete), "+" creates a view, then the toolbar
  * carries Scalar AI, the display currency and the table tools.
  */
-export function SavedViewsBar({ views, current, onSelect, menuFor, onMenuFor, onAdd, onEdit }: {
+export function SavedViewsBar({ views, current, onSelect, menuFor, onMenuFor, onAdd, onEdit, onAddColumn, addColumnOpen }: {
   views: string[];
   current: string;
   onSelect: (view: string) => void;
@@ -117,6 +117,9 @@ export function SavedViewsBar({ views, current, onSelect, menuFor, onMenuFor, on
   onMenuFor: (view?: string) => void;
   onAdd: () => void;
   onEdit: () => void;
+  /** Shows the "Add Column" button after the currency selector (the table has no trailing Add Column header). */
+  onAddColumn?: () => void;
+  addColumnOpen?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, !!menuFor, () => onMenuFor(undefined));
@@ -127,6 +130,7 @@ export function SavedViewsBar({ views, current, onSelect, menuFor, onMenuFor, on
         <>
           <ToolbarAi />
           <ToolbarCurrency />
+          {onAddColumn && <ToolbarAddColumn onClick={onAddColumn} open={addColumnOpen} />}
           <ToolbarTableTools />
         </>
       }

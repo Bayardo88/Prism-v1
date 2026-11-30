@@ -376,3 +376,14 @@ The Data Entry Style frames resolve `Heading/XS` to 10px / 14px (bold column lab
 component-local `--entry-header-size` / `--entry-header-line` (declared once in `components.css`) and draws the LTM rule with `--color-chart-series-6`, so it reads olive until the token is re-transcribed.
 
 **Real fix:** confirm the live library values, then transcribe them into `tokens.css` and drop the two local properties.
+
+---
+
+## 19. The Reading Data Style group band is white text on `#94a3b8` (2.56:1)
+
+The Summary Holdings frame fills its group row ("VIP FUND") with a hard-coded `#94a3b8` and sets the label in white, which is 2.56:1 — below the 4.5:1 AA floor
+the Storybook axe gate enforces. The band has no semantic background token (`#94a3b8` is only `Stroke/Grid Rule`, `Text/Disabled` and icon tokens), so `DataGrid reading` fills it with
+`--color-stroke-grid-rule` and sets the label in `Text/Primary`. The Workboard Current Valuations and Models frames are not in `main`, so `reading` is not applied to them yet.
+
+**Real fix (design):** bind the band to a background variable and give it an AA label colour, or use `Background/Group Header` with `Text/On Group Header`.
+

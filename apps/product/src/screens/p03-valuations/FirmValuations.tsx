@@ -31,7 +31,7 @@ function Tasks({ company }: { company: Company }) {
   const t = tasksOf(company);
   if (!t) return <Text step="s" tone="tertiary">No tasks required</Text>;
   return (
-    <span style={{ display: 'inline-flex', gap: space.xs }}>
+    <span style={{ display: 'flex', width: '100%', gap: space.xs }}>
       <TaskPill
         tone="negative"
         label={`${company.name}: ${t.documents} document request${t.documents === 1 ? '' : 's'} open`}
@@ -140,6 +140,8 @@ export function FirmValuations({ state }: ScreenProps) {
         onMenuFor={setViewMenu}
         onAdd={() => navigate(routes.intelligence.summaries, 'create-view')}
         onEdit={() => setAdding(true)}
+        onAddColumn={() => setAdding(true)}
+        addColumnOpen={adding}
       />
       <PageBody gap={space.m}>
         {bulkDone && (
@@ -155,9 +157,6 @@ export function FirmValuations({ state }: ScreenProps) {
           rows={rows}
           total={{}}
           scrollTo={atEnd ? 'end' : undefined}
-          onAddColumn={() => setAdding(true)}
-          addColumnLabel="Add Column"
-          addColumnSelected={adding}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><PublishedNote /></div>
       </PageBody>
