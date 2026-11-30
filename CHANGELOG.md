@@ -6,7 +6,8 @@
   (left-aligned over right-aligned values), a Subtle zebra across the whole row, `Text/Secondary` values, `Text/Disabled` dashes, no rules. Group rows are one `Stroke/Grid Rule` band with
   an uppercase Overline label; child labels are 10px Regular and totals 10px Semi Bold; a cell holding a 20px chip keeps the 26px row. Applied to Summaries, Schedule of Investments,
   Daily NAV and Firm Valuations (`PortfolioGrid`), Summary Holdings and the Valuations overview version table. New Storybook group *Data / Reading Style* (2 stories). AI-GUIDE R18, known gap 19. The `entry` / `reading` grid is rounded at its top corners itself, so the first header keeps its curve while the columns scroll under the pinned one;
-  in Intelligence Summaries the Valuation Status column now follows All Funds.
+  in Intelligence Summaries the Valuation Status column now follows All Funds. Summaries and Firm Valuations no longer end with an "Add Column" header: the action is a Small Secondary
+  button (`ToolbarAddColumn`) in the Tertiary Menu after the currency selector.
 - **Data Entry Style (`DataGrid entry`).** New opt-in `entry` prop on `DataGrid`, implementing the tables on the Figma *Data Entry Style* page
   (`iHCcSaa9lsv28sgypCFUbM`): 40px header band on `bg.disabled` with Heading/XS bold labels, 26px rows with no rules or zebra, 12px Light cell text,
   Subtle bands across the whole row when its label is highlighted (total, subtotal, group header), a 2px Stroke/Grid Rule pinned divider that starts under

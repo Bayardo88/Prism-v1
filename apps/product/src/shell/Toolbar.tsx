@@ -37,6 +37,31 @@ export function ToolbarCurrency({ recorded = 'Thousands' }: {
   );
 }
 
+/**
+ * The page's "Add Column" action, after the currency selector: a Small (32px) Secondary (outline) Button with a leading Add icon.
+ * It opens a picker, so it reports `aria-haspopup` / `aria-expanded`. Tables never end with an Add Column header.
+ */
+export function ToolbarAddColumn({ label = 'Add Column', onClick, open = false, popup = 'dialog' }: {
+  label?: string;
+  onClick: () => void;
+  /** The picker it opens is showing. */
+  open?: boolean;
+  popup?: 'dialog' | 'menu';
+}) {
+  return (
+    <Button
+      variant="secondary"
+      size="s"
+      leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>}
+      aria-haspopup={popup}
+      aria-expanded={open}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+}
+
 /** Fit to screen and column filter — the two table tools. */
 export function ToolbarTableTools() {
   return (

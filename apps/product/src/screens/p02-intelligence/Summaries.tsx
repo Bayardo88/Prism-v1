@@ -123,6 +123,8 @@ export function Summaries({ state }: ScreenProps) {
         onMenuFor={setViewMenu}
         onAdd={() => setModal('create')}
         onEdit={() => setModal('edit')}
+        onAddColumn={() => setModal('edit')}
+        addColumnOpen={modal === 'edit'}
       />
       <PageBody gap={space.m}>
         <PortfolioGrid
@@ -136,8 +138,6 @@ export function Summaries({ state }: ScreenProps) {
           selectedCol={selectedCol}
           focused={hlActive && hlRow && hlCol ? { row: hlRow, col: hlCol } : focused}
           onCellClick={(r, c) => { setHlActive(false); onCellClick(r, c); }}
-          onAddColumn={() => setModal('edit')}
-          addColumnLabel=""
           rails
           popover={trendOpen && focusedCo && history ? {
             row: focusedCo.id,

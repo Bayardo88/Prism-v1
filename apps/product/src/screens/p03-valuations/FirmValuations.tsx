@@ -140,6 +140,8 @@ export function FirmValuations({ state }: ScreenProps) {
         onMenuFor={setViewMenu}
         onAdd={() => navigate(routes.intelligence.summaries, 'create-view')}
         onEdit={() => setAdding(true)}
+        onAddColumn={() => setAdding(true)}
+        addColumnOpen={adding}
       />
       <PageBody gap={space.m}>
         {bulkDone && (
@@ -155,9 +157,6 @@ export function FirmValuations({ state }: ScreenProps) {
           rows={rows}
           total={{}}
           scrollTo={atEnd ? 'end' : undefined}
-          onAddColumn={() => setAdding(true)}
-          addColumnLabel="Add Column"
-          addColumnSelected={adding}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><PublishedNote /></div>
       </PageBody>
