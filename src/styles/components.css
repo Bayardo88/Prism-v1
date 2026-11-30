@@ -3829,9 +3829,8 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 }
 /* A cell holding a 20px chip (status, task pill) keeps the 26px row: the chip's own height replaces the vertical padding. */
 .scalar-grid--reading .scalar-row > .scalar-value-cell:has(.scalar-status, .scalar-task-pill, .scalar-chip) { padding-top: 0; padding-bottom: 0; }
-/* Process chips (Figma "Process chips", 126:68231): 24px side padding, the chips share the cell's width equally, each a 22px tinted
+/* Process chips (Figma "Process chips", 126:68231): the chips fill the cell's width and share it equally, each a 22px tinted
  * rectangle (Radius/XS, 2px padding) with a 10px glyph and a Regular 12px count. */
-.scalar-grid--reading .scalar-row > .scalar-value-cell:has(.scalar-task-pill) { padding-left: var(--space-xl); padding-right: var(--space-xl); }
 .scalar-grid--reading .scalar-task-pill {
   flex: 1 1 0;
   min-width: 0;
