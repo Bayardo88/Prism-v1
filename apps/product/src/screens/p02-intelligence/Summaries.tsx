@@ -22,7 +22,7 @@ import { useMoney } from '../../shell/displayUnit.js';
 const SCROLL: Record<string, string | undefined> = {
   'scrolled-value-metrics': 'total',
   'scrolled-preferences': 'tip',
-  'scrolled-status-end': 'end',
+  'scrolled-status-end': 'status',
   'column-selected': 'fdo',
   'cell-trend': 'fdo',
   'saved-view-menu': 'fdo',

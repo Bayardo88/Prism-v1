@@ -3668,6 +3668,9 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
  */
 .scalar-grid--entry,
 .scalar-grid--reading {
+  /* Round the scroller itself so the corner stays rounded while the columns scroll under the pinned first one. */
+  border-top-left-radius: var(--radius-s);
+  border-top-right-radius: var(--radius-s);
   /* The grid scrolls inside itself, so it must contain its absolutely positioned hidden labels (WCAG 1.4.10 reflow). */
   position: relative;
   /* Figma resolves Heading/XS to 10 / 14 in this file; tokens.css carries 12 / 16 (known gap 18). Held here, declared once. */
