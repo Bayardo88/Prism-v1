@@ -2599,7 +2599,8 @@ button.scalar-breadcrumb-item { background: none; border: 0; padding: 0; cursor:
 .scalar-incell:hover { background: var(--color-bg-brand-subtle); }
 .scalar-incell--open { background: var(--color-bg-brand-subtle); outline: 2px solid var(--color-stroke-focus); outline-offset: -2px; }
 .scalar-incell:focus-visible { outline: 2px solid var(--color-stroke-focus); outline-offset: -2px; }
-.scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+/* Data Entry Style: a chosen value reads in sentence case; only the empty "Select option" prompt is the uppercase call to action. */
+.scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
 .scalar-incell__pill {
   display: inline-flex;
   align-items: center;
@@ -3661,3 +3662,119 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-valuation-summary__aside > * { flex: 1 1 auto; }
 /* The subject slot takes a link at the slot's size (Heading/3XL bold). */
 .scalar-valuation-summary__subject .scalar-link { font: inherit; }
+
+/* --- Data Entry Style (Figma "Data Entry Style" page, iHCcSaa9lsv28sgypCFUbM) ------------------
+ * Opt-in through `<DataGrid entry>`. Every value below is read off the frames: 40px header on
+ * Background/Disabled, Heading/XS bold labels, 26px rows with no rules and no zebra, 12px Light
+ * text, Row Label child indent of Space/L, Subtle bands for group headers and totals.
+ */
+.scalar-grid--entry {
+  /* The grid scrolls inside itself, so it must contain its absolutely positioned hidden labels (WCAG 1.4.10 reflow). */
+  position: relative;
+  /* Figma resolves Heading/XS to 10 / 14 in this file; tokens.css carries 12 / 16 (known gap 18). Held here, declared once. */
+  --entry-header-size: 10px;
+  --entry-header-line: 14px;
+}
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header,
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) { box-sizing: border-box; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header {
+  min-height: var(--size-row-header);
+  padding: var(--space-xs) var(--space-s);
+  gap: var(--space-xs);
+  background: var(--color-bg-disabled);
+  color: var(--color-text-secondary);
+  border: 0;
+  font-size: var(--entry-header-size);
+  line-height: var(--entry-header-line);
+  letter-spacing: var(--letter-spacing-heading-xs);
+  font-weight: var(--font-weight-bold);
+}
+.scalar-grid--entry .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-row--zebra,
+.scalar-grid--entry .scalar-row--zebra > * { background: transparent; }
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) {
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  border: 0;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  letter-spacing: var(--letter-spacing-text-s);
+  font-weight: var(--font-weight-light);
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label { line-height: var(--line-height-heading-xs); }
+.scalar-grid--entry .scalar-row > .scalar-row-label--child { padding-left: var(--space-l); color: var(--color-text-primary); }
+.scalar-grid--entry .scalar-row > .scalar-value-cell--editable,
+.scalar-grid--entry .scalar-row > .scalar-incell { color: var(--color-text-editable); }
+.scalar-grid--entry .scalar-row > .scalar-value-cell--sourced { color: var(--color-text-sourced); }
+.scalar-grid--entry .scalar-row > .scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-light); }
+.scalar-grid--entry .scalar-row > .scalar-incell--select .scalar-incell__value--prompt { text-transform: uppercase; font-weight: var(--font-weight-semi-bold); }
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label--group-header, .scalar-row-label--subtotal, .scalar-row-label--total, .scalar-value-cell--total, .scalar-cell--total) {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semi-bold);
+  border: 0;
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label--group-header {
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-overline-m);
+  letter-spacing: var(--letter-spacing-overline-m);
+  text-transform: none;
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label--group-header .scalar-row-label__toggle { color: var(--color-icon-secondary); }
+.scalar-grid--entry .scalar-row--total > * { background: var(--color-bg-subtle); }
+/* Data Entry Style: In-cell Control is 12px Regular in Text/Editable with no rule; the pinned divider is a 2px
+ * Stroke/Grid Rule line that starts under the header (Figma draws it as the left border of the pinned column). */
+.scalar-grid--entry .scalar-incell-cell .scalar-incell {
+  box-sizing: border-box;
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  gap: var(--space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-editable);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  font-weight: var(--font-weight-regular);
+}
+.scalar-grid--entry .scalar-incell-cell .scalar-incell:is(:hover, .scalar-incell--open) { background: var(--color-bg-brand-subtle); }
+.scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-regular); text-transform: none; }
+.scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+.scalar-grid--entry .scalar-column-divider--pinned { width: var(--space-2xs); background: var(--color-stroke-grid-rule); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-divider { background: var(--color-bg-disabled); }
+/* Data Entry Style: columns carry a 4px top rule that groups them (projections = Stroke/Brand, LTM = Chart/Series 6, NTM = Stroke/Positive),
+ * their blue label tag leads the title ("Projection FY 2025"), and there is no period rule in the body. */
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-brand); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-chart-series-6); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
+.scalar-grid--entry .scalar-column-header__tag { order: -1; }
+.scalar-grid--entry .scalar-column-divider--period { width: 0; background: transparent; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header .scalar-column-header__label { flex: 0 1 auto; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--numeric { justify-content: flex-end; }
+/* Data Entry Style: a band row (Row type="total") keeps its Subtle fill under its in-cell controls; an in-cell
+ * control in the first column reads left-aligned with the chevron at the cell's right edge. */
+.scalar-grid--entry .scalar-row--total .scalar-incell-cell .scalar-incell { background: var(--color-bg-subtle); }
+.scalar-grid--entry .scalar-row > :first-child .scalar-incell { justify-content: space-between; }
+/* Data Entry Style: inline editors take the cell's 12px Light type; an empty one reads "Enter data" in Tertiary text. */
+.scalar-grid--entry .scalar-inline-edit { font: inherit; letter-spacing: inherit; color: inherit; }
+.scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit { color: var(--color-text-editable); }
+.scalar-grid--entry .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); font-weight: var(--font-weight-light); text-transform: none; }
+.scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); }
+.scalar-grid--entry .scalar-incell-cell .scalar-incell .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit { padding: 0; line-height: var(--line-height-text-s); }
+/* Figma draws the Add button in a group row at 20px; the row is 28px tall. */
+.scalar-grid--entry .scalar-row > .scalar-row-label:has(.scalar-button) { padding-top: var(--space-2xs); padding-bottom: var(--space-2xs); }
+/* Data Entry Style: a row whose label is highlighted (total, subtotal, group header) is banded across every cell, not only its label. */
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell-cell, .scalar-column-divider, .scalar-cell) {
+  background: var(--color-bg-subtle);
+}
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > .scalar-value-cell {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semi-bold);
+}
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) .scalar-incell-cell .scalar-incell {
+  background: var(--color-bg-subtle);
+}

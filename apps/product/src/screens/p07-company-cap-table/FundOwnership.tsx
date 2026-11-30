@@ -162,18 +162,18 @@ export function FundOwnership({ state, params }: ScreenProps) {
         {options.security.map((s) => <Chip key={s} styleVariant="info" size="l">{s}</Chip>)}
       </FilterBand>
 
-      <DataGrid
+      <DataGrid entry
         label="Fund ownership"
         columns={pinnedTracks(positions.length)}
         style={{ width: `${Math.min(100, 24 + 13 * (positions.length + 1))}%`, overflow: 'visible' }}
         head={
           <>
-            <ColumnHeader>{''}</ColumnHeader>
+            <ColumnHeader tone="subtle">{''}</ColumnHeader>
             {positions.map((p) => (p.security
-              ? <ColumnHeader key={p.id} numeric>{p.security}</ColumnHeader>
+              ? <ColumnHeader tone="subtle" key={p.id} numeric>{p.security}</ColumnHeader>
               : <Fragment key={p.id}>{picker(p, 'security', 'Security')}</Fragment>))}
             <GridColumnDivider type="pinned" />
-            <ColumnHeader numeric>Total</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Total</ColumnHeader>
           </>
         }
       >

@@ -360,5 +360,19 @@ kind="action-button"`) for the trailing header. Everything below the header row 
 `GridColumnHeader` and `AddColumnHeader` stay in the library for Figma parity only; `npm run
 lint:tables` keeps them out of product and example code (the Gallery showcase excepted).
 
+**Update (Data Entry Style):** product grids now use `<DataGrid entry>` (AI-GUIDE R17), which draws the frames' light header
+band and compact rows with the one `ColumnHeader`, so the navy-band difference no longer applies to them. Still open: the frames'
+drag handle, and the header band being `Background/Disabled` (`#e3e8f0`) in the frames.
+
 **Real fix (design):** swap the Grid Column Header / Add Column Header instances in the screen frames for
 `Header` (Style = Default / Action Button), then retire the two grid-pattern headers.
+
+---
+
+## 18. Heading/XS and Chart/Series 6 differ between the Data Entry Style file and `tokens.css`
+
+The Data Entry Style frames resolve `Heading/XS` to 10px / 14px (bold column labels) and `Chart/Series 6` to `#d26000` (the LTM column's top rule).
+`src/styles/tokens.css` transcribes 12px / 16px and `#715c09`. AI-GUIDE R10 documents 10px. `DataGrid entry` holds the 10 / 14 as the
+component-local `--entry-header-size` / `--entry-header-line` (declared once in `components.css`) and draws the LTM rule with `--color-chart-series-6`, so it reads olive until the token is re-transcribed.
+
+**Real fix:** confirm the live library values, then transcribe them into `tokens.css` and drop the two local properties.

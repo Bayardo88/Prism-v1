@@ -216,7 +216,7 @@ export const InCellControl = forwardRef<HTMLButtonElement, InCellControlProps>(f
         {...rest}
       >
         <VisuallyHidden id={labelId}>{label}</VisuallyHidden>
-        <span id={valueId} className={type === 'currency' ? 'scalar-incell__pill' : 'scalar-incell__value'}>
+        <span id={valueId} className={type === 'currency' ? 'scalar-incell__pill' : cx('scalar-incell__value', children == null && 'scalar-incell__value--prompt')}>
           {value}
           {type === 'currency' && <Icon size="xs" tone="inherit" className={cx(open && 'scalar-rotate-180')}><ChevronDown /></Icon>}
         </span>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Button, ButtonIcon, ContextMenu, EmptyState, Heading, Icon, MenuDivider, MenuItem, Text, icons, space,
+  Button, ButtonIcon, ContextMenu, EmptyState, Icon, MenuDivider, MenuItem, Text, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { companyById } from '../../data/fixtures.js';
@@ -55,31 +55,23 @@ export function Kpis({ state, params }: ScreenProps) {
   }));
 
   const addButton = (
-    <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={addRow}>
-      Add KPI Row
+    <Button variant="secondary" size="xs" trailingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={addRow}>
+      Add
     </Button>
   );
 
   return (
     <FinancialsPage company={company} tab="kpis">
-      {rowCount === 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space.l }}>
-          <Heading level={2} step="m">KPI Table</Heading>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, alignItems: 'stretch' }}>
+        <FinancialGrid title="KPI Table" titleAction={addButton} columns={columns} rows={rows} menu={menu} />
+        {rowCount === 0 && (
           <EmptyState
             type="no-data"
             title="No KPIs yet"
-            body="Add your first KPI row and it will appear in this table."
-            actions={addButton}
+            body="Use Add in the KPI Table header to add your first KPI row."
           />
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, alignItems: 'flex-start' }}>
-          <div style={{ alignSelf: 'stretch' }}>
-            <FinancialGrid title="KPI Table" columns={columns} rows={rows} menu={menu} />
-          </div>
-          {addButton}
-        </div>
-      )}
+        )}
+      </div>
     </FinancialsPage>
   );
 }

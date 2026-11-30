@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- **Data Entry Style (`DataGrid entry`).** New opt-in `entry` prop on `DataGrid`, implementing the tables on the Figma *Data Entry Style* page
+  (`iHCcSaa9lsv28sgypCFUbM`): 40px header band on `bg.disabled` with Heading/XS bold labels, 26px rows with no rules or zebra, 12px Light cell text,
+  Subtle bands across the whole row when its label is highlighted (total, subtotal, group header), a 2px Stroke/Grid Rule pinned divider that starts under
+  the header, 12px Regular `InCellControl`s and inline editors, and no period rule in the body. `ColumnHeader` `mark` now takes `'positive'` (NTM) and
+  `'warning'` (LTM) next to the Brand-blue mark that groups projection columns; their blue label tag leads the title. `InCellControl type="select"`
+  shows a chosen value in sentence case and only the empty prompt stays uppercase. New Storybook group *Data / Data Entry Style* (five stories).
+  Applied to the product's Valuations (Summary, Backsolve, Conclusions, External Valuation, Specified Share Value, Public / Transaction Comps), Cap Table, Financials (Income
+  Statement, Balance Sheet, KPIs) and Waterfall grids. Backsolve is rebuilt to its frame (Add in the group row and Security header, a Show Market Adjustment switch in
+  Tier 3, a Market Adjustment table); External Valuation and Specified Share Value save from the Tertiary Menu Save; KPIs add rows from the table header's Add.
+  AI-GUIDE R17, known gaps 16 and 18.
 - **In-cell controls are clear and centred wherever they sit.** `InCellControl` (select, date, currency) is
   transparent at rest, so the row's zebra and hover show through; hover, open and error still paint. Its cell
   now fills a flex wrapper (such as the product's popover `Anchor`), so the trigger spans the row height and
