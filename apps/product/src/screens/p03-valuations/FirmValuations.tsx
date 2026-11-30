@@ -31,7 +31,7 @@ function Tasks({ company }: { company: Company }) {
   const t = tasksOf(company);
   if (!t) return <Text step="s" tone="tertiary">No tasks required</Text>;
   return (
-    <span style={{ display: 'inline-flex', gap: space.xs }}>
+    <span style={{ display: 'flex', width: '100%', gap: space.xs }}>
       <TaskPill
         tone="negative"
         label={`${company.name}: ${t.documents} document request${t.documents === 1 ? '' : 's'} open`}
