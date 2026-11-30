@@ -74,8 +74,10 @@ function cellValue(v: GridValue, emptyKind: ValueKind, key: string, unit: Curren
   return <GridValueCell key={key} kind={v.kind} state={v.focused ? 'focused' : 'default'}>{v.v === undefined ? undefined : rescaleAmountText(v.v, unit, currency)}</GridValueCell>;
 }
 
-export function FinancialGrid({ title, columns, rows, label, menu }: {
+export function FinancialGrid({ title, titleAction, columns, rows, label, menu }: {
   title: string;
+  /** Sits inside the title header, after the title (e.g. an "Add" button). */
+  titleAction?: ReactNode;
   columns: GridColumn[];
   rows: GridRow[];
   /** Accessible name of the grid; defaults to the title. */
@@ -100,11 +102,11 @@ export function FinancialGrid({ title, columns, rows, label, menu }: {
 
   const head = slots.map((s, n) => {
     const k = `h${n}`;
-    if (s.kind === 'label') return <ColumnHeader key={k} grow={2.4}>{title}</ColumnHeader>;
+    if (s.kind === 'label') return <ColumnHeader tone="subtle" key={k} grow={2.4} actions={titleAction}>{title}</ColumnHeader>;
     if (s.kind === 'rule') return <GridColumnDivider key={k} type="period" />;
     const c = s.col;
     return (
-      <ColumnHeader key={k} numeric label={c.tag} actions={c.actions} input={c.editableDate} icon={c.editableDate ? <icons.CalendarToday /> : undefined} selected={c.selected} data-col={c.key}>
+      <ColumnHeader tone="subtle" key={k} numeric mark={c.zone === 'proj' ? true : c.zone === 'trail' ? (c.key === 'ntm' ? 'positive' : 'warning') : undefined} label={c.tag} actions={c.actions} input={c.editableDate} icon={c.editableDate ? <icons.CalendarToday /> : undefined} selected={c.selected} data-col={c.key}>
         {c.label}
         {c.footnote && <Footnote>[{c.footnote}]</Footnote>}
       </ColumnHeader>
@@ -113,7 +115,7 @@ export function FinancialGrid({ title, columns, rows, label, menu }: {
 
   return (
     <div ref={wrap} style={{ position: 'relative' }}>
-      <DataGrid label={label ?? title} columns={slots.map((s) => TRACK[s.kind])} head={<>{head}</>}>
+      <DataGrid entry label={label ?? title} columns={slots.map((s) => TRACK[s.kind])} head={<>{head}</>}>
         {rows.map((r, ri) => {
           const emptyKind: ValueKind = r.emptyKind ?? 'editable';
           return (

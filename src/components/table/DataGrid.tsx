@@ -26,6 +26,12 @@ interface DataGridBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
    * region is keyboard-focusable so it can be scrolled without a pointer.
    */
   maxHeight?: string;
+  /**
+   * Data Entry Style (Figma *Data Entry Style* page): the dense sheet look of the Valuations, Cap Table,
+   * Financials and Waterfall pages — 40px light header band, 26px rows with no rules or zebra, 12px Light
+   * text, Subtle bands for group headers and totals.
+   */
+  entry?: boolean;
 }
 
 export type DataGridProps = DataGridBaseProps & DataGridName;
@@ -93,7 +99,7 @@ export function columnTracks(head: ReactNode): string[] {
  * Accessibility: **a name is required** — `label` or `aria-labelledby`.
  */
 export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataGrid(
-  { head, groupHead, children, label, columns, maxHeight, className, style, ...rest },
+  { head, groupHead, children, label, columns, maxHeight, entry, className, style, ...rest },
   ref,
 ) {
   const tracks = columns ?? columnTracks(head);
@@ -110,7 +116,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
       tabIndex={maxHeight ? 0 : undefined}
       {...rest}
       role="table"
-      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', className)}
+      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', className)}
       style={gridStyle}
     >
       {groupHead && (

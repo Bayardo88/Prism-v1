@@ -70,13 +70,13 @@ export function Summary({ state, params }: ScreenProps) {
 
       {populated && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
-          <DataGrid
+          <DataGrid entry
             label="Valuation summary"
             columns={['minmax(max-content, 2fr)', V, V, 'auto', V, V, 'max-content']}
             style={{ width: '80%' }}
             groupHead={
               <>
-                <ColumnHeader>Valuation Summary</ColumnHeader>
+                <ColumnHeader tone="subtle">Valuation Summary</ColumnHeader>
                 <ColumnGroupHeader span={2}>Approaches</ColumnGroupHeader>
                 <GridColumnDivider type="pinned" />
                 <ColumnGroupHeader span={2} styleVariant="emphasis">Allocation Scenarios</ColumnGroupHeader>
@@ -85,13 +85,13 @@ export function Summary({ state, params }: ScreenProps) {
             }
             head={
               <>
-                <ColumnHeader>{''}</ColumnHeader>
-                <ColumnHeader numeric>Enterprise Value</ColumnHeader>
-                <ColumnHeader numeric>Equity Value</ColumnHeader>
+                <ColumnHeader tone="subtle">{''}</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>Enterprise Value</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>Equity Value</ColumnHeader>
                 <GridColumnDivider type="pinned" />
-                <ColumnHeader numeric>Waterfall</ColumnHeader>
-                <ColumnHeader numeric>OPM</ColumnHeader>
-                <ColumnHeader>{''}</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>Waterfall</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>OPM</ColumnHeader>
+                <ColumnHeader tone="subtle">{''}</ColumnHeader>
               </>
             }
           >
@@ -101,13 +101,13 @@ export function Summary({ state, params }: ScreenProps) {
                 <GridValueCell key="add" />], 2, i % 2 === 1))}
           </DataGrid>
 
-          <DataGrid
+          <DataGrid entry
             label="Equity allocation"
             columns={['minmax(max-content, 2fr)', 'auto', V, V, V]}
             style={{ width: '60%' }}
             groupHead={
               <>
-                <ColumnHeader>Equity Allocation</ColumnHeader>
+                <ColumnHeader tone="subtle">Equity Allocation</ColumnHeader>
                 <GridColumnDivider type="pinned" />
                 <ColumnGroupHeader span={2} styleVariant="emphasis">Allocation Scenarios</ColumnGroupHeader>
                 <ColumnGroupHeader span={1}>Weighted</ColumnGroupHeader>
@@ -115,11 +115,11 @@ export function Summary({ state, params }: ScreenProps) {
             }
             head={
               <>
-                <ColumnHeader>{''}</ColumnHeader>
+                <ColumnHeader tone="subtle">{''}</ColumnHeader>
                 <GridColumnDivider type="pinned" />
-                <ColumnHeader numeric>Waterfall</ColumnHeader>
-                <ColumnHeader numeric>OPM</ColumnHeader>
-                <ColumnHeader numeric>Weighted Value</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>Waterfall</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>OPM</ColumnHeader>
+                <ColumnHeader tone="subtle" numeric>Weighted Value</ColumnHeader>
               </>
             }
           >

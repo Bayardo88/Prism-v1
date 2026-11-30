@@ -103,7 +103,7 @@ export function ScenarioGrid({
   return (
     // Width of the sheet on the page; the DataGrid sizes its own columns.
     <div ref={wrapRef} style={{ position: 'relative', width: columns.length > 1 ? '42%' : '28%', minWidth: 0 }}>
-      <DataGrid
+      <DataGrid entry
         label={label}
         head={
           <>
