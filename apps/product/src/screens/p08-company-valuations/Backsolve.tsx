@@ -15,7 +15,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Banner, Button, DataGrid, GridColumnDivider, ColumnHeader, GridValueCell,
+  Banner, Button, DataGrid, ColumnHeader, Switch, GridValueCell,
   Icon, InCellControl, InlineEdit, Row, RowLabelCell, SelectMenu, SelectMenuOption, Tooltip, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
@@ -90,6 +90,11 @@ export function Backsolve({ state, params }: ScreenProps) {
   // The measurement's own Cap Table versions (P1), not a fixed list.
   const capTables = ctx.measurement.capTables.map((v) => v.name);
   const [m, setM] = useState<Model>(() => initial(state, company));
+  const [showMarket, setShowMarket] = useState(true);
+  const [openAlloc, setOpenAlloc] = useState(true);
+  const [openPsv, setOpenPsv] = useState(true);
+  const [adjust, setAdjust] = useState<'Enterprise Value' | 'Equity Value'>('Enterprise Value');
+  const [adjPct, setAdjPct] = useState(0);
   const [approachMenu, setApproachMenu] = useState(state === 'add-approach-menu');
   const bottom = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -207,19 +212,22 @@ export function Backsolve({ state, params }: ScreenProps) {
     );
   };
 
-  let stripe = 0;
-  const methodRow = (label: string, type: 'line-item' | 'subtotal' | 'child', cells: ReactNode[], total: ReactNode) => {
-    stripe += 1;
-    return (
-      <Row key={label} aria-label={label} zebra={type !== 'subtotal' && stripe % 2 === 0}>
-        <RowLabelCell type={type}>{label}</RowLabelCell>
-        {cells}
-        <GridColumnDivider type="pinned" />
-        {total}
-      </Row>
-    );
-  };
-  const V = 'minmax(max-content, 1fr)';
+  const methodRow = (label: string, type: 'line-item' | 'child', cells: ReactNode[], total: ReactNode) => (
+    <Row key={label} aria-label={label}>
+      <RowLabelCell type={type}>{label}</RowLabelCell>
+      {cells}
+      {total}
+    </Row>
+  );
+  const V = 'minmax(max-content, 171fr)';
+  const addButton = (label: string, disabled: boolean, onClick: () => void) => (
+    <Button variant="secondary" size="xs" trailingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} disabled={disabled} onClick={onClick}>{label}</Button>
+  );
+  const bandLabel = (label: string, open: boolean, toggle: () => void, action?: ReactNode) => (
+    <RowLabelCell type="group-header" expanded={open} onToggle={toggle} toggleLabel={label} style={{ gridColumn: 'auto' }}>
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>{label}{action}</span>
+    </RowLabelCell>
+  );
 
   const n = m.methods.length;
   const totalWeight = m.methods.reduce((a, x) => a + x.weight, 0);
@@ -233,10 +241,11 @@ export function Backsolve({ state, params }: ScreenProps) {
       onApproachMenuChange={setApproachMenu}
       errorTab={banner ? 'backsolve' : undefined}
       onSave={save}
+      toolbarExtra={<Switch size="s" checked={showMarket} onChange={(e) => setShowMarket(e.target.checked)}>Show Market Adjustment</Switch>}
       saveState={m.dirty ? 'unsaved' : 'no-changes'}
       overlay={guard.dialog}
     >
-      <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+      <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'], alignItems: 'flex-start' }}>
         {banner && (
           <Banner
             tone="negative"
@@ -248,127 +257,159 @@ export function Backsolve({ state, params }: ScreenProps) {
           />
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, alignItems: 'flex-start' }}>
-          <DataGrid
-            label="Backsolve allocation"
-            columns={['minmax(max-content, 2fr)', ...m.methods.map(() => V), 'auto', V]}
-            style={{ width: `${Math.min(100, 24 + 16 * (n + 1))}%`, overflow: 'visible' }}
-            head={
-              <>
-                <ColumnHeader>Backsolve</ColumnHeader>
-                {m.methods.map((x) => <ColumnHeader key={x.id}>{''}</ColumnHeader>)}
-                <GridColumnDivider type="pinned" />
-                <ColumnHeader numeric>Backsolve Total</ColumnHeader>
-              </>
-            }
-          >
-            {methodRow('Allocation Method', 'subtotal', m.methods.map(methodCell), <GridValueCell kind="total" />)}
-            {methodRow('Cap Table Selection', 'line-item', m.methods.map(capTableCell), <GridValueCell />)}
-            {methodRow('Allocation Backsolve Weighting', 'line-item',
-              m.methods.map((x) => (
-                <EditCell
-                  key={x.id}
-                  label={`${x.method} backsolve weighting`}
-                  value={pct1(x.weight)}
-                  onCommit={(t) => setMethod(x.id, { weight: parseNumber(t) ?? 0 })}
-                  error={m.showErrors && weights ? weights.message : null}
-                />
-              )),
-              <GridValueCell state={m.showErrors && weights ? 'error' : 'default'} errorMessage={m.showErrors && weights ? weights.message : undefined}>
-                {pct1(totalWeight)}
-              </GridValueCell>)}
-            {methodRow('Present Share Values', 'subtotal',
-              m.methods.map((x) => <GridValueCell key={x.id} kind="total" />), <GridValueCell kind="total" />)}
-            {securities.map((s) => methodRow(s, 'child',
-              m.methods.map((x) => <GridValueCell key={x.id}>{NOT_CALCULATED}</GridValueCell>), <GridValueCell>{NOT_CALCULATED}</GridValueCell>))}
-          </DataGrid>
-          <Button
-            variant="secondary"
-            leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>}
-            disabled={n >= MAX_METHODS}
-            onClick={addMethod}
-          >
-            Add allocation method
-          </Button>
-        </div>
+        <DataGrid entry
+          label="Backsolve allocation"
+          columns={['minmax(max-content, 264fr)', ...m.methods.map(() => V), V]}
+          style={{ width: `${((264 + 171 * (n + 1)) / 1408) * 100}%`, overflow: 'visible' }}
+          head={
+            <>
+              <ColumnHeader tone="subtle">Backsolve</ColumnHeader>
+              {m.methods.map((x) => <ColumnHeader tone="subtle" key={x.id}>{''}</ColumnHeader>)}
+              <ColumnHeader tone="subtle" numeric>{''}</ColumnHeader>
+            </>
+          }
+        >
+          <Row type="total" aria-label="Allocation Method">
+            {bandLabel('Allocation Method', openAlloc, () => setOpenAlloc((o) => !o), addButton('Add', n >= MAX_METHODS, addMethod))}
+            {m.methods.map(methodCell)}
+            <GridValueCell kind="total">Backsolve Total</GridValueCell>
+          </Row>
+          {openAlloc && methodRow('Cap Table Selection', 'line-item', m.methods.map(capTableCell), <GridValueCell />)}
+          {openAlloc && methodRow('Allocation Backsolve Weighting', 'line-item',
+            m.methods.map((x) => (
+              <EditCell
+                key={x.id}
+                label={`${x.method} backsolve weighting`}
+                value={pct1(x.weight)}
+                onCommit={(t) => setMethod(x.id, { weight: parseNumber(t) ?? 0 })}
+                error={m.showErrors && weights ? weights.message : null}
+              />
+            )),
+            <GridValueCell state={m.showErrors && weights ? 'error' : 'default'} errorMessage={m.showErrors && weights ? weights.message : undefined}>
+              {pct1(totalWeight)}
+            </GridValueCell>)}
+          <Row type="total" aria-label="Present Share Values">
+            {bandLabel('Present Share Values', openPsv, () => setOpenPsv((o) => !o))}
+            {m.methods.map((x) => <GridValueCell key={x.id} kind="total" />)}
+            <GridValueCell kind="total" />
+          </Row>
+          {openPsv && securities.map((s) => methodRow(s, 'child',
+            m.methods.map((x) => <GridValueCell key={x.id}>{NOT_CALCULATED}</GridValueCell>), <GridValueCell>{NOT_CALCULATED}</GridValueCell>))}
+        </DataGrid>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, alignItems: 'flex-start' }}>
-          <DataGrid
-            label="Target securities"
-            style={{ width: '46%', overflow: 'visible' }}
-            head={
-              <>
-                <ColumnHeader grow={1.6}>Security</ColumnHeader>
-                <ColumnHeader numeric>Shares</ColumnHeader>
-                <ColumnHeader numeric>Per Share Value</ColumnHeader>
-                <ColumnHeader numeric>Total Value</ColumnHeader>
-              </>
-            }
-          >
-            {m.targets.map((t, i) => {
-              const key = `sec:${t.id}`;
-              const err = needsShares(t);
-              return (
-                <Row key={t.id} aria-label={t.security ?? 'New target security'} zebra={i % 2 === 1}>
+        <DataGrid entry
+          label="Target securities"
+          columns={['minmax(max-content, 264fr)', V, V, V]}
+          style={{ width: `${((264 + 171 * 3) / 1408) * 100}%`, overflow: 'visible' }}
+          head={
+            <>
+              <ColumnHeader tone="subtle" actions={addButton('Add', addRowDisabled, () => update((cur) => ({ targets: [...cur.targets, { id: uid() }] })))}>Security</ColumnHeader>
+              <ColumnHeader tone="subtle" numeric>Shares</ColumnHeader>
+              <ColumnHeader tone="subtle" numeric>Per Share Value</ColumnHeader>
+              <ColumnHeader tone="subtle" numeric>Total Value</ColumnHeader>
+            </>
+          }
+        >
+          {m.targets.map((t) => {
+            const key = `sec:${t.id}`;
+            const err = needsShares(t);
+            return (
+              <Row key={t.id} aria-label={t.security ?? 'New target security'}>
+                {t.security ? (
+                  <RowLabelCell>{t.security}</RowLabelCell>
+                ) : (
                   <Anchor align="left" menu={menuOf(key, 'Security', securities, t.security, (v) => setSecurity(t.id, v))}>
                     <InCellControl type="select" label="Security" open={m.menu === key} onClick={() => toggleMenu(key)}>
-                      {t.security ?? 'Select security'}
+                      {t.security ?? 'Select Security'}
                     </InCellControl>
                   </Anchor>
-                  <GridValueCell kind="editable" state={err ? 'error' : 'default'} errorMessage={err ? 'Enter the shares for this security' : undefined}>
-                    <InlineEdit
-                      label={`Shares of ${t.security ?? 'target security'}`}
-                      placeholder="Enter data"
-                      value={t.shares !== undefined ? num.format(t.shares) : ''}
-                      onCommit={(v) => setShares(t.id, v)}
-                    />
-                  </GridValueCell>
-                  <GridValueCell>{NOT_CALCULATED}</GridValueCell>
-                  <GridValueCell>{NOT_CALCULATED}</GridValueCell>
-                </Row>
-              );
-            })}
-            <Row type="total" aria-label="Target Value">
-              <RowLabelCell type="total">Target Value</RowLabelCell>
-              <GridValueCell kind="total">{num.format(m.targets.reduce((a, t) => a + (t.shares ?? 0), 0))}</GridValueCell>
-              <GridValueCell kind="total">{NOT_CALCULATED}</GridValueCell>
-              <GridValueCell kind="editable">{NOT_CALCULATED}</GridValueCell>
-            </Row>
-          </DataGrid>
-          <Button
-            variant="secondary"
-            leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>}
-            disabled={addRowDisabled}
-            onClick={() => update((cur) => ({ targets: [...cur.targets, { id: uid() }] }))}
-          >
-            Add row
-          </Button>
-        </div>
+                )}
+                <GridValueCell kind="editable" state={err ? 'error' : 'default'} errorMessage={err ? 'Enter the shares for this security' : undefined}>
+                  <InlineEdit
+                    label={`Shares of ${t.security ?? 'target security'}`}
+                    placeholder="Enter data"
+                    value={t.shares !== undefined ? num.format(t.shares) : ''}
+                    onCommit={(v) => setShares(t.id, v)}
+                  />
+                </GridValueCell>
+                <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+                <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+              </Row>
+            );
+          })}
+          <Row type="total" aria-label="Target Value">
+            <RowLabelCell type="total">Target Value</RowLabelCell>
+            <GridValueCell kind="total">{num.format(m.targets.reduce((a, t) => a + (t.shares ?? 0), 0))}</GridValueCell>
+            <GridValueCell kind="total" />
+            <GridValueCell kind="editable">{NOT_CALCULATED}</GridValueCell>
+          </Row>
+        </DataGrid>
 
-        <div ref={bottom} style={{ display: 'flex', flexDirection: 'column', gap: space.l, alignItems: 'flex-start', paddingBottom: space.xl }}>
-          <DataGrid
-            label="Backsolve summary"
-            style={{ width: '26%' }}
-            head={
-              <>
-                <ColumnHeader grow={1.6}>Backsolve Summary</ColumnHeader>
-                <ColumnHeader>{''}</ColumnHeader>
-              </>
-            }
-          >
-            <Row aria-label="Implied Equity Value">
-              <RowLabelCell>Implied Equity Value</RowLabelCell>
-              <GridValueCell>{NOT_CALCULATED}</GridValueCell>
-            </Row>
-            <Row aria-label="Enterprise Value" zebra>
-              <RowLabelCell>Enterprise Value</RowLabelCell>
-              <GridValueCell>{NOT_CALCULATED}</GridValueCell>
-            </Row>
-          </DataGrid>
-          <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} disabled>
-            Add market adjustment
-          </Button>
-        </div>
+        <DataGrid entry
+          label="Backsolve summary"
+          columns={['minmax(max-content, 264fr)', V]}
+          style={{ width: `${((264 + 171) / 1408) * 100}%` }}
+          head={
+            <>
+              <ColumnHeader tone="subtle">Backsolve Summary</ColumnHeader>
+              <ColumnHeader tone="subtle">{''}</ColumnHeader>
+            </>
+          }
+        >
+          <Row aria-label="Implied Equity Value">
+            <RowLabelCell>Implied Equity Value</RowLabelCell>
+            <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+          </Row>
+          <Row aria-label="Enterprise Value">
+            <RowLabelCell>Enterprise Value</RowLabelCell>
+            <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+          </Row>
+        </DataGrid>
+
+        {showMarket && (
+          <div ref={bottom} style={{ width: '100%', paddingBottom: space.xl }}>
+            <DataGrid entry
+              label="Market adjustment"
+              columns={['minmax(max-content, 264fr)', V]}
+              style={{ width: `${((264 + 171) / 1408) * 100}%`, overflow: 'visible' }}
+              head={
+                <>
+                  <ColumnHeader tone="subtle">Market Adjustment</ColumnHeader>
+                  <ColumnHeader tone="subtle">{''}</ColumnHeader>
+                </>
+              }
+            >
+              <Row type="input" aria-label="As of Date">
+                <RowLabelCell>As of Date</RowLabelCell>
+                <InCellControl type="date" label="As of date" />
+              </Row>
+              <Row type="input" aria-label="Public Comps Approach">
+                <RowLabelCell>Public Comps Approach</RowLabelCell>
+                <InCellControl type="select" label="Public comps approach" />
+              </Row>
+              <Row aria-label="Metric">
+                <RowLabelCell>Metric</RowLabelCell>
+                <GridValueCell>Market Cap</GridValueCell>
+              </Row>
+              <Row type="input" aria-label="Market Adjustment">
+                <RowLabelCell>Market Adjustment</RowLabelCell>
+                <EditCell label="Market adjustment" value={`${adjPct.toFixed(2)}%`} onCommit={(t) => { setAdjPct(parseNumber(t) ?? 0); update({ dirty: true }); }} />
+              </Row>
+              <Row type="input" aria-label="Value to Adjust">
+                <RowLabelCell>Value to Adjust</RowLabelCell>
+                <InCellControl type="select" label="Value to adjust" onClick={() => setAdjust((a) => (a === 'Enterprise Value' ? 'Equity Value' : 'Enterprise Value'))}>{adjust}</InCellControl>
+              </Row>
+              <Row aria-label="Adjusted Enterprise Value">
+                <RowLabelCell>Adjusted Enterprise Value</RowLabelCell>
+                <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+              </Row>
+              <Row aria-label="Adjusted Equity Value">
+                <RowLabelCell>Adjusted Equity Value</RowLabelCell>
+                <GridValueCell>{NOT_CALCULATED}</GridValueCell>
+              </Row>
+            </DataGrid>
+          </div>
+        )}
       </div>
     </ValuationsLayout>
   );

@@ -125,13 +125,13 @@ export function Breakpoints({ state, params }: ScreenProps) {
       </Text>
       {ed.showErrors && <Banner tone="negative" title="To save, enter breakpoints in ascending order." issues={ed.issues} />}
 
-      <DataGrid
+      <DataGrid entry
         label={useCustom ? 'Custom breakpoints' : 'Calculated breakpoints'}
         style={{ width: `${Math.min(100, 22 + 13 * data.range.length)}%` }}
         head={
           <>
-            <ColumnHeader grow={2}>{useCustom ? 'Custom Breakpoints' : 'Calculated Breakpoints'}</ColumnHeader>
-            {data.range.map((_, i) => <ColumnHeader key={i} numeric>{`Breakpoint ${i + 1}`}</ColumnHeader>)}
+            <ColumnHeader tone="subtle" grow={2}>{useCustom ? 'Custom Breakpoints' : 'Calculated Breakpoints'}</ColumnHeader>
+            {data.range.map((_, i) => <ColumnHeader tone="subtle" key={i} numeric>{`Breakpoint ${i + 1}`}</ColumnHeader>)}
           </>
         }
       >

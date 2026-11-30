@@ -32,7 +32,7 @@ export function WeightingPanel({ company }: { company: Company }) {
       {issues.length > 0 && (
         <Banner tone="warning" title="The weights do not total 100%. The concluded value can't be relied on until they do." issues={issues.map((i) => ({ label: i.message }))} />
       )}
-      <DataGrid
+      <DataGrid entry
         label="Approach weighting"
         head={
           <>
@@ -78,7 +78,7 @@ export function WeightingPanel({ company }: { company: Company }) {
         </Row>
       </DataGrid>
 
-      <DataGrid
+      <DataGrid entry
         label="Allocation scenario weighting"
         head={
           <>

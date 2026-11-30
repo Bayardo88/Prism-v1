@@ -75,7 +75,7 @@ Company-specific KPIs by period. The **KPIs** tertiary tab leads here.
 Components used: EmptyState, Heading, Button, FinancialGrid (ColumnHeader `selected`, GridValueCell `focused`), ButtonIcon, ContextMenu, MenuItem, MenuDivider, Material icons (KeyboardArrowDown, ContentCopy, Delete, Add).
 
 Behaviour & rules:
-- Empty state: "No KPIs yet" with an **Add KPI Row** action. Each click adds one row whose label is an "ENTER DATA" placeholder.
+- The KPI Table header carries an **Add** button (as in Backsolve's Security table); there is no separate "Add KPI Row" button. Until a row exists the grid shows a "No KPIs yet" empty state beneath its header. Each click on Add adds one row whose label is an "ENTER DATA" placeholder.
 - The columns are the four latest actual years plus four projection years (FY 2021–2028 for ABC Co), with no LTM group.
 - The chevron tab above the selected column (FY 2023) opens its column menu: Copy, then a divider, then Delete (destructive, last).
 

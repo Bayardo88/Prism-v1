@@ -123,16 +123,16 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
       }
     >
       {ed.showErrors && <Banner tone="negative" title="To save, correct the new transaction. A transaction cannot be dated after the measurement date." issues={ed.issues} />}
-      <DataGrid
+      <DataGrid entry
         label="Transactions"
         style={{ width: '72%', overflow: 'visible' }}
         head={
           <>
-            <ColumnHeader numeric grow={1.4}>Date of Transaction</ColumnHeader>
-            <ColumnHeader grow={0.4}>{''}</ColumnHeader>
-            <ColumnHeader numeric>Amount</ColumnHeader>
-            <ColumnHeader numeric>Description</ColumnHeader>
-            <ColumnHeader
+            <ColumnHeader tone="subtle" numeric grow={1.4}>Date of Transaction</ColumnHeader>
+            <ColumnHeader tone="subtle" grow={0.4}>{''}</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Amount</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Description</ColumnHeader>
+            <ColumnHeader tone="subtle"
               numeric
               actions={
                 <Tooltip content="Investment, distribution or sale of shares — it sets how the amount enters the IRR.">
@@ -142,9 +142,9 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
             >
               Type
             </ColumnHeader>
-            <ColumnHeader numeric>Owner</ColumnHeader>
-            <ColumnHeader numeric>Entity</ColumnHeader>
-            <ColumnHeader numeric>Security</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Owner</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Entity</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Security</ColumnHeader>
           </>
         }
       >
@@ -167,11 +167,11 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
       </DataGrid>
 
       <Heading level={2} step="m">Cash Flow Summary</Heading>
-      <DataGrid
+      <DataGrid entry
         label="Cash flow summary"
         style={{ width: '50%' }}
         head={['Fund', 'Total Investments', 'Total Proceeds', 'Net Cost Basis', 'Gross IRR'].map((h) => (
-          <ColumnHeader key={h} numeric>{h}</ColumnHeader>
+          <ColumnHeader tone="subtle" key={h} numeric>{h}</ColumnHeader>
         ))}
       >
         {summary.map((s, i) => (
