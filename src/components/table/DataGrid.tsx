@@ -1,5 +1,7 @@
-import { Children, Fragment, forwardRef, isValidElement, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, forwardRef, isValidElement, useRef, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { cx } from '../../utils/cx.js';
+import { composeRefs } from '../../utils/refs.js';
+import { useFocusRings } from './FocusRings.js';
 
 /** A DataGrid must be named: pass `label`, or `aria-labelledby` pointing at a visible heading. */
 export type DataGridName = { label: string; 'aria-labelledby'?: string } | { label?: string; 'aria-labelledby': string };
@@ -109,6 +111,9 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
   ref,
 ) {
   const tracks = columns ?? columnTracks(head);
+  const self = useRef<HTMLDivElement>(null);
+  // A `Row` / `ColumnHeader` with `pending` gets a brand-blue focus ring (Data Entry Style: a row or column the user must still fill in).
+  const rings = useFocusRings(self, head, children);
   const gridStyle = {
     ...(tracks.length ? { gridTemplateColumns: tracks.join(' ') } : null),
     ...(maxHeight ? { maxHeight, overflowY: 'auto' as const } : null),
@@ -116,7 +121,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
   };
   return (
     <div
-      ref={ref}
+      ref={composeRefs(ref, self)}
       aria-label={label}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard-focusable (WCAG 2.1.1)
       tabIndex={maxHeight ? 0 : undefined}
@@ -136,6 +141,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
         </div>
       )}
       {children}
+      {rings}
     </div>
   );
 });
