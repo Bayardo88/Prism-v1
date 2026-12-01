@@ -3836,13 +3836,14 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   position: absolute;
   z-index: calc(var(--z-sticky) + 1);
   pointer-events: none;
+  mix-blend-mode: multiply; /* the tint darkens the cells under it instead of veiling their text */
   border-radius: var(--radius-s);
   transition: left var(--duration-moderate) var(--easing-standard), top var(--duration-moderate) var(--easing-standard),
     width var(--duration-moderate) var(--easing-standard), height var(--duration-moderate) var(--easing-standard);
 }
 .scalar-pending-ring::before,
 .scalar-pending-ring::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
-.scalar-pending-ring::before { --scalar-pending-to: 0.45; background: var(--color-bg-brand-subtle); mix-blend-mode: multiply; }
+.scalar-pending-ring::before { --scalar-pending-to: 0.45; background: var(--color-bg-brand-subtle); }
 .scalar-pending-ring::after { --scalar-pending-to: 1; box-shadow: 0 0 var(--space-s) color-mix(in srgb, var(--color-stroke-brand) 28%, transparent); }
 .scalar-pending-ring svg { position: absolute; inset: 0; overflow: visible; }
 .scalar-pending-ring rect {

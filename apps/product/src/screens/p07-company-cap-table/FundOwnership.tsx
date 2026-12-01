@@ -8,7 +8,7 @@
  */
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import {
-  Banner, Chip, Text, ContextMenu, DataGrid, GridColumnDivider, ColumnHeader, GridValueCell, Icon, InCellControl,
+  Banner, Button, Chip, Text, ContextMenu, DataGrid, GridColumnDivider, ColumnHeader, GridValueCell, Icon, InCellControl,
   MenuItem, Row, RowLabelCell, SelectMenu, SelectMenuOption, SplitButton, color, icons, space, type ValueKind,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
@@ -90,6 +90,34 @@ export function FundOwnership({ state, params }: ScreenProps) {
   const money = useMoney();
   const amt = (n: number) => money.amount(usd.format(n));
 
+  const optionsMenu = (p: Position, field: Field, label: string) => (menu?.id === p.id && menu.field === field) && (
+    <SelectMenu label={label}>
+      {options[field].map((o) => (
+        <SelectMenuOption key={o} selected={o === p[field]} onSelect={() => choose(p.id, field, o)}>{o}</SelectMenuOption>
+      ))}
+    </SelectMenu>
+  );
+  // A new position is outlined (focus ring) until its security, fund, date, capital and shares are all in.
+  const isNewPosition = (p: Position) => p.id.startsWith('new-');
+  const filledIn = (p: Position) => !!p.security && !!p.fund && !!p.investmentDate && !transactionDateIssue(p.investmentDate, measurementIso) && p.investedCapital > 0 && p.shares > 0;
+  // The new column's header is a regular ColumnHeader holding the security picker (never a white cell).
+  const securityHeader = (p: Position) => {
+    const open = menu?.id === p.id && menu.field === 'security';
+    return (
+      <Anchor menu={optionsMenu(p, 'security', 'Security')}>
+        <Button
+          variant="tertiary"
+          size="xs"
+          trailingIcon={<Icon size="xs" tone="inherit"><icons.KeyboardArrowDown /></Icon>}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setMenu(open ? null : { id: p.id, field: 'security' })}
+        >
+          Select security
+        </Button>
+      </Anchor>
+    );
+  };
   const picker = (p: Position, field: Field, label: string) => {
     const open = menu?.id === p.id && menu.field === field;
     return (
@@ -169,9 +197,11 @@ export function FundOwnership({ state, params }: ScreenProps) {
         head={
           <>
             <ColumnHeader tone="subtle">{''}</ColumnHeader>
-            {positions.map((p) => (p.security
-              ? <ColumnHeader tone="subtle" key={p.id} numeric>{p.security}</ColumnHeader>
-              : <Fragment key={p.id}>{picker(p, 'security', 'Security')}</Fragment>))}
+            {positions.map((p) => (
+              <ColumnHeader tone="subtle" key={p.id} numeric pending={isNewPosition(p) && !filledIn(p)}>
+                {p.security || securityHeader(p)}
+              </ColumnHeader>
+            ))}
             <GridColumnDivider type="pinned" />
             <ColumnHeader tone="subtle" numeric>Total</ColumnHeader>
           </>
