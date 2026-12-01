@@ -151,7 +151,7 @@ export function CapTable({ state, params }: ScreenProps) {
             <>
               <ColumnHeader tone="subtle">Security Name</ColumnHeader>
               {securities.map((s) => (
-                <ColumnHeader tone="subtle" key={s.id} numeric selected={isNew(s)}>
+                <ColumnHeader tone="subtle" key={s.id} numeric selected={isNew(s)} pending={isNew(s) && !(s.name && s.type)}>
                   {isNew(s)
                     ? <InlineEdit label="Security name" placeholder="Enter name" value={s.name} onCommit={(name) => rename(s.id, name)} />
                     : s.name}

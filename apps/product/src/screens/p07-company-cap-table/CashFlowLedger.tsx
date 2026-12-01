@@ -44,6 +44,8 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
   const setRows = ed.update;
   const [menu, setMenu] = useState<{ id: string; field: Field } | null>(null);
   const edit = (id: string, patch: Partial<Transaction>) => setRows((cur) => cur.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  // A new (draft) transaction carries a focus ring until its date, amount, owner, entity and security are all in.
+  const complete = (r: Transaction) => !!r.date && !transactionDateIssue(r.date, measurementIso) && r.amount > 0 && !!r.owner && !!r.entity && !!r.security;
   const dateError = (r: Transaction) => (ed.showErrors ? (r.date ? transactionDateIssue(r.date, measurementIso) : 'Enter the transaction date.') : null);
 
   const options: Record<Field, readonly string[]> = {
@@ -149,7 +151,7 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
         }
       >
         {rows.map((r, i) => (
-          <Row key={r.id} zebra={i % 2 === 1} aria-label={r.draft ? 'New transaction' : `Transaction ${r.date} ${r.security}`}>
+          <Row key={r.id} zebra={i % 2 === 1} pending={r.draft && !complete(r)} aria-label={r.draft ? 'New transaction' : `Transaction ${r.date} ${r.security}`}>
             {r.draft
               ? <EditCell label="Date of transaction" placeholder="MM/DD/YYYY" value={r.date ?? ''} onCommit={(t) => edit(r.id, { date: t.trim() || undefined })} error={dateError(r)} readOnly={ctx.readOnly} />
               : <GridValueCell kind="sourced">{r.date}</GridValueCell>}

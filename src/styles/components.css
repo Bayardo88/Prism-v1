@@ -3661,11 +3661,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 /* The subject slot takes a link at the slot's size (Heading/3XL bold). */
 .scalar-valuation-summary__subject .scalar-link { font: inherit; }
 
-/* --- Data Entry Style (Figma "Data Entry Style" page, iHCcSaa9lsv28sgypCFUbM) ------------------
- * Opt-in through `<DataGrid entry>`. Every value below is read off the frames: 40px header on
- * Background/Disabled, Heading/XS bold labels, 26px rows with no rules and no zebra, 12px Light
- * text, Row Label child indent of Space/L, Subtle bands for group headers and totals.
- */
+/* --- Data Entry Style (`<DataGrid entry>`, Figma "Data Entry Style"): 40px header on Background/Disabled, 26px rows, 12px Light, no rules or zebra. */
 .scalar-grid--entry,
 .scalar-grid--reading {
   /* Round the scroller itself so the corner stays rounded while the columns scroll under the pinned first one. */
@@ -3731,8 +3727,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 }
 .scalar-grid--entry .scalar-row > .scalar-row-label--group-header .scalar-row-label__toggle { color: var(--color-icon-secondary); }
 .scalar-grid--entry .scalar-row--total > * { background: var(--color-bg-subtle); }
-/* Data Entry Style: In-cell Control is 12px Regular in Text/Editable with no rule; the pinned divider is a 2px
- * Stroke/Grid Rule line that starts under the header (Figma draws it as the left border of the pinned column). */
+/* In-cell Control: 12px Regular, no rule. Pinned divider: 2px Stroke/Grid Rule under the header. */
 .scalar-grid--entry .scalar-incell-cell .scalar-incell {
   box-sizing: border-box;
   min-height: var(--size-row-compact);
@@ -3749,8 +3744,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
 .scalar-grid--entry .scalar-column-divider--pinned { width: var(--space-2xs); background: var(--color-stroke-grid-rule); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-divider { background: var(--color-bg-disabled); }
-/* Data Entry Style: columns carry a 4px top rule that groups them (projections = Stroke/Brand, LTM = Chart/Series 6, NTM = Stroke/Positive),
- * their blue label tag leads the title ("Projection FY 2025"), and there is no period rule in the body. */
+/* Period columns: 4px top rule (projection blue, LTM Chart/Series 6, NTM Positive), tag leads the title, no body period rule. */
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-brand); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-chart-series-6); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
@@ -3758,11 +3752,10 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-column-divider--period { width: 0; background: transparent; }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header .scalar-column-header__label { flex: 0 1 auto; }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--numeric { justify-content: flex-end; }
-/* Data Entry Style: a band row (Row type="total") keeps its Subtle fill under its in-cell controls; an in-cell
- * control in the first column reads left-aligned with the chevron at the cell's right edge. */
+/* Band rows keep their Subtle fill under in-cell controls; a first-column control is left-aligned. */
 .scalar-grid--entry .scalar-row--total .scalar-incell-cell .scalar-incell { background: var(--color-bg-subtle); }
 .scalar-grid--entry .scalar-row > :first-child .scalar-incell { justify-content: space-between; }
-/* Data Entry Style: inline editors take the cell's 12px Light type; an empty one reads "Enter data" in Tertiary text. */
+/* Inline editors take the cell type; an empty one reads "Enter data" in Tertiary. */
 .scalar-grid--entry .scalar-inline-edit { font: inherit; letter-spacing: inherit; color: inherit; }
 .scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit { color: var(--color-text-editable); }
 .scalar-grid--entry .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); font-weight: var(--font-weight-light); text-transform: none; }
@@ -3771,7 +3764,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-value-cell .scalar-inline-edit { padding: 0; line-height: var(--line-height-text-s); }
 /* Figma draws the Add button in a group row at 20px; the row is 28px tall. */
 .scalar-grid--entry .scalar-row > .scalar-row-label:has(.scalar-button) { padding-top: var(--space-2xs); padding-bottom: var(--space-2xs); }
-/* Data Entry Style: a row whose label is highlighted (total, subtotal, group header) is banded across every cell, not only its label. */
+/* A highlighted label (total, subtotal, group header) bands the whole row. */
 .scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell-cell, .scalar-column-divider, .scalar-cell) {
   background: var(--color-bg-subtle);
 }
@@ -3783,11 +3776,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   background: var(--color-bg-subtle);
 }
 
-/* --- Reading Data Style (Figma "reading data styles" page, iHCcSaa9lsv28sgypCFUbM) -----------------
- * Opt-in through `<DataGrid reading>`. Same compact geometry as Data Entry Style (40px header, 26px rows, 12px Light,
- * 4 / 8 padding) in a read-only palette: Background/On Brand header with Text/On Brand Subtle labels, Text/Secondary values,
- * Text/Disabled dashes, Subtle zebra across the whole row, no rules, no editable colouring.
- */
+/* --- Reading Data Style (`<DataGrid reading>`, Figma "reading data styles"): entry geometry in a navy, read-only palette. */
 .scalar-grid--reading .scalar-grid__head > .scalar-column-header {
   background: var(--color-bg-on-brand);
   color: var(--color-text-on-brand-subtle);
@@ -3816,8 +3805,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--reading .scalar-row > :is(.scalar-row-label--total, .scalar-row-label--subtotal) { font-weight: var(--font-weight-semi-bold); font-size: var(--entry-header-size); line-height: var(--entry-header-line); }
 .scalar-grid--reading .scalar-row > .scalar-row-label--child { padding-left: var(--space-l); font-size: var(--entry-header-size); line-height: var(--entry-header-line); font-weight: var(--font-weight-regular); }
 .scalar-grid--reading .scalar-row--zebra > :is(.scalar-row-label, .scalar-row-header, .scalar-value-cell, .scalar-cell) { background: var(--color-bg-subtle); }
-/* A group row is one Stroke/Grid Rule band (the frame fills it with that grey) carrying an uppercase Overline label. The frame's white label is 2.56:1 on it,
- * below AA, so the label is Text/Primary (known gap 19). */
+/* Group row: one Stroke/Grid Rule band, uppercase Overline label in Text/Primary (the frame's white is 2.56:1, known gap 19). */
 .scalar-grid--reading .scalar-row > .scalar-row-label--group-header {
   background: var(--color-stroke-grid-rule);
   color: var(--color-text-primary);
@@ -3827,10 +3815,9 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   font-weight: var(--font-weight-semi-bold);
   text-transform: uppercase;
 }
-/* A cell holding a 20px chip (status, task pill) keeps the 26px row: the chip's own height replaces the vertical padding. */
+/* A cell with a 20px chip keeps the 26px row. */
 .scalar-grid--reading .scalar-row > .scalar-value-cell:has(.scalar-status, .scalar-task-pill, .scalar-chip) { padding-top: 0; padding-bottom: 0; }
-/* Process chips (Figma "Process chips", 126:68231): the chips fill the cell's width and share it equally, each a 22px tinted
- * rectangle (Radius/XS, 2px padding) with a 10px glyph and a Regular 12px count. */
+/* Process chips (126:68231): fill the cell, share it equally, 22px Radius/XS tint, 10px glyph. */
 .scalar-grid--reading .scalar-task-pill {
   flex: 1 1 0;
   min-width: 0;
@@ -3843,3 +3830,47 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   font-weight: var(--font-weight-regular);
 }
 .scalar-grid--reading .scalar-task-pill svg { width: var(--entry-header-size); height: var(--entry-header-size); }
+
+/* --- Pending ring: brand-blue outline for a `pending` Row / ColumnHeader. Draws in, rests tinted, erases when done (FocusRings.tsx). */
+.scalar-pending-ring {
+  position: absolute;
+  z-index: calc(var(--z-sticky) + 1);
+  pointer-events: none;
+  mix-blend-mode: multiply; /* the tint darkens the cells under it instead of veiling their text */
+  border-radius: var(--radius-s);
+  transition: left var(--duration-moderate) var(--easing-standard), top var(--duration-moderate) var(--easing-standard),
+    width var(--duration-moderate) var(--easing-standard), height var(--duration-moderate) var(--easing-standard);
+}
+.scalar-pending-ring::before,
+.scalar-pending-ring::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
+.scalar-pending-ring::before { --scalar-pending-to: 0.45; background: var(--color-bg-brand-subtle); }
+.scalar-pending-ring::after { --scalar-pending-to: 1; box-shadow: 0 0 var(--space-s) color-mix(in srgb, var(--color-stroke-brand) 28%, transparent); }
+.scalar-pending-ring svg { position: absolute; inset: 0; overflow: visible; }
+.scalar-pending-ring rect {
+  fill: none;
+  stroke: var(--color-stroke-brand);
+  stroke-width: var(--space-2xs);
+  stroke-linejoin: round;
+  rx: var(--radius-s);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scalar-pending-ring rect { animation: scalar-pending-draw calc(var(--duration-moderate) * 2.6) var(--easing-standard) forwards; }
+  .scalar-pending-ring::before,
+  .scalar-pending-ring::after { animation: scalar-pending-settle var(--duration-moderate) var(--easing-standard) calc(var(--duration-moderate) * 2) forwards; }
+  .scalar-pending-ring--done rect { stroke-dashoffset: 0; animation: scalar-pending-erase calc(var(--duration-moderate) * 1.6) var(--easing-standard) forwards; }
+  .scalar-pending-ring--done::before,
+  .scalar-pending-ring--done::after { opacity: var(--scalar-pending-to); animation: scalar-pending-fade var(--duration-moderate) var(--easing-standard) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scalar-pending-ring rect { stroke-dashoffset: 0; animation: scalar-pending-fade-in var(--duration-fast) linear; }
+  .scalar-pending-ring::before { opacity: var(--scalar-pending-to); }
+  .scalar-pending-ring::after { opacity: 1; }
+  .scalar-pending-ring--done { display: none; }
+}
+@keyframes scalar-pending-draw { to { stroke-dashoffset: 0; } }
+@keyframes scalar-pending-erase { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1; } }
+@keyframes scalar-pending-settle { to { opacity: var(--scalar-pending-to); } }
+@keyframes scalar-pending-fade { to { opacity: 0; } }
+@keyframes scalar-pending-fade-in { from { opacity: 0; } }

@@ -90,6 +90,9 @@ export function Backsolve({ state, params }: ScreenProps) {
   // The measurement's own Cap Table versions (P1), not a fixed list.
   const capTables = ctx.measurement.capTables.map((v) => v.name);
   const [m, setM] = useState<Model>(() => initial(state, company));
+  // Columns and rows the user just added get a brand-blue focus ring until they are filled in.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const markFresh = (id: string) => setFresh((f) => new Set(f).add(id));
   const [showMarket, setShowMarket] = useState(true);
   const [openAlloc, setOpenAlloc] = useState(true);
   const [openPsv, setOpenPsv] = useState(true);
@@ -140,11 +143,14 @@ export function Backsolve({ state, params }: ScreenProps) {
   const toggleMenu = (key: string) => update((cur) => ({ menu: cur.menu === key ? null : key }));
   const setMethod = (id: string, patch: Partial<Method>) =>
     update((cur) => ({ methods: cur.methods.map((x) => (x.id === id ? { ...x, ...patch } : x)), dirty: true, menu: null }));
-  const addMethod = () =>
+  const addMethod = () => {
+    const id = uid();
+    markFresh(id);
     update((cur) => ({
-      methods: [...cur.methods, { id: uid(), method: 'Waterfall', capTable: 'Primary Captable', weight: 0 }],
+      methods: [...cur.methods, { id, method: 'Waterfall', capTable: 'Primary Captable', weight: 0 }],
       dirty: true,
     }));
+  };
   const setSecurity = (id: string, security: string) =>
     update((cur) => {
       const targets = cur.targets.map((t) => (t.id === id ? { ...t, security } : t));
@@ -264,7 +270,7 @@ export function Backsolve({ state, params }: ScreenProps) {
           head={
             <>
               <ColumnHeader tone="subtle">Backsolve</ColumnHeader>
-              {m.methods.map((x) => <ColumnHeader tone="subtle" key={x.id}>{''}</ColumnHeader>)}
+              {m.methods.map((x) => <ColumnHeader tone="subtle" key={x.id} pending={fresh.has(x.id) && x.weight === 0}>{''}</ColumnHeader>)}
               <ColumnHeader tone="subtle" numeric>{''}</ColumnHeader>
             </>
           }
@@ -303,7 +309,7 @@ export function Backsolve({ state, params }: ScreenProps) {
           style={{ width: `${((264 + 171 * 3) / 1408) * 100}%`, overflow: 'visible' }}
           head={
             <>
-              <ColumnHeader tone="subtle" actions={addButton('Add', addRowDisabled, () => update((cur) => ({ targets: [...cur.targets, { id: uid() }] })))}>Security</ColumnHeader>
+              <ColumnHeader tone="subtle" actions={addButton('Add', addRowDisabled, () => { const id = uid(); markFresh(id); update((cur) => ({ targets: [...cur.targets, { id }] })); })}>Security</ColumnHeader>
               <ColumnHeader tone="subtle" numeric>Shares</ColumnHeader>
               <ColumnHeader tone="subtle" numeric>Per Share Value</ColumnHeader>
               <ColumnHeader tone="subtle" numeric>Total Value</ColumnHeader>
@@ -314,7 +320,7 @@ export function Backsolve({ state, params }: ScreenProps) {
             const key = `sec:${t.id}`;
             const err = needsShares(t);
             return (
-              <Row key={t.id} aria-label={t.security ?? 'New target security'}>
+              <Row key={t.id} aria-label={t.security ?? 'New target security'} pending={fresh.has(t.id) && (!t.security || t.shares === undefined)}>
                 {t.security ? (
                   <RowLabelCell>{t.security}</RowLabelCell>
                 ) : (
