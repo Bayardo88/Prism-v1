@@ -258,7 +258,9 @@ Sits directly above the data it governs. The most contextual tier: it changes by
 
 ### 6.2 Visibility rule
 
-Show Tier 3 **only when the page body is a table or switchable view**. Pages with document/report lists or dashboards hide it entirely (Documents, Reports, All Companies, Homepage, Company landing).
+Show Tier 3 **only when the page body is a table or switchable view**. Pages with document/report lists or dashboards hide it entirely (Reports, All Companies, Homepage, Company landing).
+
+**Amendment (stakeholder feedback, Nov 2026):** firm **Documents** now shows Tier 3 on both tabs. Row 2 keeps only the tabs (All documents · Requests), the pin and ⋮; every filter and tool for the tab's content sits in Tier 3, so no pane carries its own toolbar. The request builder and Request Templates follow the same rule: their tools and their save are the end of Tier 3.
 
 ### 6.3 Configuration by page
 
@@ -267,6 +269,10 @@ Show Tier 3 **only when the page body is a table or switchable view**. Pages wit
 | Intelligence | Firm Summary, custom views (Custom View 1…n) | a new custom View | AI · Currency · Autofit · Filter · ⋮ |
 | Valuations (firm) | Valuation Summary | a new view on the Valuations page | AI · Currency · Autofit · Filter · **Bulk Actions** (Secondary, trailing icon) |
 | Waterfalls (firm, Phase 2) | Waterfalls Summary | ⚠️ Open | AI · Autofit · Filter · **Save Notes & Documents** |
+| Documents › All documents (firm) | *(none: tabs are in row 2)* | *(no +)* | Select all · Search · Filter · Full screen |
+| Documents › Requests (firm) | *(none)*; left: Fund · With pending only | *(no +)* | Meter · Expand · Status · Select All · Bulk actions · Due date · Preview recipient page · Copy link · **Draft email** (AI) · **Edit Requests** (Primary) |
+| Company › Documents › Information Request | Documents, Requests, Exports, Final Report | *(no +)* | N new since last save · Preview recipient page · Copy link · Cancel · **Save & Send Email ▾** |
+| Request Templates (admin) | *(none)*; left: Firm (super user only) | *(no +)* | **New template** (Secondary) · **Save** (Primary) |
 | Company › Summary | Summary, Company Overview, At a Glance | ⚠️ Open | AI · Currency |
 | Company › Financials | Income Statement, Balance Sheet, KPIs | *(no +)* | AI · Currency · Autofit · Filter · **Save ▾** |
 | Company › Cap Table | Cap Table, Fund Ownership, Breakpoint Analysis, Cash Flow Ledger | *(no +)* | AI · Currency · Autofit · Filter · **Save ▾** |

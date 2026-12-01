@@ -18,7 +18,22 @@ export const routes = {
   valuations: '/valuations',
   waterfalls: '/waterfalls',
   documents: '/documents',
+  /** Firm Documents' row-2 tabs: All documents (`documents`) · Requests (list + detail; `request(id)` deep-links a company). */
+  firmDocuments: {
+    requests: '/documents/requests',
+    request: (companyId: string) => `/documents/requests/${companyId}`,
+  },
   reports: '/reports',
+  /** The Workboard tool (Tool switch), from the workboard-v2 file. Tier 2 is these five tabs. */
+  workboard: {
+    current: '/workboard',
+    past: '/workboard/past',
+    operations: '/workboard/operations',
+    models: '/workboard/models',
+    assignments: '/workboard/assignments',
+  },
+  /** Firm Reports with one company's final report open. */
+  report: (companyId: string) => `/reports/${companyId}`,
   company: {
     summary: c('summary'),
     incomeStatement: c('financials/income-statement'),
@@ -34,7 +49,9 @@ export const routes = {
     waterfall: c('waterfall'),
     documents: c('documents'),
     informationRequest: c('documents/information-request'),
-    questions: c('documents/questions'),
+    requests: c('documents/requests'),
+    exports: c('documents/exports'),
+    finalReport: c('documents/final-report'),
     overview: c('overview'),
     dailyNavSettings: c('daily-nav-settings'),
   },
@@ -43,6 +60,7 @@ export const routes = {
     approach: (key: 'external-valuation' | 'specified-share-value' | 'public-comps' | 'transaction-comps') =>
       (companyId: string) => `/prototypes/approach/${companyId}/${key}`,
     respondentPortal: (requestId: string) => `/prototypes/respondent-portal/${requestId}`,
+    requestPortal: (requestId: string) => `/prototypes/request-portal/${requestId}`,
     reportComposer: (companyId: string) => `/prototypes/report-composer/${companyId}`,
   },
   account: {
@@ -52,6 +70,7 @@ export const routes = {
   admin: {
     users: '/admin/users',
     compGroups: '/admin/comp-groups',
+    requestTemplates: '/admin/request-templates',
     auditLogs: '/admin/audit-logs',
   },
   firmSettings: {
@@ -65,6 +84,26 @@ export const routes = {
   },
 } as const;
 
+
+/**
+ * Old links that moved. Questions folded into Requests at both levels, so
+ * these paths redirect instead of 404ing. (`/documents/requests/:id` is live
+ * again: firm Requests with that company open.)
+ */
+const REDIRECTS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^\/documents\/questions$/, () => routes.firmDocuments.requests],
+  [/^\/documents\/questions\/([^/]+)$/, (m) => routes.firmDocuments.request(m[1]!)],
+  [/^\/companies\/([^/]+)\/documents\/questions$/, (m) => routes.company.requests(m[1]!)],
+];
+
+/** Where an old path now lives, or undefined when it hasn't moved. */
+export function redirectOf(path: string): string | undefined {
+  for (const [re, to] of REDIRECTS) {
+    const m = path.match(re);
+    if (m) return to(m);
+  }
+  return undefined;
+}
 
 /** The pattern form of a company route, for ScreenDef.route. */
 export const companyPattern = (f: (id: string) => string) => f(':companyId');

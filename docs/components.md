@@ -315,7 +315,7 @@ provenance and in-cell editing. See known gap 8.
 | Figma | Variants | React | File |
 |---|---|---|---|
 | File Type Badge | Type (7) | = `FileTypeBadge` (+ ＋`fileKindOf`) | `files/Files.tsx` |
-| File Row | State (3) | = `FileRow` | `files/Files.tsx` |
+| File Row | State (3) | = `FileRow` (+ ＋`layout="inline"`, ＋`typeIndicator="icon"` with ＋`FileTypeIcon`) | `files/Files.tsx` |
 | Tree Item | Type × Level × State (12) | = `TreeItem` | `files/Files.tsx` |
 | Page Stepper | — | = `PageStepper` | `files/Files.tsx` |
 | Zoom Control | — | = `ZoomControl` (Material `zoom_in` / `fit_screen`) | `files/Files.tsx` |
@@ -368,7 +368,7 @@ so a glyph can differ between the two (known gap 4).
 
 ---
 
-## Workboard (20)
+## Workboard (21)
 
 Ported from the Workboard prototype (`WORKBOARD_PROTOTYPE`, workboard-v2 Figma `mZ0cFiczRr3UCglYIO6Ot0`) and,
 for the Valuation modal, from the workboard file `tuFpgEHX8w3BDI40U0FUwV` ("Assign users form Modal", 532:16434).
@@ -389,6 +389,7 @@ Timeline · Step Assign Menu · Valuation Modal · *Valuation Modal spec* (MDX).
 | — (prototype `v2/views` `CalendarView`) | Month · Week | ＋ `WorkCalendar` (`role="grid"`) + `CalendarTaskCard` (Models task card, TODO §1) | `workboard/WorkCalendar.tsx` |
 | — (prototype `v2/views` `TimelineView`) | Week · Month · Quarter | ＋ `WorkTimeline` (`role="table"`) | `workboard/WorkTimeline.tsx` |
 | — (prototype calendar / timeline view bar) | — | ＋ `PeriodToolbar` — composes `Button`, `ButtonIcon`, `SegmentedControl` | `workboard/WorkCalendar.tsx` |
+| Actions panel v2 (38:10496, workboard-v2 `mZ0cFiczRr3UCglYIO6Ot0`): remaining · in progress · recurrent and other | 3 states | ＋ `ActionsPanel` (+ `ActionsPanelButton`) — step checklist with progress, recurrent actions, switches, footer | `workboard/ActionsPanel.tsx` |
 | Main Container (536:23865 + 6 states) | 7 states | ＋ `ValuationModal` — `Modal size="2xl"`, no header | `workboard/ValuationModal.tsx` |
 | Valuation Container (536:23867) | — | ＋ `ValuationSummary` — layout slots: title · tags · status · subject · meta · people · figures · aside | `workboard/ValuationModal.tsx` |
 | Container ×3 (536:23966 · 24007 · 24051) | — | ＋ `ValuationPanel` — heading + action, content, pinned footer | `workboard/ValuationModal.tsx` |

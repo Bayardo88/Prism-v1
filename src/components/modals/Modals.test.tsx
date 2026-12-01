@@ -73,6 +73,24 @@ describe('Modal', () => {
     expect(input).toHaveFocus();
   });
 
+  it('a click on the layer outside the dialog dismisses, a click inside does not', async () => {
+    const onClose = vi.fn();
+    const { container } = renderWithProvider(<Modal open onClose={onClose} title="T">x</Modal>);
+    const doc = container.ownerDocument;
+    await userEvent.click(doc.querySelector('.scalar-modal')!);
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(doc.querySelector('.scalar-modal__layer')!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('textClose swaps the icon button for a "Close" text button', async () => {
+    const onClose = vi.fn();
+    renderWithProvider(<Modal open onClose={onClose} title="T" textClose>x</Modal>);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Close' }).textContent).toBe('Close');
+  });
+
   it('scrim click dismisses unless disabled', async () => {
     const onClose = vi.fn();
     const { container, rerender } = renderWithProvider(<Modal open onClose={onClose} title="T">x</Modal>);

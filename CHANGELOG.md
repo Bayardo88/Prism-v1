@@ -1,6 +1,31 @@
 # Changelog
 
 ## Unreleased
+- **Daily NAV groups its columns with the header's top rule.** `PortfolioGrid groupByMark` replaces the group-header row with `ColumnHeader mark` (blue, `series-1`, positive, warning, one per group) plus a leading `label` tag, in Reading Data Style. `ColumnHeader mark` gains `'series-1'`.
+- **Data Entry Style (Figma `iHCcSaa9lsv28sgypCFUbM`, page *Data Entry Style*).** New Storybook group *Data / Data Entry Style* (five stories: Valuation Summary, Public Comps,
+  Cash Flow Ledger, Income Statement, Cap Table) built from `DataGrid`, `ColumnHeader tone="subtle"`, `RowLabelCell`, `GridValueCell` and `InCellControl`. The product's
+  Summary, Backsolve, Conclusions, Cap Table, Fund Ownership, Breakpoints, Cash Flow Ledger, Financials and Waterfall grids now head with `ColumnHeader tone="subtle"`, the light band the
+  frames draw (R16 holds: still the one `ColumnHeader`). `InCellControl type="select"` shows a chosen value in sentence case; only the empty "Select option" prompt stays uppercase.
+- **Workboard onboarding email is the workboard-v2 "Draft Onboarding Email" modal (`37:602`).** Contact select and, as in the request portal's builder, a Template
+  select with the requests grouped and numbered by category on the left; on the right the AI chip "Draft Onboarding Email" runs the request portal's AI step (`AiOutline`, "Scalar AI is
+  writing the email…") and shows the Suggested email preview with Proofread / Rewrite / Concise / Friendly / Professional chips. Copy Email and
+  Send Email stay off until drafted. `Modal` gains `textClose` (48px header, "Close" text button, as Figma Workboard/Modal Header) and a test.
+- **Valuation modal matches workboard-v2 `16:1888`.** The dialog is now 1308 × 797 (16px ground, 12px between
+  cards, 334px top card, 419px panels): 40px next-step button with Status chip and Close at the top right, the
+  folder / onboarding row, 80px people cards (the lead card is Brand Subtle with a 2px Brand edge), 180 × 60
+  figure tiles, a 300 × 204 Deal card and the three panels. New opt-in `compact` on `AssigneeCard` ("Edit" text
+  button, no role glyph), `NoteCard` ("Delete") and `DealCard` ("Edit"; on Positive Subtle as drawn, see known
+  gap 14), plus `AssigneeCard` `action`. Inside the modal `Button` `m` is the 40px action (Space/S padding) and
+  `xs` the 20px text button, an outlined one drawn as an inset ring (known gap 17). New story
+  *Workboard/Valuation Dialog v2* and tests.
+- **`ActionsPanel` (Workboard).** The Valuation modal's Actions dropdown, built from the workboard-v2 frame
+  `38:10496`: the step checklist with its progress bar (Completed / Remaining, skipped steps struck through),
+  recurrent actions, switches and the footer buttons, 380px on the Overlay elevation. Rows are the frame's
+  measurements (Step 30px, Recurrent and Switch rows 36px, Section 18px, buttons 20px); the 44px targets are
+  invisible overlays so they never grow a row. New story *Workboard/Actions Panel* and a test. See known gap 17.
+- **`Modal` closes on a click outside the dialog.** The full-screen layer that holds the dialog sat above the
+  scrim, so the scrim's dismiss never fired. Press and release must both land outside the dialog;
+  `dismissOnScrimClick={false}` still turns it off.
 - **Focus ring for new rows and columns (Data Entry Style).** `Row` and `ColumnHeader` take `pending`: `DataGrid` draws a brand-blue outline around the row, or around the whole column from its
   header to the last row, which traces itself in around the perimeter (650ms), rests with a faint tint and halo, and erases itself in the same direction (400ms) when `pending` ends — the task is done. Pure CSS
   and SVG, no animation dependency: durations are `--duration-moderate` multiples and `prefers-reduced-motion` gets a fade. Wired into Cap Table (a new security is pending until it has a name and a type)

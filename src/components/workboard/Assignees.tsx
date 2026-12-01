@@ -103,6 +103,13 @@ export interface AssigneeCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   editPlacement?: 'header' | 'person';
   /** Extra controls under the role (the Primary Contact's Notes button). */
   children?: ReactNode;
+  /**
+   * The workboard-v2 Valuation dialog's card: the edit button is the text "Edit"
+   * (Figma Button, 20px) and the role chip has no glyph. Default off: an icon button.
+   */
+  compact?: boolean;
+  /** Replaces the edit button at the head's right edge (the Primary Contact's Notes button). */
+  action?: ReactNode;
 }
 
 /**
@@ -122,12 +129,21 @@ export interface AssigneeCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  */
 export const AssigneeCard = forwardRef<HTMLDivElement, AssigneeCardProps>(function AssigneeCard(
   {
-    roleLabel, name, initials, emphasis = 'default', onEdit, editLabel, editPlacement = 'header', children, className,
+    roleLabel, name, initials, emphasis = 'default', onEdit, editLabel, editPlacement = 'header', children, compact, action, className,
     ...rest
   },
   ref,
 ) {
-  const edit = onEdit && (
+  const edit = onEdit && (compact ? (
+    <button
+      type="button"
+      className="scalar-assignee-card__edit-text"
+      aria-label={editLabel ?? `Edit ${roleLabel.toLowerCase()}`}
+      onClick={onEdit}
+    >
+      Edit
+    </button>
+  ) : (
     <ButtonIcon
       variant="tertiary"
       size="xs"
@@ -136,7 +152,7 @@ export const AssigneeCard = forwardRef<HTMLDivElement, AssigneeCardProps>(functi
       onClick={onEdit}
       className="scalar-assignee-card__edit"
     />
-  );
+  ));
   return (
     <div
       {...rest}
@@ -148,10 +164,10 @@ export const AssigneeCard = forwardRef<HTMLDivElement, AssigneeCardProps>(functi
       <div className="scalar-assignee-card__head">
         <div className="scalar-assignee-card__meta">
           {/* At the 12px floor a long role can outgrow a narrow card; the title keeps it readable. */}
-          <Chip styleVariant="info" title={roleLabel} leadingIcon={<Icon size="xs" tone="inherit"><m.Person /></Icon>}>{roleLabel}</Chip>
+          <Chip styleVariant="info" title={roleLabel} leadingIcon={compact ? undefined : <Icon size="xs" tone="inherit"><m.Person /></Icon>}>{roleLabel}</Chip>
           {children}
         </div>
-        {editPlacement === 'header' && edit}
+        {action ?? (editPlacement === 'header' && edit)}
       </div>
       <div className="scalar-assignee-card__person">
         <Avatar

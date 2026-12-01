@@ -34,6 +34,12 @@ export interface PageTemplateProps extends Pick<AppFrameProps, 'area' | 'openMen
   company?: Company;
   /** Which Secondary Menu item is current. Required with `company`. */
   section?: CompanySection;
+  /**
+   * Tier 2 for a firm-level screen that has its own tab row (the Workboard's
+   * Current Valuations · Past Valuations · …). Use `PageHeader`-style
+   * `CompanyInfo` here. Ignored when `company` is given.
+   */
+  header?: ReactNode;
   /** Right side of the company header: selectors, the ⋮ actions menu. */
   headerEnd?: ReactNode;
   /** Tertiary Menu items for the section's sub-pages. Omit both sub-nav props to drop the bar. */
@@ -55,7 +61,7 @@ export interface PageTemplateProps extends Pick<AppFrameProps, 'area' | 'openMen
 }
 
 export function PageTemplate({
-  area, company, section, headerEnd, subNav, subNavEnd, subNavAdd, dock, dockOpen, dockContent, dockPanels,
+  area, company, section, header, headerEnd, subNav, subNavEnd, subNavAdd, dock, dockOpen, dockContent, dockPanels,
   openMenu, overlay, date, children,
 }: PageTemplateProps) {
   return (
@@ -63,7 +69,7 @@ export function PageTemplate({
       <BasePageTemplate
         fullHeight={false}
         companyInfo={
-          company && (
+          !company ? header : (
             <CompanyInfo name={company.name} status={<Badge>Draft</Badge>} end={headerEnd}>
               <SecondaryMenu>
                 {SECTIONS.map((s) => (

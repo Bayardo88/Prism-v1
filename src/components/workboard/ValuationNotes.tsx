@@ -26,6 +26,8 @@ export interface NoteCardProps extends HTMLAttributes<HTMLElement> {
   onDelete?: () => void;
   /** Accessible name of the delete button. Default "Delete note by {author}". */
   deleteLabel?: string;
+  /** The workboard-v2 Valuation dialog's note: the delete button is the text "Delete" (Figma Button, 20px). */
+  compact?: boolean;
 }
 
 /**
@@ -40,12 +42,12 @@ export interface NoteCardProps extends HTMLAttributes<HTMLElement> {
  * delete button is named for the note's author.
  */
 export const NoteCard = forwardRef<HTMLElement, NoteCardProps>(function NoteCard(
-  { author, initials, timestamp, dateTime, children, onDelete, deleteLabel, className, ...rest },
+  { author, initials, timestamp, dateTime, children, onDelete, deleteLabel, compact, className, ...rest },
   ref,
 ) {
   const authorId = useId();
   return (
-    <article ref={ref} aria-labelledby={authorId} className={cx('scalar-note', className)} {...rest}>
+    <article ref={ref} aria-labelledby={authorId} className={cx('scalar-note', compact && 'scalar-note--compact', className)} {...rest}>
       <header className="scalar-note__head">
         <Avatar
           size="xs"
@@ -57,7 +59,9 @@ export const NoteCard = forwardRef<HTMLElement, NoteCardProps>(function NoteCard
         />
         <span id={authorId} className="scalar-note__author">{author}</span>
         <time className="scalar-note__time" dateTime={dateTime}>{timestamp}</time>
-        {onDelete && (
+        {onDelete && (compact ? (
+          <button type="button" className="scalar-note__delete-text" aria-label={deleteLabel ?? `Delete note by ${author}`} onClick={onDelete}>Delete</button>
+        ) : (
           <ButtonIcon
             variant="tertiary"
             size="xs"
@@ -66,7 +70,7 @@ export const NoteCard = forwardRef<HTMLElement, NoteCardProps>(function NoteCard
             onClick={onDelete}
             className="scalar-note__delete"
           />
-        )}
+        ))}
       </header>
       <div className="scalar-note__body">{children}</div>
     </article>

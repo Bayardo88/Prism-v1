@@ -25,3 +25,5 @@ export type {
 } from './WorkCalendar.js';
 export { WorkTimeline } from './WorkTimeline.js';
 export type { WorkTimelineProps, WorkTimelineItem } from './WorkTimeline.js';
+export { ActionsPanel, ActionsPanelButton } from './ActionsPanel.js';
+export type { ActionsPanelProps, ActionsPanelStep, ActionsPanelRecurrent, ActionsPanelSwitch } from './ActionsPanel.js';

@@ -88,6 +88,7 @@ export function DailyNav({ state }: ScreenProps) {
           </div>
         </div>
         <PortfolioGrid
+          groupByMark
           label="Daily NAV"
           firstColumn="Company"
           columns={navColumns}
