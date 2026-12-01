@@ -14,7 +14,7 @@
  * No approach result is computed: multiples, statistics and enterprise →
  * equity bridges are P0 open questions. Results read "Not calculated".
  */
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Banner, Button, DataFreshness, DataGrid, ColumnHeader, GridValueCell, Heading, Icon, Row, RowLabelCell,
   SegmentedControl, Text, icons, space,
@@ -43,20 +43,38 @@ export const approachScreen = (key: ApproachKey) => function ApproachScreen(prop
 
 export function Approach({ params, approach: key }: ScreenProps & { approach: ApproachKey }) {
   const company = companyById(params.companyId);
-  const v = useValuationContext(company);
-
-  const body = key === 'external-valuation' ? <ExternalValuation company={company} />
-    : key === 'specified-share-value' ? <SpecifiedShareValue company={company} />
-      : <Comparables company={company} kind={key === 'public-comps' ? 'public' : 'transaction'} />;
-
+  // External Valuation and Specified Share Value own their editor, so Save lives in the Tertiary Menu (they render their own frame).
+  if (key === 'external-valuation') return <ExternalValuation company={company} />;
+  if (key === 'specified-share-value') return <SpecifiedShareValue company={company} />;
   return (
-    <ValuationsLayout company={company} tab={key}>
+    <ApproachFrame company={company} tab={key}>
+      <Comparables company={company} kind={key === 'public-comps' ? 'public' : 'transaction'} />
+    </ApproachFrame>
+  );
+}
+
+/** Tier 1–3 chrome plus the approach heading. Pass `ed` to wire the Tertiary Menu Save and the unsaved-changes guard. */
+function ApproachFrame({ company, tab, ed, children }: {
+  company: Company;
+  tab: ApproachKey;
+  ed?: { save: () => boolean; dirty: boolean; guard: { dialog: ReactElement } };
+  children: ReactNode;
+}) {
+  const v = useValuationContext(company);
+  return (
+    <ValuationsLayout
+      company={company}
+      tab={tab}
+      onSave={ed ? () => { ed.save(); } : undefined}
+      saveState={ed ? (ed.dirty ? 'unsaved' : 'no-changes') : undefined}
+      overlay={ed?.guard.dialog}
+    >
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.l }}>
-        <Heading level={1} step="m">{APPROACH_TITLES[key]}</Heading>
+        <Heading level={1} step="m">{APPROACH_TITLES[tab]}</Heading>
         <Text step="s" tone="secondary">
           {`${v.valuation?.name ?? 'No valuation version'} · measurement ${usFromIso(v.measurement.date)} · market date ${usFromIso(v.measurement.marketDate)}`}
         </Text>
-        {body}
+        {children}
       </div>
     </ValuationsLayout>
   );
@@ -74,9 +92,9 @@ function ExternalValuation({ company }: { company: Company }) {
   const ed = useEditor<External>(() => ({ source: '', date: '' }), { readOnly });
   const set = (patch: Partial<External>) => ed.update((cur) => ({ ...cur, ...patch }));
   return (
-    <>
+    <ApproachFrame company={company} tab="external-valuation" ed={ed}>
       <Text step="m">An appraisal prepared outside Scalar. Every figure here is entered by the analyst and keeps its source.</Text>
-      <DataGrid label="External valuation" style={{ width: '50%' }} head={<><ColumnHeader grow={2}>Input</ColumnHeader><ColumnHeader numeric>Value</ColumnHeader></>}>
+      <DataGrid entry label="External valuation" style={{ width: '50%' }} head={<><ColumnHeader tone="subtle" grow={2}>Input</ColumnHeader><ColumnHeader tone="subtle" numeric>Value</ColumnHeader></>}>
         <Row aria-label="Source"><RowLabelCell>Source (appraiser or document)</RowLabelCell>
           <EditCell label="Source" value={ed.data.source} onCommit={(t) => set({ source: t })} readOnly={readOnly} /></Row>
         <Row aria-label="Appraisal date" zebra><RowLabelCell>Appraisal date</RowLabelCell>
@@ -86,8 +104,7 @@ function ExternalValuation({ company }: { company: Company }) {
         <Row aria-label="Equity value" zebra><RowLabelCell>Equity Value</RowLabelCell>
           <EditCell label="Equity value" value={ed.data.equity === undefined ? '' : money.amount(usd0.format(ed.data.equity))} onCommit={(t) => set({ equity: parseNumber(t) })} readOnly={readOnly} /></Row>
       </DataGrid>
-      <SaveRow ed={ed} />
-    </>
+    </ApproachFrame>
   );
 }
 
@@ -102,12 +119,12 @@ function SpecifiedShareValue({ company }: { company: Company }) {
   const securities = securitiesFor(company, capTable.scenario);
   const ed = useEditor<Record<string, number | undefined>>(() => ({}), { readOnly });
   return (
-    <>
+    <ApproachFrame company={company} tab="specified-share-value" ed={ed}>
       <Text step="m">{`The analyst specifies a price per share for each series of ${capTable.name}. Share counts come from that Cap Table version.`}</Text>
-      <DataGrid
+      <DataGrid entry
         label="Specified share values"
         style={{ width: '70%' }}
-        head={<><ColumnHeader grow={2}>Security</ColumnHeader><ColumnHeader numeric>Shares</ColumnHeader><ColumnHeader numeric>Price per Share</ColumnHeader><ColumnHeader numeric>Value</ColumnHeader></>}
+        head={<><ColumnHeader tone="subtle" grow={2}>Security</ColumnHeader><ColumnHeader tone="subtle" numeric>Shares</ColumnHeader><ColumnHeader tone="subtle" numeric>Price per Share</ColumnHeader><ColumnHeader tone="subtle" numeric>Value</ColumnHeader></>}
       >
         {securities.map((s, i) => (
           <Row key={s.id} aria-label={s.name} zebra={i % 2 === 1}>
@@ -130,8 +147,7 @@ function SpecifiedShareValue({ company }: { company: Company }) {
         </Row>
       </DataGrid>
       <Text step="s" tone="secondary">Values are not calculated in the prototype: how series aggregate and dilute is not yet specified.</Text>
-      <SaveRow ed={ed} />
-    </>
+    </ApproachFrame>
   );
 }
 
@@ -176,16 +192,16 @@ function Comparables({ company, kind }: { company: Company; kind: 'public' | 'tr
         <Text step="s" tone="secondary">Change the Market Date in the header to refresh provider figures. The measurement date does not change.</Text>
       </div>
       {ed.showErrors && <Banner tone="negative" title="To save, make the metric weights total 100%." issues={ed.issues} />}
-      <DataGrid
+      <DataGrid entry
         label={kind === 'public' ? 'Public comparables' : 'Transaction comparables'}
         head={
           <>
-            <ColumnHeader grow={2}>{kind === 'public' ? 'Company' : 'Transaction'}</ColumnHeader>
-            <ColumnHeader>{kind === 'public' ? 'Ticker' : 'Transaction ID'}</ColumnHeader>
-            <ColumnHeader>Source</ColumnHeader>
-            <ColumnHeader numeric>Enterprise Value</ColumnHeader>
-            <ColumnHeader numeric>Revenue (LTM)</ColumnHeader>
-            <ColumnHeader numeric>EBITDA (LTM)</ColumnHeader>
+            <ColumnHeader tone="subtle" grow={2}>{kind === 'public' ? 'Company' : 'Transaction'}</ColumnHeader>
+            <ColumnHeader tone="subtle">{kind === 'public' ? 'Ticker' : 'Transaction ID'}</ColumnHeader>
+            <ColumnHeader tone="subtle">Source</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Enterprise Value</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>Revenue (LTM)</ColumnHeader>
+            <ColumnHeader tone="subtle" numeric>EBITDA (LTM)</ColumnHeader>
           </>
         }
       >
@@ -215,7 +231,7 @@ function Comparables({ company, kind }: { company: Company; kind: 'public' | 'tr
           onChange={setStat}
           options={[{ value: 'mean', label: 'Mean' }, { value: 'median', label: 'Median' }, { value: 'p25', label: '25th percentile' }, { value: 'p75', label: '75th percentile' }]}
         />
-        <DataGrid label="Metric weights" style={{ width: '50%' }} head={<><ColumnHeader grow={2}>Multiple</ColumnHeader><ColumnHeader numeric>Weight</ColumnHeader><ColumnHeader numeric>Selected Multiple</ColumnHeader></>}>
+        <DataGrid entry label="Metric weights" style={{ width: '50%' }} head={<><ColumnHeader tone="subtle" grow={2}>Multiple</ColumnHeader><ColumnHeader tone="subtle" numeric>Weight</ColumnHeader><ColumnHeader tone="subtle" numeric>Selected Multiple</ColumnHeader></>}>
           <Row aria-label="EV / Revenue (LTM)"><RowLabelCell>EV / Revenue (LTM)</RowLabelCell>
             <EditCell label="EV / Revenue weight" value={pct1(ed.data.weights.revenue)} onCommit={(t) => setWeight('revenue', parseNumber(t) ?? 0)} error={ed.showErrors && metricIssue ? metricIssue.message : null} readOnly={readOnly} />
             <GridValueCell>{ABSENCE_LABEL['not-calculated']}</GridValueCell></Row>

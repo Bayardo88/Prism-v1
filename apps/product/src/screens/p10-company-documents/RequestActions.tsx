@@ -77,7 +77,7 @@ export function requestEmail(company: Company, requests: readonly InformationReq
   return lines.join('\n');
 }
 
-function EmailDialog({ open, onClose, text, notify }: { open: boolean; onClose: () => void; text: string; notify: Notify }) {
+function EmailDialog({ open, onClose, text, companyId, notify }: { open: boolean; onClose: () => void; text: string; companyId: string; notify: Notify }) {
   const [writing, setWriting] = useState(true);
   useEffect(() => {
     if (!open) return undefined;
@@ -90,11 +90,17 @@ function EmailDialog({ open, onClose, text, notify }: { open: boolean; onClose: 
     notify(ok ? 'positive' : 'negative', ok ? 'Email copied. Paste it into your mail app.' : 'The email could not be copied. Select the text and copy it.');
     if (ok) onClose();
   };
+  // The link on its own, for an analyst who will send it some other way: the dialog stays open.
+  const copyLink = async () => {
+    const ok = await copyText(portalUrl(companyId));
+    notify(ok ? 'positive' : 'negative', ok ? 'Portal link copied.' : 'The link could not be copied. Open the preview and copy its address.');
+  };
   return (
     <Modal open={open} onClose={onClose} title="Email with the pending requests" size="l"
       footer={<>
         <Text step="s" tone="tertiary" style={{ marginRight: 'auto' }}>Prototype: written in your browser. Nothing is sent.</Text>
         <Button variant="secondary" onClick={onClose}>Close</Button>
+        <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Link /></Icon>} onClick={() => void copyLink()}>Copy link</Button>
         <Button disabled={writing} leadingIcon={<Icon size="s" tone="inherit"><icons.ContentCopy /></Icon>} onClick={() => void copy()}>Copy email</Button>
       </>}
     >
@@ -144,7 +150,7 @@ export function RequestActions({ company, requests, every, introduction, dueDate
       >
         {sent ? 'Edit Requests' : 'Info Request'}
       </Button>
-      <EmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} notify={notify}
+      <EmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} notify={notify} companyId={company.id}
         text={emailOpen ? requestEmail(company, requests, every, introduction, dueDate, categories) : ''} />
     </>
   );

@@ -19,7 +19,7 @@ import {
   Notification, PrimaryMenu, ScalarProvider, SearchBar, Selector, icons,
   ToolSwitch, color, space, type ToolSwitchValue,
 } from '@scalar/design-system';
-import { href } from '../router.js';
+import { href, navigate } from '../router.js';
 import { routes } from '../routes.js';
 import { portfolioDate, user, type Company } from '../data/fixtures.js';
 import { overlays, type GlobalMenu, type OverlayProps } from './overlays/index.js';
@@ -46,7 +46,7 @@ export interface GlobalMenuOverrides {
 
 export const GlobalMenuOverridesContext = createContext<GlobalMenuOverrides>({});
 
-export type Area = 'home' | 'intelligence' | 'valuations' | 'waterfalls' | 'documents' | 'reports' | 'company' | 'settings';
+export type Area = 'home' | 'intelligence' | 'valuations' | 'waterfalls' | 'documents' | 'reports' | 'workboard' | 'company' | 'settings';
 
 export interface AppFrameProps {
   /** Which Primary Menu item is current. `company` and `settings` light none. */
@@ -67,7 +67,9 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
   const [viewer] = useViewAs();
   const initialMenu = openMenu ?? overrides.openMenu;
   const [open, setOpen] = useState<GlobalMenu | undefined>(initialMenu);
-  const [tool, setTool] = useState<ToolSwitchValue>('valuations');
+  // The Tool switch is the way between the two products: Workboard has its own page.
+  const tool: ToolSwitchValue = area === 'workboard' ? 'workboard' : 'valuations';
+  const setTool = (next: ToolSwitchValue) => navigate(next === 'workboard' ? routes.workboard.current : routes.valuations);
   useEffect(() => setOpen(initialMenu), [initialMenu]);
   const { onMenuChange } = overrides;
   useEffect(() => onMenuChange?.(open), [open, onMenuChange]);
@@ -113,15 +115,22 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
             </>
           }
         >
-          <MainMenuItem current={area === 'intelligence'} href={href(routes.intelligence.summaries)}>Intelligence</MainMenuItem>
-          <MainMenuItem current={area === 'valuations'} href={href(routes.valuations)}>Valuations</MainMenuItem>
-          <MainMenuItem current={area === 'waterfalls'} href={href(routes.waterfalls)}>Waterfalls</MainMenuItem>
-          <MainMenuItem current={area === 'documents'} href={href(routes.documents)}>Documents</MainMenuItem>
-          <MainMenuItem current={area === 'reports'} href={href(routes.reports)}>Reports</MainMenuItem>
+          {area === 'workboard' ? (
+            // The Workboard tool has one product area of its own (workboard-v2, Primary Menu).
+            <MainMenuItem current href={href(routes.workboard.current)}>Workboard</MainMenuItem>
+          ) : (
+            <>
+              <MainMenuItem current={area === 'intelligence'} href={href(routes.intelligence.summaries)}>Intelligence</MainMenuItem>
+              <MainMenuItem current={area === 'valuations'} href={href(routes.valuations)}>Valuations</MainMenuItem>
+              <MainMenuItem current={area === 'waterfalls'} href={href(routes.waterfalls)}>Waterfalls</MainMenuItem>
+              <MainMenuItem current={area === 'documents'} href={href(routes.documents)}>Documents</MainMenuItem>
+              <MainMenuItem current={area === 'reports'} href={href(routes.reports)}>Reports</MainMenuItem>
+            </>
+          )}
           <CompanyDropdown expanded={open === 'companies'} onClick={toggle('companies')}>
             {company ? company.name : 'Companies'}
           </CompanyDropdown>
-          {company
+          {area === 'workboard' ? null : company
             ? <CompanyMeasurement company={company} expanded={open === 'date'} onClick={toggle('date')} />
             : <Selector label="Measurement Date" value={date ?? portfolioDate} expanded={open === 'date'} onClick={toggle('date')} />}
         </PrimaryMenu>

@@ -72,6 +72,8 @@ export interface ValuationsLayoutProps {
   /** Marks a tab as holding validation errors (icon + words, never colour alone). */
   errorTab?: ValuationTab;
   onSave?: () => void;
+  /** Extra Tier 3 controls between the currency selector and Save (e.g. a switch). */
+  toolbarExtra?: ReactNode;
   /** Shown beside Save (P9). */
   saveState?: SaveStateValue;
   overlay?: ReactNode;
@@ -79,7 +81,7 @@ export interface ValuationsLayoutProps {
 }
 
 export function ValuationsLayout({
-  company, tab, overviewHref, approachMenuOpen = false, onApproachMenuChange, errorTab, onSave, saveState, overlay, children,
+  company, tab, overviewHref, approachMenuOpen = false, onApproachMenuChange, errorTab, onSave, saveState, overlay, toolbarExtra, children,
 }: ValuationsLayoutProps) {
   const [values, setValues] = useState(false);
   const [dates, setDates] = useState(false);
@@ -184,6 +186,7 @@ export function ValuationsLayout({
         <>
           <ToolbarAi />
           <ToolbarCurrency />
+          {toolbarExtra}
           <ToolbarTableTools />
           <ToolbarSave onClick={onSave} state={saveState} />
           <ToolbarKebab />

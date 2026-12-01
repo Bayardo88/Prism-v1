@@ -360,6 +360,11 @@ kind="action-button"`) for the trailing header. Everything below the header row 
 `GridColumnHeader` and `AddColumnHeader` stay in the library for Figma parity only; `npm run
 lint:tables` keeps them out of product and example code (the Gallery showcase excepted).
 
+**Update (Data Entry Style page, 2026-11-30):** the light header the frames draw is reproduced by
+`ColumnHeader tone="subtle"`, now used by the Valuations, Cap Table, Financials and Waterfall grids, so the navy
+band difference no longer applies to them. Still open: the frames' drag handle, and the header band being
+`Background/Disabled` (`#e3e8f0`) where `tone="subtle"` uses `Background/Subtle` (`#f1f5f9`).
+
 **Real fix (design):** swap the Grid Column Header / Add Column Header instances in the screen frames for
 `Header` (Style = Default / Action Button), then retire the two grid-pattern headers.
 
@@ -376,3 +381,13 @@ screens can use `Button` there; the fold-back above is still open for the rest o
 frame (workboard-v2 `16:1888`) also draws its Deal card on `Background/Positive Subtle` with `Text/Positive`,
 which known gap 14 says a deal must not use (a deal is not a status). `DealCard compact` follows the frame; Design
 should confirm whether the Deal tokens replace it.
+
+---
+
+## 18. Heading/XS is 10 / 14 in the Data Entry Style file and 12 / 16 in `tokens.css`
+
+The Data Entry Style frames resolve `Heading/XS` to 10px / 14px (bold column labels). `src/styles/tokens.css` transcribes
+12px / 16px at every viewport, and AI-GUIDE R10 documents 10px. `DataGrid entry` holds the frame's 10 / 14 as the
+component-local `--entry-header-size` / `--entry-header-line` (declared once in `components.css`).
+
+**Real fix:** confirm the live library value, then transcribe it into `tokens.css` and drop the two local properties.

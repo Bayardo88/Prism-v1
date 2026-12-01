@@ -76,6 +76,8 @@ export interface WorkspaceOptions {
   firm?: boolean;
   /** Firm: open the next company with pending requests (absent when there is none). */
   onNextCompany?: () => void;
+  /** A host that has its own prototype controls (the Workboard's onboarding tab): leave this page's panel off. */
+  noPrototypePanel?: boolean;
 }
 
 export function useRequestsWorkspace(companyId: string | undefined, state: string, opts: WorkspaceOptions = {}): RequestsWorkspace {
@@ -395,9 +397,11 @@ export function useRequestsWorkspace(companyId: string | undefined, state: strin
         count={delegateIds.length}
         onSubmit={async (email) => { await store.delegate(delegateIds, email); notify('positive', `Delegated to ${email}.`); setSelected(new Set()); }}
       />
-      <PrototypePanel>
-        <Button size="s" variant="tertiary" onClick={resetAll}>Reset prototype data</Button>
-      </PrototypePanel>
+      {!opts.noPrototypePanel && (
+        <PrototypePanel>
+          <Button size="s" variant="tertiary" onClick={resetAll}>Reset prototype data</Button>
+        </PrototypePanel>
+      )}
     </>
   );
 

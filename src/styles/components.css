@@ -3929,6 +3929,9 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
 .scalar-grid--entry .scalar-row--zebra,
 .scalar-grid--entry .scalar-row--zebra > * { background: transparent; }
+/* Opt-in: a Data Entry grid that keeps the zebra stripe across the row (pass className="scalar-grid--zebra"). */
+.scalar-grid--entry.scalar-grid--zebra .scalar-row--zebra,
+.scalar-grid--entry.scalar-grid--zebra .scalar-row--zebra > * { background: var(--color-bg-subtle); }
 .scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) {
   min-height: var(--size-row-compact);
   padding: var(--space-xs) var(--space-s);
@@ -3984,6 +3987,11 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-brand); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-chart-series-6); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-series-1 { border-top-color: var(--color-chart-series-1); }
+/* The group label takes the colour of its rule, so a grouped header reads as one coloured band per group. */
+.scalar-grid--entry .scalar-column-header--mark-positive .scalar-column-header__tag { background: var(--color-stroke-positive); }
+.scalar-grid--entry .scalar-column-header--mark-warning .scalar-column-header__tag { background: var(--color-stroke-warning); }
+.scalar-grid--entry .scalar-column-header--mark-series-1 .scalar-column-header__tag { background: var(--color-chart-series-1); }
 .scalar-grid--entry .scalar-column-header__tag { order: -1; }
 .scalar-grid--entry .scalar-column-divider--period { width: 0; background: transparent; }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header .scalar-column-header__label { flex: 0 1 auto; }

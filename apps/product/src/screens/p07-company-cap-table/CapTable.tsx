@@ -143,22 +143,22 @@ export function CapTable({ state, params }: ScreenProps) {
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl, paddingTop: space.l }}>
-        <DataGrid
+        <DataGrid entry
           label="Cap table"
           columns={columns}
           style={{ width, overflow: 'visible' }}
           head={
             <>
-              <ColumnHeader>Security Name</ColumnHeader>
+              <ColumnHeader tone="subtle">Security Name</ColumnHeader>
               {securities.map((s) => (
-                <ColumnHeader key={s.id} numeric selected={isNew(s)}>
+                <ColumnHeader tone="subtle" key={s.id} numeric selected={isNew(s)}>
                   {isNew(s)
                     ? <InlineEdit label="Security name" placeholder="Enter name" value={s.name} onCommit={(name) => rename(s.id, name)} />
                     : s.name}
                 </ColumnHeader>
               ))}
               <GridColumnDivider type="pinned" />
-              <ColumnHeader numeric>Total</ColumnHeader>
+              <ColumnHeader tone="subtle" numeric>Total</ColumnHeader>
             </>
           }
         >
@@ -206,7 +206,7 @@ export function CapTable({ state, params }: ScreenProps) {
             (s) => v('total', lp(s) ? amt(lp(s)) : undefined), v('total', amt(totalLp)))}
         </DataGrid>
 
-        <DataGrid label={`${firm.name} holdings`} columns={columns} style={{ width, overflow: 'visible' }}>
+        <DataGrid entry label={`${firm.name} holdings`} columns={columns} style={{ width, overflow: 'visible' }}>
           {row(`${firm.name} Ownership %`, 'line-item', (s) => v('calculated', share(s.firmShares)), v('calculated', share(firmShares)), { expandable: true })}
           {row(`${firm.name} Shares`, 'line-item',
             (s) => v('calculated', num.format(s.firmShares)), v('calculated', num.format(firmShares)), { expandable: true })}

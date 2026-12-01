@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Data Entry Style (Figma `iHCcSaa9lsv28sgypCFUbM`, page *Data Entry Style*).** New Storybook group *Data / Data Entry Style* (five stories: Valuation Summary, Public Comps,
+  Cash Flow Ledger, Income Statement, Cap Table) built from `DataGrid`, `ColumnHeader tone="subtle"`, `RowLabelCell`, `GridValueCell` and `InCellControl`. The product's
+  Summary, Backsolve, Conclusions, Cap Table, Fund Ownership, Breakpoints, Cash Flow Ledger, Financials and Waterfall grids now head with `ColumnHeader tone="subtle"`, the light band the
+  frames draw (R16 holds: still the one `ColumnHeader`). `InCellControl type="select"` shows a chosen value in sentence case; only the empty "Select option" prompt stays uppercase.
 - **Workboard onboarding email is the workboard-v2 "Draft Onboarding Email" modal (`37:602`).** Contact select and, as in the request portal's builder, a Template
   select with the requests grouped and numbered by category on the left; on the right the AI chip "Draft Onboarding Email" runs the request portal's AI step (`AiOutline`, "Scalar AI is
   writing the email…") and shows the Suggested email preview with Proofread / Rewrite / Concise / Friendly / Professional chips. Copy Email and
