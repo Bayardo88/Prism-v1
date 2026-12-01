@@ -19,7 +19,7 @@ export function SheetsPanel() {
         <Text step="s" tone="secondary">Scratch sheet. Its cells are not connected to the valuation.</Text>
         <ToolbarSave onClick={ed.save} state={ed.saveState}>Save sheet</ToolbarSave>
       </div>
-      <DataGrid label="Sheet 1" head={<><ColumnHeader>{''}</ColumnHeader>{COLS.map((c) => <ColumnHeader key={c}>{c}</ColumnHeader>)}</>}>
+      <DataGrid reading label="Sheet 1" head={<><ColumnHeader>{''}</ColumnHeader>{COLS.map((c) => <ColumnHeader key={c}>{c}</ColumnHeader>)}</>}>
         {Array.from({ length: ROWS }, (_, r) => (
           <Row key={r} aria-label={`Row ${r + 1}`} zebra={r % 2 === 1}>
             <RowLabelCell>{String(r + 1)}</RowLabelCell>

@@ -128,7 +128,7 @@ export function CapTable() {
 
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: space.l, alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
-            <DataGrid
+            <DataGrid entry
               label="Cap table by security"
               head={
                 <>

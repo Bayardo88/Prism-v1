@@ -38,10 +38,10 @@ export function PublicCompsCard() {
             format={(v) => v.toFixed(1)}
           />
         ) : (
-          <DataGrid
+          <DataGrid reading
             label="Public comps index values"
             maxHeight="20rem"
-            head={<><ColumnHeader grow={2} tone="subtle">Date</ColumnHeader><ColumnHeader numeric tone="subtle">Public Comps</ColumnHeader><ColumnHeader numeric tone="subtle">Peer Group</ColumnHeader></>}
+            head={<><ColumnHeader grow={2}>Date</ColumnHeader><ColumnHeader numeric>Public Comps</ColumnHeader><ColumnHeader numeric>Peer Group</ColumnHeader></>}
           >
             {cats.map((c, i) => (
               <Row key={c}>

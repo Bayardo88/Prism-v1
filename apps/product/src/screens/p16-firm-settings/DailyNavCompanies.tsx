@@ -81,7 +81,7 @@ export function DailyNavCompanies({ state }: ScreenProps) {
           inherit the firm default. <Link size="s" href={href(routes.firmSettings.dailyNav)}>Edit firm defaults.</Link>
         </Text>
       </div>
-      <DataGrid
+      <DataGrid reading
         label="Daily NAV companies"
         columns={columns}
         head={

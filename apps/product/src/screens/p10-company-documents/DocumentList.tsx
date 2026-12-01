@@ -174,11 +174,11 @@ export function DocumentList({ state, params }: ScreenProps) {
       </div>
 
       <div ref={gridWrap} style={{ position: 'relative' }}>
-      <DataGrid
+      <DataGrid reading
         label={`${company.name} documents`}
         head={
           <>
-            <ColumnHeader tone="subtle" width={size.control.m}>
+            <ColumnHeader width={size.control.m}>
               <CheckboxItem
                 size="s"
                 aria-label="Select all documents"
@@ -187,13 +187,13 @@ export function DocumentList({ state, params }: ScreenProps) {
                 onChange={(e) => setChecked(e.target.checked ? new Set(docs.map((d) => d.id)) : new Set())}
               />
             </ColumnHeader>
-            <ColumnHeader tone="subtle">Format</ColumnHeader>
-            <ColumnHeader tone="subtle" grow={4}>Name</ColumnHeader>
-            <ColumnHeader tone="subtle">Source</ColumnHeader>
-            <ColumnHeader tone="subtle" numeric sort={sort} onSortChange={setSort}>Upload Date</ColumnHeader>
-            <ColumnHeader tone="subtle">References</ColumnHeader>
-            <ColumnHeader tone="subtle">File Requests</ColumnHeader>
-            <ColumnHeader tone="subtle" numeric>Actions</ColumnHeader>
+            <ColumnHeader>Format</ColumnHeader>
+            <ColumnHeader grow={4}>Name</ColumnHeader>
+            <ColumnHeader>Source</ColumnHeader>
+            <ColumnHeader numeric sort={sort} onSortChange={setSort}>Upload Date</ColumnHeader>
+            <ColumnHeader>References</ColumnHeader>
+            <ColumnHeader>File Requests</ColumnHeader>
+            <ColumnHeader numeric>Actions</ColumnHeader>
           </>
         }
       >

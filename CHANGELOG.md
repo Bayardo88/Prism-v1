@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Only the new table styles ship (R20).** `npm run lint:tables` now fails on a bare `DataGrid` (or one that is both `entry` and `reading`) in product and example code. The sixteen remaining
+  bare grids are converted: Catalog, Documents list, User Management, Comp Groups (2), Audit Logs, Daily NAV Companies, SCIM, Company Overview v2 (2), Company Valuations v2 (2 more),
+  Report Composer, the Sheets panel and the standalone PageTemplate example are `reading`; the standalone Cap Table and Waterfall examples are `entry`. Their `tone="subtle"` headers are gone
+  (a `reading` grid keeps the navy `ColumnHeader`). AI-GUIDE R20.
 - **Focus ring for new rows and columns (Data Entry Style).** `Row` and `ColumnHeader` take `pending`: `DataGrid` draws a brand-blue outline around the row, or around the whole column from its
   header to the last row, which traces itself in around the perimeter (650ms), rests with a faint tint and halo, and erases itself in the same direction (400ms) when `pending` ends — the task is done. Pure CSS
   and SVG, no animation dependency: durations are `--duration-moderate` multiples and `prefers-reduced-motion` gets a fade. Wired into Cap Table (a new security is pending until it has a name and a type)
