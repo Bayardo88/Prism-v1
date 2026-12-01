@@ -69,8 +69,8 @@ export interface PortfolioGridProps {
   /** Show the Collapsed Column Rails for hidden columns. */
   rails?: boolean;
   popover?: { row: string; col: string; content: ReactNode };
-  /** Data Entry Style: subtle header band, compact rows, zebra rows kept. */
-  entry?: boolean;
+  /** Group the columns with the header's coloured top rule and a label tag instead of a separate group-header row. */
+  groupByMark?: boolean;
 }
 
 /** One top-rule colour per column group (Data Entry Style), in order. */
@@ -93,10 +93,9 @@ const numberOf = (v: ReactNode): number | null => {
 
 export function PortfolioGrid({
   label, firstColumn, columns, rows, total, groups, scrollTo, selectedCol, focused, onCellClick,
-  onAddColumn, addColumnLabel = 'Add column', addColumnSelected, rails, popover, money, entry,
+  onAddColumn, addColumnLabel = 'Add column', addColumnSelected, rails, popover, money, groupByMark,
 }: PortfolioGridProps) {
-  const tone = entry ? 'subtle' : undefined;
-  // Data Entry Style groups columns with the header's top rule (`mark`) and a `label` on the group's
+  // Reading Data Style groups columns with the header's top rule (`mark`) and a `label` on the group's
   // first column, so no separate group-header row is needed. The rule alternates group to group.
   const groupOf = (index: number) => {
     let start = 0;
@@ -207,12 +206,10 @@ export function PortfolioGrid({
 
   return (
     <div ref={outer} style={{ position: 'relative', minWidth: 0 }}>
-      <DataGrid
-        entry={entry}
-        className={entry ? 'scalar-grid--zebra' : undefined}
+      <DataGrid reading
         label={label}
         style={{ border: `1px solid ${color.stroke.divider}` }}
-        groupHead={!entry && groups && (
+        groupHead={!groupByMark && groups && (
           <>
             <ColumnGroupHeader span={1} style={pinBody}>{' '}</ColumnGroupHeader>
             {groups.map((g) => <ColumnGroupHeader key={g.label} span={g.span}>{g.label}</ColumnGroupHeader>)}
@@ -221,14 +218,13 @@ export function PortfolioGrid({
         )}
         head={
           <>
-            <ColumnHeader tone={tone} grow={2} data-pin="head" style={pin} sort={dirOf('__label')} onSortChange={cycle('__label')}>
+            <ColumnHeader grow={2} data-pin="head" style={pin} sort={dirOf('__label')} onSortChange={cycle('__label')}>
               {firstColumn}
             </ColumnHeader>
             {columns.map((c, ci) => {
-              const grp = entry ? groupOf(ci) : undefined;
+              const grp = groupByMark ? groupOf(ci) : undefined;
               return (
               <ColumnHeader
-                tone={tone}
                 mark={grp ? GROUP_MARKS[grp.g % GROUP_MARKS.length] : undefined}
                 label={grp?.first ? grp.label : undefined}
                 key={c.key}

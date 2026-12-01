@@ -51,7 +51,7 @@ export function SummaryHoldings({ params }: ScreenProps) {
       subNav={<SummarySubNav company={company} current="holdings" />}
       subNavEnd={<><ToolbarAi /><CurrencyUnit /></>}
     >
-      <DataGrid
+      <DataGrid reading
         label="Summary holdings"
         head={
           <>

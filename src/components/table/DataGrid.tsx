@@ -1,5 +1,7 @@
-import { Children, Fragment, forwardRef, isValidElement, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, forwardRef, isValidElement, useRef, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { cx } from '../../utils/cx.js';
+import { composeRefs } from '../../utils/refs.js';
+import { useFocusRings } from './FocusRings.js';
 
 /** A DataGrid must be named: pass `label`, or `aria-labelledby` pointing at a visible heading. */
 export type DataGridName = { label: string; 'aria-labelledby'?: string } | { label?: string; 'aria-labelledby': string };
@@ -32,6 +34,12 @@ interface DataGridBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
    * text, Subtle bands for group headers and totals.
    */
   entry?: boolean;
+  /**
+   * Reading Data Style (Figma *reading data styles* page): the read-only twin of `entry` — same compact geometry in a
+   * navy-header palette with Light 12px text, Secondary values, grey dashes and a Subtle zebra across the whole row.
+   * Use it for lists the user reads (Summaries, Schedule of Investments, Daily NAV, Firm Valuations, Summary Holdings).
+   */
+  reading?: boolean;
 }
 
 export type DataGridProps = DataGridBaseProps & DataGridName;
@@ -99,10 +107,13 @@ export function columnTracks(head: ReactNode): string[] {
  * Accessibility: **a name is required** — `label` or `aria-labelledby`.
  */
 export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataGrid(
-  { head, groupHead, children, label, columns, maxHeight, entry, className, style, ...rest },
+  { head, groupHead, children, label, columns, maxHeight, entry, reading, className, style, ...rest },
   ref,
 ) {
   const tracks = columns ?? columnTracks(head);
+  const self = useRef<HTMLDivElement>(null);
+  // A `Row` / `ColumnHeader` with `pending` gets a brand-blue focus ring (Data Entry Style: a row or column the user must still fill in).
+  const rings = useFocusRings(self, head, children);
   const gridStyle = {
     ...(tracks.length ? { gridTemplateColumns: tracks.join(' ') } : null),
     ...(maxHeight ? { maxHeight, overflowY: 'auto' as const } : null),
@@ -110,13 +121,13 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
   };
   return (
     <div
-      ref={ref}
+      ref={composeRefs(ref, self)}
       aria-label={label}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard-focusable (WCAG 2.1.1)
       tabIndex={maxHeight ? 0 : undefined}
       {...rest}
       role="table"
-      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', className)}
+      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', reading && 'scalar-grid--reading', className)}
       style={gridStyle}
     >
       {groupHead && (
@@ -130,6 +141,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
         </div>
       )}
       {children}
+      {rings}
     </div>
   );
 });

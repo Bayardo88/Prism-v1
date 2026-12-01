@@ -3898,12 +3898,12 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
   font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold);
 }
 
-/* --- Data Entry Style (Figma "Data Entry Style" page, iHCcSaa9lsv28sgypCFUbM) ------------------
- * Opt-in through `<DataGrid entry>`. Every value below is read off the frames: 40px header on
- * Background/Disabled, Heading/XS bold labels, 26px rows with no rules and no zebra, 12px Light
- * text, Row Label child indent of Space/L, Subtle bands for group headers and totals.
- */
-.scalar-grid--entry {
+/* --- Data Entry Style (`<DataGrid entry>`, Figma "Data Entry Style"): 40px header on Background/Disabled, 26px rows, 12px Light, no rules or zebra. */
+.scalar-grid--entry,
+.scalar-grid--reading {
+  /* Round the scroller itself so the corner stays rounded while the columns scroll under the pinned first one. */
+  border-top-left-radius: var(--radius-s);
+  border-top-right-radius: var(--radius-s);
   /* The grid scrolls inside itself, so it must contain its absolutely positioned hidden labels (WCAG 1.4.10 reflow). */
   position: relative;
   /* Figma resolves Heading/XS to 10 / 14 in this file; tokens.css carries 12 / 16 (known gap 18). Held here, declared once. */
@@ -3912,26 +3912,26 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header,
 .scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) { box-sizing: border-box; }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header {
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header {
   min-height: var(--size-row-header);
   padding: var(--space-xs) var(--space-s);
   gap: var(--space-xs);
-  background: var(--color-bg-disabled);
-  color: var(--color-text-secondary);
   border: 0;
   font-size: var(--entry-header-size);
   line-height: var(--entry-header-line);
   letter-spacing: var(--letter-spacing-heading-xs);
   font-weight: var(--font-weight-bold);
 }
-.scalar-grid--entry .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header { background: var(--color-bg-disabled); color: var(--color-text-secondary); }
+.scalar-grid--entry .scalar-grid__head .scalar-column-header__label,
+.scalar-grid--reading .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child,
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
 .scalar-grid--entry .scalar-row--zebra,
 .scalar-grid--entry .scalar-row--zebra > * { background: transparent; }
-/* Opt-in: a Data Entry grid that keeps the zebra stripe across the row (pass className="scalar-grid--zebra"). */
-.scalar-grid--entry.scalar-grid--zebra .scalar-row--zebra,
-.scalar-grid--entry.scalar-grid--zebra .scalar-row--zebra > * { background: var(--color-bg-subtle); }
 .scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) {
   min-height: var(--size-row-compact);
   padding: var(--space-xs) var(--space-s);
@@ -3964,8 +3964,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 }
 .scalar-grid--entry .scalar-row > .scalar-row-label--group-header .scalar-row-label__toggle { color: var(--color-icon-secondary); }
 .scalar-grid--entry .scalar-row--total > * { background: var(--color-bg-subtle); }
-/* Data Entry Style: In-cell Control is 12px Regular in Text/Editable with no rule; the pinned divider is a 2px
- * Stroke/Grid Rule line that starts under the header (Figma draws it as the left border of the pinned column). */
+/* In-cell Control: 12px Regular, no rule. Pinned divider: 2px Stroke/Grid Rule under the header. */
 .scalar-grid--entry .scalar-incell-cell .scalar-incell {
   box-sizing: border-box;
   min-height: var(--size-row-compact);
@@ -3982,25 +3981,18 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
 .scalar-grid--entry .scalar-column-divider--pinned { width: var(--space-2xs); background: var(--color-stroke-grid-rule); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-divider { background: var(--color-bg-disabled); }
-/* Data Entry Style: columns carry a 4px top rule that groups them (projections = Stroke/Brand, LTM = Chart/Series 6, NTM = Stroke/Positive),
- * their blue label tag leads the title ("Projection FY 2025"), and there is no period rule in the body. */
+/* Period columns: 4px top rule (projection blue, LTM Chart/Series 6, NTM Positive), tag leads the title, no body period rule. */
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-brand); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-chart-series-6); }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
-.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-series-1 { border-top-color: var(--color-chart-series-1); }
-/* The group label takes the colour of its rule, so a grouped header reads as one coloured band per group. */
-.scalar-grid--entry .scalar-column-header--mark-positive .scalar-column-header__tag { background: var(--color-stroke-positive); }
-.scalar-grid--entry .scalar-column-header--mark-warning .scalar-column-header__tag { background: var(--color-stroke-warning); }
-.scalar-grid--entry .scalar-column-header--mark-series-1 .scalar-column-header__tag { background: var(--color-chart-series-1); }
 .scalar-grid--entry .scalar-column-header__tag { order: -1; }
 .scalar-grid--entry .scalar-column-divider--period { width: 0; background: transparent; }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header .scalar-column-header__label { flex: 0 1 auto; }
 .scalar-grid--entry .scalar-grid__head > .scalar-column-header--numeric { justify-content: flex-end; }
-/* Data Entry Style: a band row (Row type="total") keeps its Subtle fill under its in-cell controls; an in-cell
- * control in the first column reads left-aligned with the chevron at the cell's right edge. */
+/* Band rows keep their Subtle fill under in-cell controls; a first-column control is left-aligned. */
 .scalar-grid--entry .scalar-row--total .scalar-incell-cell .scalar-incell { background: var(--color-bg-subtle); }
 .scalar-grid--entry .scalar-row > :first-child .scalar-incell { justify-content: space-between; }
-/* Data Entry Style: inline editors take the cell's 12px Light type; an empty one reads "Enter data" in Tertiary text. */
+/* Inline editors take the cell type; an empty one reads "Enter data" in Tertiary. */
 .scalar-grid--entry .scalar-inline-edit { font: inherit; letter-spacing: inherit; color: inherit; }
 .scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit { color: var(--color-text-editable); }
 .scalar-grid--entry .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); font-weight: var(--font-weight-light); text-transform: none; }
@@ -4009,7 +4001,7 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-value-cell .scalar-inline-edit { padding: 0; line-height: var(--line-height-text-s); }
 /* Figma draws the Add button in a group row at 20px; the row is 28px tall. */
 .scalar-grid--entry .scalar-row > .scalar-row-label:has(.scalar-button) { padding-top: var(--space-2xs); padding-bottom: var(--space-2xs); }
-/* Data Entry Style: a row whose label is highlighted (total, subtotal, group header) is banded across every cell, not only its label. */
+/* A highlighted label (total, subtotal, group header) bands the whole row. */
 .scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell-cell, .scalar-column-divider, .scalar-cell) {
   background: var(--color-bg-subtle);
 }
@@ -4020,3 +4012,113 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) .scalar-incell-cell .scalar-incell {
   background: var(--color-bg-subtle);
 }
+
+/* --- Reading Data Style (`<DataGrid reading>`, Figma "reading data styles"): entry geometry in a navy, read-only palette. */
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header {
+  background: var(--color-bg-on-brand);
+  color: var(--color-text-on-brand-subtle);
+  justify-content: flex-start;
+  text-align: left;
+}
+.scalar-grid--reading .scalar-grid__head .scalar-column-header__label { flex: 0 1 auto; }
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label, .scalar-row-header, .scalar-value-cell, .scalar-cell) {
+  box-sizing: border-box;
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  border: 0;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  letter-spacing: var(--letter-spacing-text-s);
+  font-weight: var(--font-weight-light);
+}
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label, .scalar-row-header) { color: var(--color-text-primary); line-height: var(--line-height-heading-xs); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--editable { color: var(--color-text-editable); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--sourced { color: var(--color-text-sourced); }
+.scalar-grid--reading .scalar-row > .scalar-value-cell--not-applicable { color: var(--color-text-disabled); }
+.scalar-grid--reading .scalar-row--total { background: transparent; }
+.scalar-grid--reading .scalar-row > :is(.scalar-value-cell--total, .scalar-row-header--total, .scalar-cell--total) { font-weight: var(--font-weight-light); }
+.scalar-grid--reading .scalar-row > :is(.scalar-row-label--total, .scalar-row-label--subtotal) { font-weight: var(--font-weight-semi-bold); font-size: var(--entry-header-size); line-height: var(--entry-header-line); }
+.scalar-grid--reading .scalar-row > .scalar-row-label--child { padding-left: var(--space-l); font-size: var(--entry-header-size); line-height: var(--entry-header-line); font-weight: var(--font-weight-regular); }
+.scalar-grid--reading .scalar-row--zebra > :is(.scalar-row-label, .scalar-row-header, .scalar-value-cell, .scalar-cell) { background: var(--color-bg-subtle); }
+/* Group row: one Stroke/Grid Rule band, uppercase Overline label in Text/Primary (the frame's white is 2.56:1, known gap 19). */
+.scalar-grid--reading .scalar-row > .scalar-row-label--group-header {
+  background: var(--color-stroke-grid-rule);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-overline-m);
+  line-height: var(--line-height-overline-m);
+  letter-spacing: var(--letter-spacing-overline-m);
+  font-weight: var(--font-weight-semi-bold);
+  text-transform: uppercase;
+}
+/* A cell with a 20px chip keeps the 26px row. */
+.scalar-grid--reading .scalar-row > .scalar-value-cell:has(.scalar-status, .scalar-task-pill, .scalar-chip) { padding-top: 0; padding-bottom: 0; }
+/* Process chips (126:68231): fill the cell, share it equally, 22px Radius/XS tint, 10px glyph. */
+.scalar-grid--reading .scalar-task-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  min-height: calc(var(--size-row-compact) - var(--space-xs));
+  padding: var(--space-2xs);
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-heading-s);
+  line-height: var(--line-height-heading-s);
+  font-weight: var(--font-weight-regular);
+}
+.scalar-grid--reading .scalar-task-pill svg { width: var(--entry-header-size); height: var(--entry-header-size); }
+
+/* --- Pending ring: brand-blue outline for a `pending` Row / ColumnHeader. Draws in, rests tinted, erases when done (FocusRings.tsx). */
+.scalar-pending-ring {
+  position: absolute;
+  z-index: calc(var(--z-sticky) + 1);
+  pointer-events: none;
+  mix-blend-mode: multiply; /* the tint darkens the cells under it instead of veiling their text */
+  border-radius: var(--radius-s);
+  transition: left var(--duration-moderate) var(--easing-standard), top var(--duration-moderate) var(--easing-standard),
+    width var(--duration-moderate) var(--easing-standard), height var(--duration-moderate) var(--easing-standard);
+}
+.scalar-pending-ring::before,
+.scalar-pending-ring::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
+.scalar-pending-ring::before { --scalar-pending-to: 0.45; background: var(--color-bg-brand-subtle); }
+.scalar-pending-ring::after { --scalar-pending-to: 1; box-shadow: 0 0 var(--space-s) color-mix(in srgb, var(--color-stroke-brand) 28%, transparent); }
+.scalar-pending-ring svg { position: absolute; inset: 0; overflow: visible; }
+.scalar-pending-ring rect {
+  fill: none;
+  stroke: var(--color-stroke-brand);
+  stroke-width: var(--space-2xs);
+  stroke-linejoin: round;
+  rx: var(--radius-s);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scalar-pending-ring rect { animation: scalar-pending-draw calc(var(--duration-moderate) * 2.6) var(--easing-standard) forwards; }
+  .scalar-pending-ring::before,
+  .scalar-pending-ring::after { animation: scalar-pending-settle var(--duration-moderate) var(--easing-standard) calc(var(--duration-moderate) * 2) forwards; }
+  .scalar-pending-ring--done rect { stroke-dashoffset: 0; animation: scalar-pending-erase calc(var(--duration-moderate) * 1.6) var(--easing-standard) forwards; }
+  .scalar-pending-ring--done::before,
+  .scalar-pending-ring--done::after { opacity: var(--scalar-pending-to); animation: scalar-pending-fade var(--duration-moderate) var(--easing-standard) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scalar-pending-ring rect { stroke-dashoffset: 0; animation: scalar-pending-fade-in var(--duration-fast) linear; }
+  .scalar-pending-ring::before { opacity: var(--scalar-pending-to); }
+  .scalar-pending-ring::after { opacity: 1; }
+  .scalar-pending-ring--done { display: none; }
+}
+@keyframes scalar-pending-draw { to { stroke-dashoffset: 0; } }
+@keyframes scalar-pending-erase { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1; } }
+@keyframes scalar-pending-settle { to { opacity: var(--scalar-pending-to); } }
+@keyframes scalar-pending-fade { to { opacity: 0; } }
+@keyframes scalar-pending-fade-in { from { opacity: 0; } }
+
+/* Reading Data Style: column groups are the header's top rule (`mark`) plus a `label` tag on the group's first column;
+ * each group takes its own rule colour and its tag follows it, so a grouped header reads as one coloured band per group. */
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-focus); }
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-stroke-warning); }
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header--mark-series-1 { border-top-color: var(--color-chart-series-1); }
+.scalar-grid--reading .scalar-column-header--mark-positive .scalar-column-header__tag { background: var(--color-stroke-positive); }
+.scalar-grid--reading .scalar-column-header--mark-warning .scalar-column-header__tag { background: var(--color-stroke-warning); }
+.scalar-grid--reading .scalar-column-header--mark-series-1 .scalar-column-header__tag { background: var(--color-chart-series-1); }
+.scalar-grid--reading .scalar-column-header__tag { order: -1; }

@@ -12,6 +12,8 @@ export interface RowProps extends HTMLAttributes<HTMLDivElement> {
   group?: boolean;
   /** The row is the current selection (e.g. its row actions are open). */
   selected?: boolean;
+  /** A row the user just created and still has to fill in: a `DataGrid` outlines it in brand blue until this goes false. */
+  pending?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface RowProps extends HTMLAttributes<HTMLDivElement> {
  * presentational rule (`role="presentation"`), not a row of the table.
  */
 export const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
-  { children, type = 'readable', zebra, group, selected, className, ...rest },
+  { children, type = 'readable', zebra, group, selected, pending, className, ...rest },
   ref,
 ) {
   if (type === 'divider') {
@@ -40,6 +42,7 @@ export const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
       ref={ref}
       role="row"
       aria-selected={selected || undefined}
+      data-pending={pending || undefined}
       className={cx(
         'scalar-row',
         type === 'total' && 'scalar-row--total',

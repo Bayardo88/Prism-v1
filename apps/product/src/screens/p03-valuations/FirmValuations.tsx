@@ -37,16 +37,14 @@ function Tasks({ company }: { company: Company }) {
   const t = openTasksOf(company.id);
   if (!t) return <Text step="s" tone="tertiary">No tasks required</Text>;
   return (
-    <span style={{ display: 'inline-flex', gap: space.xs }}>
-      {t.documents > 0 && (
-        <TaskPill
-          tone="negative"
-          label={`${company.name}: ${t.documents} document request${t.documents === 1 ? '' : 's'} open`}
-          count={t.documents}
-          icon={<icons.Description />}
-          onClick={() => navigate(routes.company.requests(company.id), 'pending')}
-        />
-      )}
+    <span style={{ display: 'flex', width: '100%', gap: space.xs }}>
+      <TaskPill
+        tone="negative"
+        label={`${company.name}: ${t.documents} document request${t.documents === 1 ? '' : 's'} open`}
+        count={t.documents}
+        icon={<icons.Description />}
+        onClick={() => navigate(routes.company.informationRequest(company.id))}
+      />
       {t.questions > 0 && (
         <TaskPill
           tone="negative"
@@ -148,6 +146,8 @@ export function FirmValuations({ state }: ScreenProps) {
         onMenuFor={setViewMenu}
         onAdd={() => navigate(routes.intelligence.summaries, 'create-view')}
         onEdit={() => setAdding(true)}
+        onAddColumn={() => setAdding(true)}
+        addColumnOpen={adding}
       />
       <PageBody gap={space.m}>
         {bulkDone && (
@@ -163,9 +163,6 @@ export function FirmValuations({ state }: ScreenProps) {
           rows={rows}
           total={{}}
           scrollTo={atEnd ? 'end' : undefined}
-          onAddColumn={() => setAdding(true)}
-          addColumnLabel="Add Column"
-          addColumnSelected={adding}
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><PublishedNote /></div>
       </PageBody>

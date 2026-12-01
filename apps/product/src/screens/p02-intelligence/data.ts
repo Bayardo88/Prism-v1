@@ -61,6 +61,7 @@ export const SUMMARY_FRAME = [
 
 export const summaryColumns: GridCol[] = [
   { key: 'fund', label: 'All Funds', filter: true },
+  { key: 'status', label: 'Valuation Status' },
   { key: 'init', label: 'Initial Investment', numeric: true },
   { key: 'mri', label: 'Most Recent Investment', numeric: true },
   { key: 'fdo', label: 'Fully Diluted Ownership', numeric: true },
@@ -89,7 +90,6 @@ export const summaryColumns: GridCol[] = [
   { key: 'alloc', label: 'Allocation Method' },
   { key: 'approaches', label: 'Valuation Approaches' },
   { key: 'approach', label: 'Valuation Approach' },
-  { key: 'status', label: 'Valuation Status' },
 ];
 
 const realizedOf = (c: Company) => (c.status === 'exited' ? c.fairValue : 0);

@@ -41,6 +41,8 @@ export interface ColumnHeaderProps extends HTMLAttributes<HTMLDivElement> {
   kind?: 'default' | 'action-button';
   /** Figma `Mark`: a rule across the top edge, marking a period or a group boundary. `'positive'` draws it in Stroke/Positive (NTM) and `'warning'` in the LTM colour, `'series-1'` in the first chart-series colour (a fourth group); in Data Entry Style a plain `mark` is the Brand blue that groups projection columns. */
   mark?: boolean | 'positive' | 'warning' | 'series-1';
+  /** A column the user just created and still has to fill in: a `DataGrid` outlines the whole column in brand blue until this goes false. */
+  pending?: boolean;
   /** Figma `Label`: a small tag beside the title, e.g. "Projection". */
   label?: ReactNode;
   /**
@@ -75,7 +77,7 @@ export interface ColumnHeaderProps extends HTMLAttributes<HTMLDivElement> {
  * `aria-sort` is set on the header (`none` while sortable but unsorted).
  */
 export const ColumnHeader = forwardRef<HTMLDivElement, ColumnHeaderProps>(function ColumnHeader(
-  { children, numeric, sort, onSortChange, actions, grow: _grow, width: _width, span, tone = 'brand', kind = 'default', mark, label, tooltip, icon, input, action, selected, active, className, style, ...rest },
+  { children, numeric, sort, onSortChange, actions, grow: _grow, width: _width, span, tone = 'brand', kind = 'default', mark, label, tooltip, icon, input, action, selected, active, pending, className, style, ...rest },
   ref,
 ) {
   const sortable = Boolean(onSortChange);
@@ -96,6 +98,7 @@ export const ColumnHeader = forwardRef<HTMLDivElement, ColumnHeaderProps>(functi
     <div
       ref={ref}
       role="columnheader"
+      data-pending={pending || undefined}
       aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : sortable ? 'none' : undefined}
       className={cx(
         'scalar-column-header',

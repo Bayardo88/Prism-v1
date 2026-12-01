@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Daily NAV groups its columns with the header's top rule.** `PortfolioGrid groupByMark` replaces the group-header row with `ColumnHeader mark` (blue, `series-1`, positive, warning, one per group) plus a leading `label` tag, in Reading Data Style. `ColumnHeader mark` gains `'series-1'`.
 - **Data Entry Style (Figma `iHCcSaa9lsv28sgypCFUbM`, page *Data Entry Style*).** New Storybook group *Data / Data Entry Style* (five stories: Valuation Summary, Public Comps,
   Cash Flow Ledger, Income Statement, Cap Table) built from `DataGrid`, `ColumnHeader tone="subtle"`, `RowLabelCell`, `GridValueCell` and `InCellControl`. The product's
   Summary, Backsolve, Conclusions, Cap Table, Fund Ownership, Breakpoints, Cash Flow Ledger, Financials and Waterfall grids now head with `ColumnHeader tone="subtle"`, the light band the
@@ -25,6 +26,28 @@
 - **`Modal` closes on a click outside the dialog.** The full-screen layer that holds the dialog sat above the
   scrim, so the scrim's dismiss never fired. Press and release must both land outside the dialog;
   `dismissOnScrimClick={false}` still turns it off.
+- **Focus ring for new rows and columns (Data Entry Style).** `Row` and `ColumnHeader` take `pending`: `DataGrid` draws a brand-blue outline around the row, or around the whole column from its
+  header to the last row, which traces itself in around the perimeter (650ms), rests with a faint tint and halo, and erases itself in the same direction (400ms) when `pending` ends — the task is done. Pure CSS
+  and SVG, no animation dependency: durations are `--duration-moderate` multiples and `prefers-reduced-motion` gets a fade. Wired into Cap Table (a new security is pending until it has a name and a type)
+  Breakpoints (the column whose end value an added breakpoint needs, until it is entered), Cash Flow Ledger (a new transaction until its date, amount, owner, entity and security are in), Fund Ownership (a new position until its security, fund, date, capital and shares are in; its header is now a regular band `ColumnHeader` holding the security picker, no longer a white cell) and Backsolve (a new allocation method until its weight is above 0; a new target security until it has a security and shares). New Storybook story *Data / Data Entry Style / Focus Ring*. AI-GUIDE R19.
+- **Reading Data Style (`DataGrid reading`).** New opt-in `reading` prop on `DataGrid`, implementing the Figma *reading data styles* page (`iHCcSaa9lsv28sgypCFUbM`): the read-only twin of
+  `entry` with the same 40px header, 26px rows, 12px Light text and 4 / 8 padding in a reading palette — `Background/On Brand` header with `Text/On Brand Subtle` labels
+  (left-aligned over right-aligned values), a Subtle zebra across the whole row, `Text/Secondary` values, `Text/Disabled` dashes, no rules. Group rows are one `Stroke/Grid Rule` band with
+  an uppercase Overline label; child labels are 10px Regular and totals 10px Semi Bold; a cell holding a 20px chip keeps the 26px row. Applied to Summaries, Schedule of Investments,
+  Daily NAV and Firm Valuations (`PortfolioGrid`), Summary Holdings and the Valuations overview version table. New Storybook group *Data / Reading Style* (2 stories). AI-GUIDE R18, known gap 19. The `entry` / `reading` grid is rounded at its top corners itself, so the first header keeps its curve while the columns scroll under the pinned one;
+  in Intelligence Summaries the Valuation Status column now follows All Funds. Summaries and Firm Valuations no longer end with an "Add Column" header: the action is a Small Secondary
+  button (`ToolbarAddColumn`) in the Tertiary Menu after the currency selector. Under `reading`, Firm Valuations' Process Management chips follow the frame (126:68231): the chips
+  fill the cell edge to edge and share it equally, each a 22px Radius/XS tint with a 10px glyph and a Regular 12px count.
+- **Data Entry Style (`DataGrid entry`).** New opt-in `entry` prop on `DataGrid`, implementing the tables on the Figma *Data Entry Style* page
+  (`iHCcSaa9lsv28sgypCFUbM`): 40px header band on `bg.disabled` with Heading/XS bold labels, 26px rows with no rules or zebra, 12px Light cell text,
+  Subtle bands across the whole row when its label is highlighted (total, subtotal, group header), a 2px Stroke/Grid Rule pinned divider that starts under
+  the header, 12px Regular `InCellControl`s and inline editors, and no period rule in the body. `ColumnHeader` `mark` now takes `'positive'` (NTM) and
+  `'warning'` (LTM) next to the Brand-blue mark that groups projection columns; their blue label tag leads the title. `InCellControl type="select"`
+  shows a chosen value in sentence case and only the empty prompt stays uppercase. New Storybook group *Data / Data Entry Style* (five stories).
+  Applied to the product's Valuations (Summary, Backsolve, Conclusions, External Valuation, Specified Share Value, Public / Transaction Comps), Cap Table, Financials (Income
+  Statement, Balance Sheet, KPIs) and Waterfall grids. Backsolve is rebuilt to its frame (Add in the group row and Security header, a Show Market Adjustment switch in
+  Tier 3, a Market Adjustment table); External Valuation and Specified Share Value save from the Tertiary Menu Save; KPIs add rows from the table header's Add.
+  AI-GUIDE R17, known gaps 16 and 18.
 - **AI outline is now a moving comet that leaves the surface alone.** `AiOutline` draws a 3px ring on its own
   `::before` layer over the host's edge (the border-beam technique), so a card keeps its own background and
   border while AI works. While `active` a short comet of the AI gradient orbits the edge every 3s, with a matching glow just outside the edge; `active={false}`

@@ -414,7 +414,7 @@ repeating them per page would guarantee drift.
 | `icons` | The product icon set — Google Material Symbols (Outlined), generated from `icon/material-icons.json` by `npm run gen:icons`. Figma uses SDS_Main instead. |
 | `Typography` / `Heading` / `Text` / `Label` / `Overline` | The type ramp as components. Figma expresses this as 72 text styles. |
 | `Table` | The platform table: selection, resize, formula mode, keyboard and editing around `Cell` / `RowHeader` / `ColumnHeader`. |
-| `DataGrid` | The grid shell — a CSS grid whose column tracks come from the header cells, with a sticky header under `maxHeight`. |
+| `DataGrid` | The grid shell — a CSS grid whose column tracks come from the header cells, with a sticky header under `maxHeight`. `entry` applies Data Entry Style (Figma *Data Entry Style* page: 40px header band, 26px rows, 12px Light text, full-row bands, 2px pinned divider). `reading` applies Reading Data Style (the read-only twin: navy header, Subtle zebra, Secondary values, grey dashes). A `Row` or `ColumnHeader` with `pending` is outlined in brand blue until it is filled in (focus ring). |
 | `ChartCanvas` | Chart.js lifecycle, token re-resolution on theme change, and the screen-reader data table. |
 | `chartScaffold` / `baseChartOptions` | The Figma Chart Frame spec as Chart.js options. |
 | `useChartTokens` / `resolveChartTokens` | The CSS-variable → canvas bridge. |

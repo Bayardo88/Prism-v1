@@ -60,9 +60,13 @@ export function Breakpoints({ state, params }: ScreenProps) {
   const ed = useEditor<Array<number | undefined>>(() => Array.from({ length: countFor(state) - 1 }, () => undefined), { validate, readOnly: ctx.readOnly });
   const bad = new Set(ed.showErrors ? descendingAt(ed.data) : []);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  // The column whose end the analyst just added carries a focus ring until its end value is entered.
+  const [fresh, setFresh] = useState<readonly number[]>([]);
   const addBreakpoint = () => {
     setAddMenuOpen(false);
-    ed.update((cur) => (cur.length + 1 < LETTERS.length ? [...cur, undefined] : cur));
+    if (ed.data.length + 1 >= LETTERS.length) return;
+    setFresh((f) => [...f, ed.data.length]);
+    ed.update((cur) => [...cur, undefined]);
   };
 
   const calc = breakpointsFor(company, capTable.scenario);
@@ -131,7 +135,7 @@ export function Breakpoints({ state, params }: ScreenProps) {
         head={
           <>
             <ColumnHeader tone="subtle" grow={2}>{useCustom ? 'Custom Breakpoints' : 'Calculated Breakpoints'}</ColumnHeader>
-            {data.range.map((_, i) => <ColumnHeader tone="subtle" key={i} numeric>{`Breakpoint ${i + 1}`}</ColumnHeader>)}
+            {data.range.map((_, i) => <ColumnHeader tone="subtle" key={i} numeric pending={useCustom && fresh.includes(i) && ed.data[i] === undefined}>{`Breakpoint ${i + 1}`}</ColumnHeader>)}
           </>
         }
       >
