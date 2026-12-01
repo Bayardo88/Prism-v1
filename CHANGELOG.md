@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Only the new table styles ship (R20).** `npm run lint:tables` now fails on a bare `DataGrid` (or one that is both `entry` and `reading`) in product and example code. The sixteen remaining
+  bare grids are converted: Catalog, Documents list, User Management, Comp Groups (2), Audit Logs, Daily NAV Companies, SCIM, Company Overview v2 (2), Company Valuations v2 (2 more),
+  Report Composer, the Sheets panel and the standalone PageTemplate example are `reading`; the standalone Cap Table and Waterfall examples are `entry`. Their `tone="subtle"` headers are gone
+  (a `reading` grid keeps the navy `ColumnHeader`). AI-GUIDE R20.
 - **Missing cells (AI-GUIDE R19).** `GridValueCell`, `InCellControl` and `EditCell` take `missing` / `missingLabel`: a dashed brand outline on a faint tint, announced as "Required". Every new row or column (Cash Flow Ledger, Fund Ownership, Cap Table, Breakpoints, Backsolve) now marks the exact cells the user still has to fill in, alongside the row/column ring.
 - **Daily NAV groups its columns with the header's top rule.** `PortfolioGrid groupByMark` replaces the group-header row with `ColumnHeader mark` (blue, `series-1`, positive, warning, one per group) plus a leading `label` tag, in Reading Data Style. `ColumnHeader mark` gains `'series-1'`.
 - **Data Entry Style (Figma `iHCcSaa9lsv28sgypCFUbM`, page *Data Entry Style*).** New Storybook group *Data / Data Entry Style* (five stories: Valuation Summary, Public Comps,

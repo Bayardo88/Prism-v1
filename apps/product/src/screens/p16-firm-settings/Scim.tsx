@@ -95,13 +95,13 @@ export function Scim({ state }: ScreenProps) {
             </div>
             <div style={{ border: `1px solid ${color.stroke.subtle}`, borderRadius: radius.s }}>
               <AccordionItem title="Revoked Tokens" defaultOpen>
-                <DataGrid
+                <DataGrid reading
                   label="Revoked tokens"
                   head={
                     <>
-                      <ColumnHeader tone="subtle" grow={2}>Token Prefix</ColumnHeader>
-                      <ColumnHeader tone="subtle" numeric>Created At</ColumnHeader>
-                      <ColumnHeader tone="subtle" numeric>Revoked At</ColumnHeader>
+                      <ColumnHeader grow={2}>Token Prefix</ColumnHeader>
+                      <ColumnHeader numeric>Created At</ColumnHeader>
+                      <ColumnHeader numeric>Revoked At</ColumnHeader>
                     </>
                   }
                 >

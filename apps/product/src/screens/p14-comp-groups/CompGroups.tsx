@@ -53,7 +53,7 @@ function GroupPanel({ group, onChange, onDelete }: {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl, padding: `0 ${space.s} ${space.s}` }}>
           <div style={{ width: '35%' }}>
-            <DataGrid label={`${kindLabel} details`} columns={['minmax(max-content, 1fr)', 'minmax(max-content, 1fr)']}>
+            <DataGrid reading label={`${kindLabel} details`} columns={['minmax(max-content, 1fr)', 'minmax(max-content, 1fr)']}>
               <Row>
                 <RowLabelCell type="subtotal">Name</RowLabelCell>
                 <GridValueCell kind="editable">
@@ -71,7 +71,7 @@ function GroupPanel({ group, onChange, onDelete }: {
 
           {isPublic && group.companies.length > 0 && (
             <div style={{ width: '35%' }}>
-              <DataGrid
+              <DataGrid reading
                 label={`${group.name} comparable companies`}
                 head={
                   <>

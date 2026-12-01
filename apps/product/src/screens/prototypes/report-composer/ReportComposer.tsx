@@ -77,7 +77,7 @@ export function ReportComposer({ params }: ScreenProps) {
             <section aria-labelledby="figures-h" style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
               <Heading level={2} step="s" id="figures-h">Displayed figures</Heading>
               <Text step="s" tone="secondary">An edit here changes what the client sees, not the valuation. Each override stays beside its source value.</Text>
-              <DataGrid
+              <DataGrid reading
                 label="Displayed figures"
                 head={<><ColumnHeader grow={2}>Figure</ColumnHeader><ColumnHeader numeric>Source value</ColumnHeader><ColumnHeader numeric>Shown to client</ColumnHeader><ColumnHeader>Provenance</ColumnHeader></>}
               >

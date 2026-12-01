@@ -130,7 +130,7 @@ export function UserManagement({ state }: ScreenProps) {
 
             {/* The toolbar floats outside the grid, which clips its cells; it is anchored to the row's top edge. */}
             <div ref={gridWrap} style={{ position: 'relative' }}>
-              <DataGrid
+              <DataGrid reading
                 label="Firm users"
                 head={
                   <>
