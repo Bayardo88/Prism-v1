@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- **Workboard onboarding email is the workboard-v2 "Draft Onboarding Email" modal (`37:602`).** Contact select and, as in the request portal's builder, a Template
+  select with the requests grouped and numbered by category on the left; on the right the AI chip "Draft Onboarding Email" runs the request portal's AI step (`AiOutline`, "Scalar AI is
+  writing the email…") and shows the Suggested email preview with Proofread / Rewrite / Concise / Friendly / Professional chips. Copy Email and
+  Send Email stay off until drafted. `Modal` gains `textClose` (48px header, "Close" text button, as Figma Workboard/Modal Header) and a test.
+- **Valuation modal matches workboard-v2 `16:1888`.** The dialog is now 1308 × 797 (16px ground, 12px between
+  cards, 334px top card, 419px panels): 40px next-step button with Status chip and Close at the top right, the
+  folder / onboarding row, 80px people cards (the lead card is Brand Subtle with a 2px Brand edge), 180 × 60
+  figure tiles, a 300 × 204 Deal card and the three panels. New opt-in `compact` on `AssigneeCard` ("Edit" text
+  button, no role glyph), `NoteCard` ("Delete") and `DealCard` ("Edit"; on Positive Subtle as drawn, see known
+  gap 14), plus `AssigneeCard` `action`. Inside the modal `Button` `m` is the 40px action (Space/S padding) and
+  `xs` the 20px text button, an outlined one drawn as an inset ring (known gap 17). New story
+  *Workboard/Valuation Dialog v2* and tests.
+- **`ActionsPanel` (Workboard).** The Valuation modal's Actions dropdown, built from the workboard-v2 frame
+  `38:10496`: the step checklist with its progress bar (Completed / Remaining, skipped steps struck through),
+  recurrent actions, switches and the footer buttons, 380px on the Overlay elevation. Rows are the frame's
+  measurements (Step 30px, Recurrent and Switch rows 36px, Section 18px, buttons 20px); the 44px targets are
+  invisible overlays so they never grow a row. New story *Workboard/Actions Panel* and a test. See known gap 17.
+- **`Modal` closes on a click outside the dialog.** The full-screen layer that holds the dialog sat above the
+  scrim, so the scrim's dismiss never fired. Press and release must both land outside the dialog;
+  `dismissOnScrimClick={false}` still turns it off.
 - **AI outline is now a moving comet that leaves the surface alone.** `AiOutline` draws a 3px ring on its own
   `::before` layer over the host's edge (the border-beam technique), so a card keeps its own background and
   border while AI works. While `active` a short comet of the AI gradient orbits the edge every 3s, with a matching glow just outside the edge; `active={false}`

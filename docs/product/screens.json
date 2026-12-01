@@ -1560,5 +1560,146 @@
         "figmaUrl": null
       }
     ]
+  },
+  {
+    "id": "workboard.current",
+    "title": "Workboard — Current Valuations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard",
+    "summary": "See every open valuation, the next step it is on and when it is due; tick a step off, change it, or open the valuation. Also as a calendar, timeline or leaderboard.",
+    "component": "CurrentValuations",
+    "states": [
+      {
+        "key": "grid",
+        "label": "Workboard — Current Valuations",
+        "figmaNode": "proto:workboard:1",
+        "section": "Workboard (8:6642)",
+        "figmaUrl": null
+      },
+      {
+        "key": "valuation",
+        "label": "Workboard — Valuation dialog",
+        "figmaNode": "proto:workboard:2",
+        "section": "Workboard (16:1513)",
+        "figmaUrl": null
+      },
+      {
+        "key": "actions",
+        "label": "Workboard — Actions panel open",
+        "figmaNode": "proto:workboard:3",
+        "section": "Workboard (32:9267)",
+        "figmaUrl": null
+      },
+      {
+        "key": "calendar",
+        "label": "Workboard — Calendar (month)",
+        "figmaNode": "proto:workboard:4",
+        "section": "Workboard (26:6269)",
+        "figmaUrl": null
+      },
+      {
+        "key": "timeline",
+        "label": "Workboard — Timeline",
+        "figmaNode": "proto:workboard:5",
+        "section": "Workboard (26:7123)",
+        "figmaUrl": null
+      },
+      {
+        "key": "leaderboard",
+        "label": "Workboard — Leaderboard",
+        "figmaNode": "proto:workboard:6",
+        "section": "Workboard (26:8091)",
+        "figmaUrl": null
+      },
+      {
+        "key": "settings",
+        "label": "Workboard — Settings",
+        "figmaNode": "proto:workboard:7",
+        "section": "Workboard (26:9145)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.past",
+    "title": "Workboard — Past Valuations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/past",
+    "summary": "Look back at delivered valuations: model and deal outcome, final sent, team and fees.",
+    "component": "PastValuations",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Past Valuations",
+        "figmaNode": "proto:workboard:8",
+        "section": "Workboard (25:4931)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.operations",
+    "title": "Workboard — Operations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/operations",
+    "summary": "Spot what is blocked: unassigned models, waiting on client, in review and overdue next steps.",
+    "component": "Operations",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Operations",
+        "figmaNode": "proto:workboard:9",
+        "section": "Workboard (25:6359)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.models",
+    "title": "Workboard — Models",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/models",
+    "summary": "Follow every model: status, team, preparer and reviewer, supporting due date, waiting and rush.",
+    "component": "Models",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Models",
+        "figmaNode": "proto:workboard:10",
+        "section": "Workboard (25:8079)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.assignments",
+    "title": "Workboard — Assignments",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/assignments",
+    "summary": "Assign preparers and reviewers to several models at once.",
+    "component": "AssignmentsTab",
+    "states": [
+      {
+        "key": "empty",
+        "label": "Workboard — Assignments (empty)",
+        "figmaNode": "proto:workboard:11",
+        "section": "Workboard (38:8722)",
+        "figmaUrl": null
+      },
+      {
+        "key": "project-list",
+        "label": "Workboard — Assignments (project list)",
+        "figmaNode": "proto:workboard:12",
+        "section": "Workboard (38:9272)",
+        "figmaUrl": null
+      },
+      {
+        "key": "filled",
+        "label": "Workboard — Assignments (filled)",
+        "figmaNode": "proto:workboard:13",
+        "section": "Workboard (38:9852)",
+        "figmaUrl": null
+      }
+    ]
   }
 ]

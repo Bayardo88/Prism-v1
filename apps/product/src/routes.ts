@@ -24,6 +24,14 @@ export const routes = {
     request: (companyId: string) => `/documents/requests/${companyId}`,
   },
   reports: '/reports',
+  /** The Workboard tool (Tool switch), from the workboard-v2 file. Tier 2 is these five tabs. */
+  workboard: {
+    current: '/workboard',
+    past: '/workboard/past',
+    operations: '/workboard/operations',
+    models: '/workboard/models',
+    assignments: '/workboard/assignments',
+  },
   /** Firm Reports with one company's final report open. */
   report: (companyId: string) => `/reports/${companyId}`,
   company: {

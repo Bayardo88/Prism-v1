@@ -362,3 +362,17 @@ lint:tables` keeps them out of product and example code (the Gallery showcase ex
 
 **Real fix (design):** swap the Grid Column Header / Add Column Header instances in the screen frames for
 `Header` (Style = Default / Action Button), then retire the two grid-pattern headers.
+
+## 17. The workboard-v2 Button is 20px; the coded Button's smallest size is 24px
+
+The Actions panel frame (workboard-v2 `38:10496`) draws its Date / Pause / Open and footer buttons as the Figma
+`Button` at 20px: a Heading/S line (16px) with Space/2XS either side. The coded `Button` has no 20px size
+(`xs` is `Size/Icon/L`, 24px), and a 24px button grows the 30px Step row to 34px. `ActionsPanel` therefore
+draws its own text and footer buttons (`ActionsPanelButton`, `.scalar-actions-panel__link`). Resolve it by adding
+a 20px size to `Button` (or retiring the Figma one), then fold the panel back onto `Button`.
+
+Inside the Valuation modal (`.scalar-valuation-modal`) the same 20px size is applied to `Button` `xs` by CSS, so
+screens can use `Button` there; the fold-back above is still open for the rest of the product. The Valuation dialog
+frame (workboard-v2 `16:1888`) also draws its Deal card on `Background/Positive Subtle` with `Text/Positive`,
+which known gap 14 says a deal must not use (a deal is not a status). `DealCard compact` follows the frame; Design
+should confirm whether the Deal tokens replace it.

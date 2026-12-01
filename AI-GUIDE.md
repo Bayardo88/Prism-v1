@@ -279,6 +279,7 @@ Find the **intent**, not the shape.
 | The step an item is on next, to tick off in place | `ActionPill` (+ `StepMenu` behind its caret) | a `SplitButton` or a coloured `Chip` |
 | Show a workflow step that cannot be acted on | `ActionTag` | an `ActionPill` with no handlers |
 | A due date nudged a day at a time | `DueDatePill` | an `Input type="date"` alone |
+| The Valuation modal's **Actions** dropdown (step checklist, recurrent actions, switches, footer) | `ActionsPanel` (+ `ActionsPanelButton`) | a hand-built list of `Checkbox`es and `Switch`es (their 44px fields grow the rows) |
 | One valuation in full, opened from a Workboard row | `ValuationModal` (`ValuationSummary` + three `ValuationPanel`s) | a hand-built `Modal` body, or a `Drawer` |
 | Who works each step of a workflow, and assigning them | `StepAssignMenu`, opened from a `StatusTrigger` | `StepMenu` (that is the ActionPill caret menu, with no people) or a `SelectMenu` per step |
 | A person in a role on a valuation (Engagement Manager, Preparer…) | `AssigneeCard` | a `Card` with loose text |
@@ -556,6 +557,8 @@ hidden words (R8). `dueUrgency(iso, today?)`, `shiftIsoDate`, `formatIsoDate` de
 - **`StepMenu`** — `{ label` **req**`, steps` **req**`: { id, label, tone?, state: 'done' | 'next' | 'pending' | 'skipped', disabled? }[], onSelectStep?, locked?, progress?, onClose?, autoFocus? }`.
   Menu surface only (APG menu keys). Add `StepMenuSection` › `StepMenuLink` (`ai?`, `href?`),
   `StepMenuToggle` (`checked`, `onCheckedChange`), `StepMenuAction` (`action`, `tone?: 'destructive'`).
+- **`ActionsPanel`** — `{ steps` **req**`: { id, label, done?, skipped?, paused? }[], label?, onStepChange?(id, done), onStepDate?(id), onStepPause?(id), recurrent?: { id, label, actionLabel?, onAction? }[], switches?: { id, label, checked, onChange }[], alert?, actions? }`.
+  The Actions dropdown of the Valuation modal (Figma workboard-v2 38:10496), 380px on the Overlay elevation. Settled (done or skipped) steps list under *Completed* with a progress bar, the rest under *Remaining*. `alert` is an `Alert` shown above the footer; `actions` are `ActionsPanelButton`s (`tone="primary" | "negative"`, 20px). Rows are drawn to the frame's measurements, so don't restyle them.
 - **`DealCard`** — `{ title` **req**`, tone?: 'default' | 'deal', headingLevel?, stage?, onStageClick?, stageExpanded?, company?, companyHref?, notice?, contract?, contractHref?, contractAction?, totals?: { label, value }[], owner?: { name, initials?, avatarSrc?, role? }, onEditOwner?, editOwnerLabel?, actions? }`.
   A `Card` region. With `onStageClick` the stage is a `Selector` (the screen owns its menu); without it, a `Chip`.
   Every part is optional except the title; it holds no data of its own. `tone="deal"` is the Valuation modal's filled

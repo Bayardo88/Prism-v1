@@ -64,6 +64,11 @@ export interface DealCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   editOwnerLabel?: string;
   /** Actions at the foot of the card ("Send final invoice"). */
   actions?: ReactNode;
+  /**
+   * The workboard-v2 Valuation dialog's card: the owner's edit button is the text "Edit" (Figma Button,
+   * 20px), and neither the contract nor the owner's role carries a glyph.
+   */
+  compact?: boolean;
 }
 
 const initialsOf = (name: string) =>
@@ -89,10 +94,11 @@ export const DealCard = forwardRef<HTMLElement, DealCardProps>(function DealCard
   {
     tone = 'default', title, headingLevel = 3, stage, onStageClick, stageExpanded, stageLabel = 'Deal stage', company,
     companyHref, notice, contract, contractHref, contractLabel = 'Contract', contractAction, totals, owner, onEditOwner,
-    editOwnerLabel = 'Change owner', actions, className, ...rest
+    editOwnerLabel: editOwnerLabelProp, actions, compact, className, ...rest
   },
   ref,
 ) {
+  const editOwnerLabel = editOwnerLabelProp ?? (compact ? 'Edit owner' : 'Change owner');
   // A stage that cannot be changed is a fact about the deal (Chip), not a dead button.
   const stageControl = stage === undefined ? undefined : onStageClick ? (
     <Selector
@@ -113,7 +119,7 @@ export const DealCard = forwardRef<HTMLElement, DealCardProps>(function DealCard
       title={title}
       headingLevel={headingLevel}
       tag={stageControl}
-      className={cx('scalar-deal-card', tone === 'deal' && 'scalar-deal-card--deal', className)}
+      className={cx('scalar-deal-card', tone === 'deal' && 'scalar-deal-card--deal', compact && 'scalar-deal-card--compact', className)}
       {...rest}
     >
       {company !== undefined && (
@@ -125,7 +131,7 @@ export const DealCard = forwardRef<HTMLElement, DealCardProps>(function DealCard
       {contract !== undefined && (
         <div className="scalar-deal-card__contract-row">
           <p className="scalar-deal-card__contract">
-            <Icon size="s" tone={tone === 'deal' ? 'inherit' : 'secondary'}><m.Description /></Icon>
+            {!compact && <Icon size="s" tone={tone === 'deal' ? 'inherit' : 'secondary'}><m.Description /></Icon>}
             <VisuallyHidden>{contractLabel}: </VisuallyHidden>
             {contractHref ? <Link href={contractHref} size={tone === 'deal' ? 's' : 'm'}>{contract}</Link> : contract}
           </p>
@@ -145,14 +151,16 @@ export const DealCard = forwardRef<HTMLElement, DealCardProps>(function DealCard
       {owner && (
         <div className="scalar-deal-card__owner">
           {owner.role !== undefined && (
-            <Chip styleVariant="info" leadingIcon={<Icon size="xs" tone="inherit"><m.Person /></Icon>}>{owner.role}</Chip>
+            <Chip styleVariant="info" leadingIcon={compact ? undefined : <Icon size="xs" tone="inherit"><m.Person /></Icon>}>{owner.role}</Chip>
           )}
           <span className="scalar-deal-card__person">
             {/* Decorative: the name beside it is the accessible text. */}
             <Avatar size="xs" src={owner.avatarSrc} initials={owner.initials ?? initialsOf(owner.name)} aria-hidden role={undefined} aria-label={undefined} />
             <span className="scalar-deal-card__name">{owner.name}</span>
           </span>
-          {onEditOwner && (
+          {onEditOwner && (compact ? (
+            <button type="button" className="scalar-deal-card__edit-text" aria-label={editOwnerLabel} onClick={onEditOwner}>Edit</button>
+          ) : (
             <ButtonIcon
               variant="tertiary"
               size="s"
@@ -161,7 +169,7 @@ export const DealCard = forwardRef<HTMLElement, DealCardProps>(function DealCard
               onClick={onEditOwner}
               className="scalar-deal-card__edit"
             />
-          )}
+          ))}
         </div>
       )}
       {actions && <div className="scalar-deal-card__actions">{actions}</div>}

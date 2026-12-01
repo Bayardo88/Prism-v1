@@ -1252,6 +1252,12 @@ button.scalar-breadcrumb-item { background: none; border: 0; padding: 0; cursor:
 .scalar-modal--xl { --modal-width: var(--modal-width-xl); }
 .scalar-modal--2xl { --modal-width: var(--modal-width-2xl); max-height: 95vh; }
 .scalar-modal__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-m); padding: var(--space-l); border-bottom: 1px solid var(--color-stroke-divider); }
+/* workboard-v2 header: 48px (Space/M over Space/L) with a 20px "Close" text button. */
+.scalar-modal__header--text { padding: var(--space-m) var(--space-l); min-height: var(--size-target-comfortable); }
+.scalar-modal__header--text .scalar-button--xs {
+  height: var(--size-icon-m); padding: var(--space-2xs); gap: var(--space-2xs); border-radius: var(--radius-xs);
+  font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold);
+}
 .scalar-modal__body { flex: 1 1 auto; overflow-y: auto; padding: var(--space-l); }
 .scalar-modal__footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-s); padding: var(--space-m) var(--space-l); border-top: 1px solid var(--color-stroke-divider); }
 
@@ -2230,6 +2236,7 @@ button.scalar-breadcrumb-item { background: none; border: 0; padding: 0; cursor:
   font-weight: var(--font-weight-semi-bold);
 }
 .scalar-floating__control:focus + .scalar-floating__label { color: var(--color-text-brand); }
+.scalar-floating__control--menu { text-align: left; cursor: pointer; align-self: stretch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scalar-floating__adornment { flex: none; pointer-events: none; color: var(--color-icon-secondary); }
 .scalar-floating__helper { color: var(--color-text-secondary); font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); }
 .scalar-floating--error .scalar-floating__box { border-color: var(--color-stroke-negative); box-shadow: inset 0 0 0 1px var(--color-stroke-negative); }
@@ -2604,7 +2611,8 @@ button.scalar-breadcrumb-item { background: none; border: 0; padding: 0; cursor:
 .scalar-incell:hover { background: var(--color-bg-brand-subtle); }
 .scalar-incell--open { background: var(--color-bg-brand-subtle); outline: 2px solid var(--color-stroke-focus); outline-offset: -2px; }
 .scalar-incell:focus-visible { outline: 2px solid var(--color-stroke-focus); outline-offset: -2px; }
-.scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+/* Data Entry Style: a chosen value reads in sentence case; only the empty "Select option" prompt is the uppercase call to action. */
+.scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
 .scalar-incell__pill {
   display: inline-flex;
   align-items: center;
@@ -3294,6 +3302,101 @@ button.scalar-task-pill:focus-visible { outline: 2px solid var(--color-stroke-fo
 .scalar-step-menu__item--destructive .scalar-step-menu__action { border-color: var(--color-stroke-negative); color: var(--color-text-negative); }
 .scalar-step-menu__item--destructive:hover { background: var(--color-bg-negative-subtle); }
 
+/* --- Actions Panel (workboard/ActionsPanel.tsx) ---------------------------
+ * Figma workboard-v2 "Workboard — Actions panel v2" (38:10496), 380px wide.
+ * The frame's Button is 20px (Heading/S line + Space/2XS either side), which is
+ * smaller than the Button's xs (24px), so the panel's text and footer buttons are its own. */
+.scalar-actions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  width: 380px;
+  max-width: 100%;
+  padding: var(--space-m);
+  overflow: clip;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-s);
+  box-shadow: var(--elevation-overlay);
+  font-family: var(--font-family-default);
+}
+/* Every measurement above is the frame's, borders included. */
+.scalar-actions-panel,
+.scalar-actions-panel * { box-sizing: border-box; }
+.scalar-actions-panel__section { display: flex; align-items: center; gap: var(--space-s); }
+.scalar-actions-panel__section .scalar-progress { flex: 1 1 0; min-width: 0; }
+.scalar-actions-panel__heading {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-heading-m);
+  font-weight: var(--font-weight-semi-bold);
+  line-height: var(--line-height-heading-m);
+  letter-spacing: var(--letter-spacing-heading-m);
+  white-space: nowrap;
+}
+.scalar-actions-panel__step,
+.scalar-actions-panel__row { display: flex; align-items: center; gap: var(--space-s); }
+.scalar-actions-panel__step {
+  padding: var(--space-xs) var(--space-s);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-stroke-subtle);
+  border-radius: var(--radius-xs);
+}
+.scalar-actions-panel__row {
+  justify-content: space-between;
+  padding: var(--space-s);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-xs);
+}
+.scalar-actions-panel__text,
+.scalar-actions-panel__row-text {
+  min-width: 0;
+  font-size: var(--font-size-text-m);
+  line-height: var(--line-height-text-m);
+  letter-spacing: var(--letter-spacing-text-m);
+  word-break: break-word;
+}
+.scalar-actions-panel__text { flex: 1 1 0; color: var(--color-text-primary); cursor: pointer; }
+.scalar-actions-panel__text--skipped { color: var(--color-text-tertiary); text-decoration: line-through; }
+.scalar-actions-panel__row-text { color: var(--color-text-secondary); white-space: nowrap; }
+.scalar-actions-panel__link,
+.scalar-actions-panel__button {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xs);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-heading-s);
+  font-weight: var(--font-weight-semi-bold);
+  line-height: var(--line-height-heading-s);
+  letter-spacing: var(--letter-spacing-heading-s);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scalar-actions-panel__link { color: var(--color-text-brand); }
+.scalar-actions-panel__link:hover { background: var(--color-bg-brand-subtle); }
+.scalar-actions-panel__button--primary { background: var(--color-bg-brand); color: var(--color-text-on-brand); }
+.scalar-actions-panel__button--primary:hover { background: var(--color-bg-brand-hover); }
+.scalar-actions-panel__button--negative { background: var(--color-bg-negative); color: var(--color-text-on-negative); }
+.scalar-actions-panel__button--negative:hover { background: var(--color-bg-negative-hover); }
+/* The 44px target the drawn control cannot reach without growing the row. */
+.scalar-actions-panel :is(.scalar-actions-panel__link, .scalar-actions-panel__button)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--size-target-minimum);
+  translate: 0 -50%;
+}
+.scalar-actions-panel :is(.scalar-actions-panel__link, .scalar-actions-panel__button):focus-visible { outline: 2px solid var(--color-stroke-focus); outline-offset: 2px; }
+.scalar-actions-panel__switch { position: relative; display: inline-flex; flex: none; }
+.scalar-actions-panel__switch > .scalar-choice-input { inset: 0; width: 100%; height: 100%; z-index: 1; cursor: pointer; }
+.scalar-actions-panel__footer { display: flex; align-items: flex-start; gap: var(--space-s); }
+
 /* --- Deal Card (workboard/DealCard.tsx) ------------------------------------ */
 .scalar-deal-card__stage { flex: none; }
 .scalar-deal-card :is(.scalar-deal-card__company, .scalar-deal-card__notice, .scalar-deal-card__contract) {
@@ -3679,3 +3782,233 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-valuation-summary__aside > * { flex: 1 1 auto; }
 /* The subject slot takes a link at the slot's size (Heading/3XL bold). */
 .scalar-valuation-summary__subject .scalar-link { font: inherit; }
+
+/* --- Valuation modal · workboard-v2 (Figma workboard-v2 16:1888, "Valuation dialog") ---------
+ * The newer dialog: 16px ground, 12px between cards, 20px text buttons (Figma `Button`, whose
+ * stroke sits inside the frame, so an outlined one is 20px too: drawn as an inset ring). */
+.scalar-valuation-modal { border-radius: var(--radius-s); box-shadow: var(--elevation-modal); }
+.scalar-valuation-modal > .scalar-modal__body { gap: var(--space-m); padding: var(--space-l); }
+.scalar-valuation-modal__panels { gap: var(--space-m); }
+
+/* Buttons inside the dialog: m is the 40px action (Space/S padding, Text/L semibold), xs the 20px text button. */
+:is(.scalar-valuation-modal, .scalar-email-draft) .scalar-button--m {
+  padding-inline: var(--space-s); gap: var(--space-2xs); border-radius: var(--radius-xs);
+  font-size: var(--font-size-text-l); line-height: var(--line-height-text-l); font-weight: var(--font-weight-semi-bold);
+}
+.scalar-valuation-modal .scalar-button--xs {
+  height: var(--size-icon-m); padding: var(--space-2xs); gap: var(--space-2xs); border-radius: var(--radius-xs);
+  font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold);
+}
+.scalar-valuation-modal .scalar-button--xs.scalar-button--secondary { border: 0; box-shadow: inset 0 0 0 1px var(--color-stroke-brand); }
+.scalar-valuation-modal :is(.scalar-assignee-card__edit-text, .scalar-note__delete-text, .scalar-deal-card__edit-text) {
+  flex: none; padding: var(--space-2xs); border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text-brand);
+  font-family: inherit; font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold); cursor: pointer;
+}
+.scalar-valuation-modal :is(.scalar-assignee-card__edit-text, .scalar-note__delete-text, .scalar-deal-card__edit-text):hover { background: var(--color-bg-brand-subtle); }
+.scalar-valuation-modal :is(.scalar-assignee-card__edit-text, .scalar-note__delete-text, .scalar-deal-card__edit-text):focus-visible { outline: 2px solid var(--color-stroke-focus); outline-offset: 2px; }
+.scalar-valuation-modal .scalar-deal-card__edit-text { box-shadow: inset 0 0 0 1px var(--color-stroke-brand); }
+
+/* Summary */
+.scalar-valuation-modal .scalar-valuation-summary,
+.scalar-valuation-modal .scalar-valuation-summary__head { gap: var(--space-m); }
+.scalar-valuation-modal .scalar-valuation-summary__row { flex-wrap: nowrap; justify-content: space-between; }
+.scalar-valuation-modal .scalar-valuation-summary__titles { flex: none; flex-wrap: nowrap; }
+.scalar-valuation-modal .scalar-valuation-summary__title { font-weight: var(--font-weight-semi-bold); letter-spacing: var(--letter-spacing-heading-xl); }
+.scalar-valuation-summary__notice { color: var(--color-text-tertiary); font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); font-weight: var(--font-weight-regular); white-space: nowrap; }
+.scalar-valuation-modal .scalar-valuation-summary__status { flex: none; flex-wrap: nowrap; }
+/* The next-action button plays the Action Pill's tick when an action is chosen: the circle closes into a check, the label is struck through, the next action arrives. */
+.scalar-valuation-summary__status .scalar-button--settling .scalar-action-pill__mark { animation: scalar-action-settle 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.scalar-valuation-summary__status .scalar-button--settling .scalar-action__label { opacity: 0.72; transition: opacity var(--duration-moderate) var(--easing-standard); }
+.scalar-valuation-summary__status .scalar-button--settling .scalar-action__label::after { animation: scalar-action-strike 240ms var(--easing-standard) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .scalar-valuation-summary__status .scalar-button--settling :is(.scalar-action-pill__mark, .scalar-action__label::after) { animation: none; }
+}
+.scalar-valuation-summary__status-label { color: var(--color-text-primary); font-size: var(--font-size-heading-m); line-height: var(--line-height-heading-m); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-valuation-summary__subject { flex: none; font-size: var(--font-size-heading-xl); line-height: var(--line-height-heading-xl); letter-spacing: var(--letter-spacing-heading-xl); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-valuation-summary__meta { flex: none; flex-wrap: nowrap; font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); }
+.scalar-valuation-summary__meta-label { color: var(--color-text-tertiary); font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-valuation-summary__meta .scalar-button--xs:has(.scalar-chip) { height: auto; padding: var(--space-xs) var(--space-s); gap: var(--space-s); border: 1px solid var(--color-stroke-brand); box-shadow: none; background: var(--color-bg-surface); }
+.scalar-valuation-modal .scalar-valuation-summary__meta .scalar-button--xs .scalar-chip { background: var(--color-bg-subtle); color: var(--color-text-secondary); border-radius: var(--radius-xs); padding: var(--space-xs) var(--space-s); font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); font-weight: var(--font-weight-regular); }
+.scalar-valuation-modal .scalar-valuation-summary__body { gap: var(--space-m); align-items: flex-start; }
+.scalar-valuation-modal .scalar-valuation-summary__main { gap: var(--space-m); }
+.scalar-valuation-modal .scalar-valuation-summary__people { gap: var(--space-s); align-items: start; }
+.scalar-valuation-modal .scalar-valuation-summary__aside { width: calc(var(--size-control-l) * 6 + var(--space-m)); }
+.scalar-valuation-modal .scalar-valuation-summary__aside > * { flex: none; }
+
+/* People cards */
+.scalar-valuation-modal .scalar-assignee-card { justify-content: flex-start; gap: var(--space-s); color: var(--color-text-primary); }
+.scalar-valuation-modal .scalar-assignee-card__head { align-items: center; }
+.scalar-valuation-modal .scalar-assignee-card--lead { background: var(--color-bg-brand-subtle); border: 2px solid var(--color-stroke-brand); color: var(--color-text-primary); }
+.scalar-valuation-modal .scalar-assignee-card__person { gap: var(--space-s); }
+.scalar-valuation-modal .scalar-assignee-card__name { font-size: var(--font-size-heading-m); line-height: var(--line-height-heading-m); color: inherit; }
+.scalar-valuation-modal .scalar-assignee-card--inverse { background: var(--color-bg-on-brand); color: var(--color-text-on-brand); }
+.scalar-valuation-modal .scalar-assignee-card:is(.scalar-assignee-card--muted, .scalar-assignee-card--inverse) { border: 0; }
+.scalar-valuation-modal .scalar-assignee-card--muted .scalar-assignee-card__edit-text:hover { background: var(--color-bg-surface); }
+
+/* Figures */
+.scalar-valuation-modal .scalar-figure { box-sizing: border-box; height: calc(var(--size-control-l) + var(--space-m)); gap: var(--space-xs); }
+.scalar-valuation-modal .scalar-figure__label { color: var(--color-text-secondary); font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); }
+.scalar-valuation-modal .scalar-figure__value { font-size: var(--font-size-heading-l); line-height: var(--line-height-heading-l); letter-spacing: var(--letter-spacing-heading-l); font-weight: var(--font-weight-semi-bold); }
+
+/* Deal card */
+.scalar-valuation-modal .scalar-deal-card--compact {
+  box-sizing: border-box; gap: var(--space-s); padding: var(--space-m); border: 1px solid var(--color-stroke-positive); border-radius: var(--radius-s);
+  background: var(--color-bg-positive-subtle); box-shadow: none; color: var(--color-text-positive);
+}
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-card__header { min-height: calc(var(--size-icon-m) + var(--space-xs) + var(--space-2xs)); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-card__header > :is(h1, h2, h3, h4, h5, h6) { color: var(--color-text-positive); font-size: var(--font-size-heading-l); line-height: var(--line-height-heading-l); letter-spacing: var(--letter-spacing-heading-l); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__stage { padding: var(--space-2xs); border-radius: var(--radius-xs); background: var(--color-bg-brand-subtle); color: var(--color-text-brand); font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-regular); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__company { font-size: var(--font-size-heading-l); line-height: var(--line-height-heading-l); letter-spacing: var(--letter-spacing-heading-l); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-link { color: var(--color-text-positive); font: inherit; }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__company .scalar-link { letter-spacing: inherit; }
+.scalar-valuation-modal .scalar-deal-card--compact :is(.scalar-deal-card__notice, .scalar-deal-card__contract, .scalar-deal-card__name) { color: var(--color-text-positive); font-size: var(--font-size-text-s); line-height: var(--line-height-text-s); font-weight: var(--font-weight-regular); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__totals { gap: var(--space-s); font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__total :is(dt, dd) { color: var(--color-text-positive); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__owner { gap: var(--space-s); padding-top: 0; border-top: 0; }
+.scalar-valuation-modal .scalar-deal-card--compact .scalar-deal-card__edit-text { margin-left: auto; }
+
+/* Panels */
+.scalar-valuation-modal .scalar-valuation-panel { justify-content: flex-start; gap: var(--space-m); }
+.scalar-valuation-modal .scalar-valuation-panel__main { gap: var(--space-m); }
+.scalar-valuation-modal .scalar-valuation-panel__header { gap: var(--space-s); }
+.scalar-valuation-modal .scalar-valuation-panel__title { font-size: var(--font-size-heading-l); line-height: var(--line-height-heading-l); letter-spacing: var(--letter-spacing-heading-l); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-modal .scalar-valuation-panel__footer { display: flex; flex-direction: column; gap: var(--space-m); }
+.scalar-valuation-modal .scalar-valuation-panel__footer > .scalar-assignee-card { min-height: 0; }
+
+/* Model support required (Figma 32:8859): 320px of centred copy and the action. */
+.scalar-valuation-panel__empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-m); height: calc(var(--size-control-l) * 6 + var(--space-l) * 2); padding: var(--space-l); text-align: center; }
+.scalar-valuation-panel__empty-title { max-width: calc(var(--size-control-l) * 7 + var(--space-xl)); margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-heading-m); line-height: var(--line-height-heading-m); font-weight: var(--font-weight-semi-bold); }
+.scalar-valuation-panel__empty-body { margin: 0; color: var(--color-text-tertiary); font-size: var(--font-size-text-m); line-height: var(--line-height-text-m); }
+
+.scalar-valuation-modal .scalar-segmented--full { box-sizing: border-box; }
+.scalar-valuation-modal .scalar-segmented--full .scalar-segment { flex: none; }
+
+/* Notes */
+.scalar-valuation-modal .scalar-note--compact { box-sizing: border-box; gap: var(--space-xs); padding: var(--space-s); border: 1px solid var(--color-stroke-subtle); border-radius: var(--radius-s); }
+.scalar-valuation-modal .scalar-note--compact .scalar-note__head { gap: var(--space-s); }
+.scalar-valuation-modal .scalar-note--compact .scalar-note__author { color: var(--color-text-primary); font-size: var(--font-size-heading-m); line-height: var(--line-height-heading-m); }
+.scalar-valuation-modal .scalar-note--compact .scalar-note__time { color: var(--color-text-tertiary); font-weight: var(--font-weight-regular); }
+.scalar-valuation-modal .scalar-note--compact .scalar-note__body { font-size: var(--font-size-text-m); line-height: var(--line-height-text-m); }
+.scalar-valuation-modal .scalar-note-composer { align-items: stretch; gap: var(--space-m); }
+.scalar-valuation-modal .scalar-note-composer__box { display: contents; }
+.scalar-valuation-modal .scalar-note-composer__toolbar { align-self: flex-start; gap: var(--space-2xs); padding: var(--space-xs); border: 0; border-bottom: 1px solid var(--color-stroke-subtle); border-radius: var(--radius-s); background: var(--color-bg-surface); }
+.scalar-valuation-modal .scalar-note-composer__input { box-sizing: border-box; height: calc(var(--size-control-l) * 2); min-height: 0; padding: var(--space-s); border: 1px solid var(--color-stroke-control); border-radius: var(--radius-s); font-size: var(--font-size-text-m); line-height: var(--line-height-text-m); }
+.scalar-valuation-modal .scalar-note-composer > .scalar-button {
+  align-self: flex-end; height: var(--size-icon-m); padding: var(--space-2xs); border-radius: var(--radius-xs);
+  font-size: var(--font-size-heading-s); line-height: var(--line-height-heading-s); font-weight: var(--font-weight-semi-bold);
+}
+
+/* --- Data Entry Style (Figma "Data Entry Style" page, iHCcSaa9lsv28sgypCFUbM) ------------------
+ * Opt-in through `<DataGrid entry>`. Every value below is read off the frames: 40px header on
+ * Background/Disabled, Heading/XS bold labels, 26px rows with no rules and no zebra, 12px Light
+ * text, Row Label child indent of Space/L, Subtle bands for group headers and totals.
+ */
+.scalar-grid--entry {
+  /* The grid scrolls inside itself, so it must contain its absolutely positioned hidden labels (WCAG 1.4.10 reflow). */
+  position: relative;
+  /* Figma resolves Heading/XS to 10 / 14 in this file; tokens.css carries 12 / 16 (known gap 18). Held here, declared once. */
+  --entry-header-size: 10px;
+  --entry-header-line: 14px;
+}
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header,
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) { box-sizing: border-box; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header {
+  min-height: var(--size-row-header);
+  padding: var(--space-xs) var(--space-s);
+  gap: var(--space-xs);
+  background: var(--color-bg-disabled);
+  color: var(--color-text-secondary);
+  border: 0;
+  font-size: var(--entry-header-size);
+  line-height: var(--entry-header-line);
+  letter-spacing: var(--letter-spacing-heading-xs);
+  font-weight: var(--font-weight-bold);
+}
+.scalar-grid--entry .scalar-grid__head .scalar-column-header__label { font: inherit; letter-spacing: inherit; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:first-child { border-top-left-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header:last-child { border-top-right-radius: var(--radius-s); }
+.scalar-grid--entry .scalar-row--zebra,
+.scalar-grid--entry .scalar-row--zebra > * { background: transparent; }
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell, .scalar-cell) {
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  border: 0;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  letter-spacing: var(--letter-spacing-text-s);
+  font-weight: var(--font-weight-light);
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label { line-height: var(--line-height-heading-xs); }
+.scalar-grid--entry .scalar-row > .scalar-row-label--child { padding-left: var(--space-l); color: var(--color-text-primary); }
+.scalar-grid--entry .scalar-row > .scalar-value-cell--editable,
+.scalar-grid--entry .scalar-row > .scalar-incell { color: var(--color-text-editable); }
+.scalar-grid--entry .scalar-row > .scalar-value-cell--sourced { color: var(--color-text-sourced); }
+.scalar-grid--entry .scalar-row > .scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-light); }
+.scalar-grid--entry .scalar-row > .scalar-incell--select .scalar-incell__value--prompt { text-transform: uppercase; font-weight: var(--font-weight-semi-bold); }
+.scalar-grid--entry .scalar-row > :is(.scalar-row-label--group-header, .scalar-row-label--subtotal, .scalar-row-label--total, .scalar-value-cell--total, .scalar-cell--total) {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semi-bold);
+  border: 0;
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label--group-header {
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-overline-m);
+  letter-spacing: var(--letter-spacing-overline-m);
+  text-transform: none;
+}
+.scalar-grid--entry .scalar-row > .scalar-row-label--group-header .scalar-row-label__toggle { color: var(--color-icon-secondary); }
+.scalar-grid--entry .scalar-row--total > * { background: var(--color-bg-subtle); }
+/* Data Entry Style: In-cell Control is 12px Regular in Text/Editable with no rule; the pinned divider is a 2px
+ * Stroke/Grid Rule line that starts under the header (Figma draws it as the left border of the pinned column). */
+.scalar-grid--entry .scalar-incell-cell .scalar-incell {
+  box-sizing: border-box;
+  min-height: var(--size-row-compact);
+  padding: var(--space-xs) var(--space-s);
+  gap: var(--space-xs);
+  border: 0;
+  background: var(--color-bg-surface);
+  color: var(--color-text-editable);
+  font-size: var(--font-size-text-s);
+  line-height: var(--line-height-text-s);
+  font-weight: var(--font-weight-regular);
+}
+.scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value { font-weight: var(--font-weight-regular); text-transform: none; }
+.scalar-grid--entry .scalar-incell-cell .scalar-incell--select .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+.scalar-grid--entry .scalar-column-divider--pinned { width: var(--space-2xs); background: var(--color-stroke-grid-rule); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-divider { background: var(--color-bg-disabled); }
+/* Data Entry Style: columns carry a 4px top rule that groups them (projections = Stroke/Brand, LTM = Chart/Series 6, NTM = Stroke/Positive),
+ * their blue label tag leads the title ("Projection FY 2025"), and there is no period rule in the body. */
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark { border-top: var(--space-xs) solid var(--color-stroke-brand); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-warning { border-top-color: var(--color-chart-series-6); }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--mark-positive { border-top-color: var(--color-stroke-positive); }
+.scalar-grid--entry .scalar-column-header__tag { order: -1; }
+.scalar-grid--entry .scalar-column-divider--period { width: 0; background: transparent; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header .scalar-column-header__label { flex: 0 1 auto; }
+.scalar-grid--entry .scalar-grid__head > .scalar-column-header--numeric { justify-content: flex-end; }
+/* Data Entry Style: a band row (Row type="total") keeps its Subtle fill under its in-cell controls; an in-cell
+ * control in the first column reads left-aligned with the chevron at the cell's right edge. */
+.scalar-grid--entry .scalar-row--total .scalar-incell-cell .scalar-incell { background: var(--color-bg-subtle); }
+.scalar-grid--entry .scalar-row > :first-child .scalar-incell { justify-content: space-between; }
+/* Data Entry Style: inline editors take the cell's 12px Light type; an empty one reads "Enter data" in Tertiary text. */
+.scalar-grid--entry .scalar-inline-edit { font: inherit; letter-spacing: inherit; color: inherit; }
+.scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit { color: var(--color-text-editable); }
+.scalar-grid--entry .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); font-weight: var(--font-weight-light); text-transform: none; }
+.scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit--placeholder { color: var(--color-text-tertiary); }
+.scalar-grid--entry .scalar-incell-cell .scalar-incell .scalar-incell__value--prompt { font-weight: var(--font-weight-semi-bold); text-transform: uppercase; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit { padding: 0; line-height: var(--line-height-text-s); }
+/* Figma draws the Add button in a group row at 20px; the row is 28px tall. */
+.scalar-grid--entry .scalar-row > .scalar-row-label:has(.scalar-button) { padding-top: var(--space-2xs); padding-bottom: var(--space-2xs); }
+/* Data Entry Style: a row whose label is highlighted (total, subtotal, group header) is banded across every cell, not only its label. */
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > :is(.scalar-row-label, .scalar-value-cell, .scalar-incell-cell, .scalar-column-divider, .scalar-cell) {
+  background: var(--color-bg-subtle);
+}
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) > .scalar-value-cell {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semi-bold);
+}
+.scalar-grid--entry .scalar-row:has(> :is(.scalar-row-label--total, .scalar-row-label--subtotal, .scalar-row-label--group-header)) .scalar-incell-cell .scalar-incell {
+  background: var(--color-bg-subtle);
+}
