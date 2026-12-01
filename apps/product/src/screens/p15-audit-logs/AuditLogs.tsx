@@ -67,7 +67,7 @@ export function AuditLogs(_: ScreenProps) {
 
         <Text step="m" tone="secondary">Viewing {TOTAL_LOGS} logs in total</Text>
 
-        <DataGrid
+        <DataGrid reading
           label="Audit log"
           columns={columns}
           head={
