@@ -6,8 +6,8 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import {
-  Chip, ContextMenu, DataFreshness, FloatingLabelInput, Icon, MenuItem, SplitButton,
-  color, icons, space,
+  Chip, ContextMenu, DataFreshness, DatePicker, Icon, MenuItem, Selector, SplitButton, TertiaryMenu,
+  color, elevation, icons, radius, space, zIndex,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, PageBody } from '../../shell/AppFrame.js';
@@ -19,6 +19,7 @@ import { companyHref } from './cells.js';
 import { NAV_FRAME, inFrameOrder, navColumns, navGroups, previousValuation } from './data.js';
 
 const DASH = '—';
+const usDate = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
 const ORDER = inFrameOrder(NAV_FRAME);
 
 export function DailyNav({ state }: ScreenProps) {
@@ -26,6 +27,10 @@ export function DailyNav({ state }: ScreenProps) {
   const [actions, setActions] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useDismiss(menuRef, reportMenu, () => setReportMenu(false));
+  const [reportDate, setReportDate] = useState(new Date(2026, 8, 22));
+  const [dateOpen, setDateOpen] = useState(false);
+  const dateRef = useRef<HTMLDivElement>(null);
+  useDismiss(dateRef, dateOpen, () => setDateOpen(false));
 
   const rows: GridRow[] = useMemo(() => ORDER.map((c) => {
     const prev = previousValuation(c);
@@ -60,33 +65,57 @@ export function DailyNav({ state }: ScreenProps) {
           <MenuItem icon={<Icon size="s"><icons.Settings /></Icon>} onClick={() => navigate(routes.firmSettings.dailyNav)}>Daily NAV settings</MenuItem>
         }
       />
+      {/* Tier 3: the report's date, the freshness of the market data behind it, and the Report action. */}
+      <TertiaryMenu
+        label="Report"
+        end={
+          <>
+            <div ref={dateRef} style={{ position: 'relative', display: 'flex' }}>
+              <Selector
+                surface="surface"
+                label="Report date"
+                value={usDate(reportDate)}
+                icon="calendar"
+                expanded={dateOpen}
+                onClick={() => setDateOpen((o) => !o)}
+              />
+              {dateOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Report date"
+                  style={{
+                    position: 'absolute', top: '100%', right: 0, marginTop: space.xs, zIndex: zIndex.overlay,
+                    padding: space.m, background: color.bg.surfaceRaised, borderRadius: radius.m, boxShadow: elevation.overlay,
+                  }}
+                >
+                  <DatePicker value={reportDate} onChange={(d) => { setReportDate(d); setDateOpen(false); }} aria-label="Report date" />
+                </div>
+              )}
+            </div>
+            <div ref={menuRef} style={{ position: 'relative', display: 'flex' }}>
+              <SplitButton
+                size="xs"
+                menuLabel="More report actions"
+                menuOpen={reportMenu}
+                onMenuToggle={() => setReportMenu((o) => !o)}
+                menu={
+                  <ContextMenu label="Report actions">
+                    <MenuItem onClick={() => setReportMenu(false)}>Validate Report</MenuItem>
+                    <MenuItem onClick={() => setReportMenu(false)}>Preview Report</MenuItem>
+                    <MenuItem onClick={() => setReportMenu(false)}>Finalize Report</MenuItem>
+                    <MenuItem onClick={() => setReportMenu(false)}>Send Report</MenuItem>
+                  </ContextMenu>
+                }
+              >
+                Report
+              </SplitButton>
+            </div>
+          </>
+        }
+      >
+        <DataFreshness onRefresh={() => undefined}>Market data as of Sep 22, 2026, 2:00 PM CST</DataFreshness>
+      </TertiaryMenu>
       <PageBody gap={space.m}>
-        <div
-          style={{
-            display: 'flex', alignItems: 'center', gap: space.l, padding: `${space.xs} ${space.s}`,
-            background: color.bg.subtle,
-          }}
-        >
-          <FloatingLabelInput label="Report date" defaultValue="09/22/2026" />
-          <DataFreshness onRefresh={() => undefined}>Market data as of Sep 22, 2026, 2:00 PM CST</DataFreshness>
-          <div ref={menuRef} style={{ marginLeft: 'auto' }}>
-            <SplitButton
-              menuLabel="More report actions"
-              menuOpen={reportMenu}
-              onMenuToggle={() => setReportMenu((o) => !o)}
-              menu={
-                <ContextMenu label="Report actions">
-                  <MenuItem onClick={() => setReportMenu(false)}>Validate Report</MenuItem>
-                  <MenuItem onClick={() => setReportMenu(false)}>Preview Report</MenuItem>
-                  <MenuItem onClick={() => setReportMenu(false)}>Finalize Report</MenuItem>
-                  <MenuItem onClick={() => setReportMenu(false)}>Send Report</MenuItem>
-                </ContextMenu>
-              }
-            >
-              Report
-            </SplitButton>
-          </div>
-        </div>
         <PortfolioGrid
           groupByMark
           label="Daily NAV"
