@@ -98,10 +98,12 @@ export function PortfolioGrid({
   // Reading Data Style groups columns with the header's top rule (`mark`) and a `label` on the group's
   // first column, so no separate group-header row is needed. The rule alternates group to group.
   const groupOf = (index: number) => {
-    let start = 0;
+    let start = 0, shown = 0;
     for (let g = 0; g < (groups?.length ?? 0); g++) {
-      const span = groups![g]!.span;
-      if (index < start + span) return { g, first: index === start, label: groups![g]!.label };
+      const { span, label: text } = groups![g]!;
+      // A group with no label (e.g. Status) carries no rule and does not take a colour.
+      if (index < start + span) return text ? { g: shown, first: index === start, label: text } : undefined;
+      if (text) shown++;
       start += span;
     }
     return undefined;
