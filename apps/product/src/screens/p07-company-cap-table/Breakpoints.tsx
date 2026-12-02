@@ -155,6 +155,7 @@ export function Breakpoints({ state, params }: ScreenProps) {
                 value={b === undefined ? '' : usd0.format(b)}
                 onCommit={(t) => ed.update((cur) => cur.map((x, j) => (j === i ? parseNumber(t) : x)))}
                 error={bad.has(i) ? `Must be above Breakpoint ${i}` : null}
+                missing={fresh.includes(i) && b === undefined}
                 readOnly={ctx.readOnly}
               />
             ))}

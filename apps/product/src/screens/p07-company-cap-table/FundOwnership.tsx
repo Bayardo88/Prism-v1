@@ -130,7 +130,7 @@ export function FundOwnership({ state, params }: ScreenProps) {
           </SelectMenu>
         )}
       >
-        <InCellControl type="select" label={label} open={open} onClick={() => setMenu(open ? null : { id: p.id, field })}>
+        <InCellControl type="select" label={label} open={open} missing={isNewPosition(p) && !p[field]} onClick={() => setMenu(open ? null : { id: p.id, field })}>
           {p[field] || undefined}
         </InCellControl>
       </Anchor>
@@ -217,6 +217,7 @@ export function FundOwnership({ state, params }: ScreenProps) {
             value={p.investmentDate ?? ''}
             onCommit={(t) => setField(p.id, { investmentDate: t.trim() || undefined })}
             error={dateError(p)}
+            missing={isNewPosition(p) && !p.investmentDate}
             readOnly={ctx.readOnly}
           />
         ), v('calculated'))}
@@ -225,6 +226,7 @@ export function FundOwnership({ state, params }: ScreenProps) {
             label={`Invested capital in ${p.security || 'new position'}`}
             value={amt(p.investedCapital)}
             onCommit={(t) => setField(p.id, { investedCapital: parseNumber(t) ?? 0 })}
+            missing={isNewPosition(p) && !(p.investedCapital > 0)}
             readOnly={ctx.readOnly || !money.isRecorded}
           />
         ), v('calculated', amt(total((p) => p.investedCapital))))}
@@ -235,6 +237,7 @@ export function FundOwnership({ state, params }: ScreenProps) {
             label={`Shares of ${p.security || 'new position'}`}
             value={num.format(p.shares)}
             onCommit={(t) => setField(p.id, { shares: parseNumber(t) ?? 0, sharesAsConverted: parseNumber(t) ?? 0 })}
+            missing={isNewPosition(p) && !(p.shares > 0)}
             readOnly={ctx.readOnly}
           />
         ), v('calculated', num1.format(total((p) => p.shares))))}

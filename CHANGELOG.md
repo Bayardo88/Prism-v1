@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Missing cells (AI-GUIDE R19).** `GridValueCell`, `InCellControl` and `EditCell` take `missing` / `missingLabel`: a dashed brand outline on a faint tint, announced as "Required". Every new row or column (Cash Flow Ledger, Fund Ownership, Cap Table, Breakpoints, Backsolve) now marks the exact cells the user still has to fill in, alongside the row/column ring.
 - **Daily NAV groups its columns with the header's top rule.** `PortfolioGrid groupByMark` replaces the group-header row with `ColumnHeader mark` (blue, `series-1`, positive, warning, one per group) plus a leading `label` tag, in Reading Data Style. `ColumnHeader mark` gains `'series-1'`.
 - **Data Entry Style (Figma `iHCcSaa9lsv28sgypCFUbM`, page *Data Entry Style*).** New Storybook group *Data / Data Entry Style* (five stories: Valuation Summary, Public Comps,
   Cash Flow Ledger, Income Statement, Cap Table) built from `DataGrid`, `ColumnHeader tone="subtle"`, `RowLabelCell`, `GridValueCell` and `InCellControl`. The product's
