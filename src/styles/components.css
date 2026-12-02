@@ -4122,3 +4122,9 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--reading .scalar-column-header--mark-warning .scalar-column-header__tag { background: var(--color-stroke-warning); }
 .scalar-grid--reading .scalar-column-header--mark-series-1 .scalar-column-header__tag { background: var(--color-chart-series-1); }
 .scalar-grid--reading .scalar-column-header__tag { order: -1; }
+
+/* Missing cell (AI-GUIDE R19): a cell of a new row or column that still has to be filled in. A dashed brand outline on a faint
+ * tint, drawn inside the cell so it never shifts the grid; the dash (not only the colour) and the announced "Required" carry the meaning (R8). */
+.scalar-cell--missing { position: relative; background: var(--color-bg-brand-subtle); }
+.scalar-cell--missing::after { content: ''; position: absolute; inset: 2px; border: 1px dashed var(--color-stroke-brand); border-radius: var(--radius-xs); pointer-events: none; }
+.scalar-cell--missing > .scalar-incell:not(.scalar-incell--open, .scalar-incell--error, :hover) { background-color: transparent; }

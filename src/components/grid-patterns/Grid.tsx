@@ -110,6 +110,14 @@ export interface GridValueCellProps extends CellAttrs {
   errorMessage?: string;
   /** What `state="placeholder"` shows. Default "Enter data". */
   placeholderText?: string;
+  /**
+   * A cell in a row or column the user just created that still has to be filled in (AI-GUIDE R19). It draws a dashed
+   * brand outline on a faint tint and is announced as required, so the user can see *which* cells are missing, not
+   * only that the row or column is pending. Clear it the moment the value is valid.
+   */
+  missing?: boolean;
+  /** What a screen reader hears for a `missing` cell. Default "Required". */
+  missingLabel?: string;
   className?: string;
 }
 
@@ -125,10 +133,11 @@ export interface GridValueCellProps extends CellAttrs {
  * as `children`. `data-state` / `data-kind` expose the state for styling hooks.
  */
 export const GridValueCell = forwardRef<HTMLDivElement, GridValueCellProps>(function GridValueCell(
-  { children, kind = 'calculated', state = 'default', hasComment, commentLabel = 'Has note', errorMessage, placeholderText = 'Enter data', span, style, onClick, className, ...rest },
+  { children, kind = 'calculated', state = 'default', hasComment, commentLabel = 'Has note', errorMessage, placeholderText = 'Enter data', missing, missingLabel = 'Required', span, style, onClick, className, ...rest },
   ref,
 ) {
   const errorId = useId();
+  const missingId = useId();
   const content = state === 'placeholder' ? placeholderText : state === 'not-applicable' ? '—' : children;
   const actionable = onClick && state !== 'not-applicable';
   return (
@@ -136,11 +145,12 @@ export const GridValueCell = forwardRef<HTMLDivElement, GridValueCellProps>(func
       ref={ref}
       role="cell"
       aria-invalid={state === 'error' || undefined}
-      aria-describedby={state === 'error' && errorMessage ? errorId : undefined}
-      title={state === 'error' ? errorMessage : undefined}
+      aria-describedby={cx(state === 'error' && errorMessage && errorId, missing && missingId) || undefined}
+      title={state === 'error' ? errorMessage : missing ? missingLabel : undefined}
       data-state={state}
       data-kind={kind}
-      className={cx('scalar-value-cell', `scalar-value-cell--${kind}`, `scalar-value-cell--${state}`, className)}
+      data-missing={missing || undefined}
+      className={cx('scalar-value-cell', `scalar-value-cell--${kind}`, `scalar-value-cell--${state}`, missing && 'scalar-cell--missing', className)}
       style={spanStyle(span, style)}
       {...rest}
     >
@@ -153,6 +163,7 @@ export const GridValueCell = forwardRef<HTMLDivElement, GridValueCellProps>(func
       )}
       {state === 'not-applicable' && <VisuallyHidden>Not applicable</VisuallyHidden>}
       {state === 'error' && errorMessage && <VisuallyHidden id={errorId}>{errorMessage}</VisuallyHidden>}
+      {missing && <VisuallyHidden id={missingId}>{missingLabel}</VisuallyHidden>}
       {hasComment && <span className="scalar-value-cell__flag" aria-label={commentLabel} role="img" />}
     </div>
   );
@@ -178,6 +189,10 @@ export interface InCellControlProps extends Omit<ButtonHTMLAttributes<HTMLButton
   open?: boolean;
   /** Accessible name of the field ("Security type"); the current value is appended to it. */
   label: string;
+  /** Still to be filled in on a new row or column (AI-GUIDE R19): dashed brand outline, announced as required. */
+  missing?: boolean;
+  /** What a screen reader hears for a `missing` control. Default "Required". */
+  missingLabel?: string;
   className?: string;
 }
 
@@ -193,16 +208,17 @@ export interface InCellControlProps extends Omit<ButtonHTMLAttributes<HTMLButton
  * button. Focus return after the popup closes is the popup owner's job.
  */
 export const InCellControl = forwardRef<HTMLButtonElement, InCellControlProps>(function InCellControl(
-  { type, children, open, label, state = 'default', errorMessage, span, style, className, ...rest },
+  { type, children, open, label, state = 'default', errorMessage, missing, missingLabel = 'Required', span, style, className, ...rest },
   ref,
 ) {
   const ids = useId();
   const labelId = `${ids}-label`;
   const valueId = `${ids}-value`;
   const errorId = `${ids}-error`;
+  const missingId = `${ids}-missing`;
   const value = children ?? (type === 'select' ? 'Select option' : type === 'date' ? 'Select date' : 'USD');
   return (
-    <div role="cell" className="scalar-incell-cell" style={spanStyle(span, style)}>
+    <div role="cell" className={cx('scalar-incell-cell', missing && 'scalar-cell--missing')} data-missing={missing || undefined} style={spanStyle(span, style)}>
       <button
         ref={ref}
         type="button"
@@ -210,8 +226,8 @@ export const InCellControl = forwardRef<HTMLButtonElement, InCellControlProps>(f
         aria-expanded={open}
         aria-labelledby={`${labelId} ${valueId}`}
         aria-invalid={state === 'error' || undefined}
-        aria-describedby={state === 'error' && errorMessage ? errorId : undefined}
-        title={state === 'error' ? errorMessage : undefined}
+        aria-describedby={cx(state === 'error' && errorMessage && errorId, missing && missingId) || undefined}
+        title={state === 'error' ? errorMessage : missing ? missingLabel : undefined}
         className={cx('scalar-incell', `scalar-incell--${type}`, open && 'scalar-incell--open', state === 'error' && 'scalar-incell--error', className)}
         {...rest}
       >
@@ -223,6 +239,7 @@ export const InCellControl = forwardRef<HTMLButtonElement, InCellControlProps>(f
         {type === 'select' && <Icon size="xs" tone="inherit" className={cx(open && 'scalar-rotate-180')}><ChevronDown /></Icon>}
         {type === 'date' && <Icon size="s" tone="inherit"><Calendar /></Icon>}
         {state === 'error' && errorMessage && <VisuallyHidden id={errorId}>{errorMessage}</VisuallyHidden>}
+        {missing && <VisuallyHidden id={missingId}>{missingLabel}</VisuallyHidden>}
       </button>
     </div>
   );

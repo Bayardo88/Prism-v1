@@ -289,6 +289,7 @@ export function Backsolve({ state, params }: ScreenProps) {
                 value={pct1(x.weight)}
                 onCommit={(t) => setMethod(x.id, { weight: parseNumber(t) ?? 0 })}
                 error={m.showErrors && weights ? weights.message : null}
+                missing={fresh.has(x.id) && x.weight === 0}
               />
             )),
             <GridValueCell state={m.showErrors && weights ? 'error' : 'default'} errorMessage={m.showErrors && weights ? weights.message : undefined}>
@@ -325,12 +326,12 @@ export function Backsolve({ state, params }: ScreenProps) {
                   <RowLabelCell>{t.security}</RowLabelCell>
                 ) : (
                   <Anchor align="left" menu={menuOf(key, 'Security', securities, t.security, (v) => setSecurity(t.id, v))}>
-                    <InCellControl type="select" label="Security" open={m.menu === key} onClick={() => toggleMenu(key)}>
+                    <InCellControl type="select" label="Security" open={m.menu === key} missing={fresh.has(t.id)} onClick={() => toggleMenu(key)}>
                       {t.security ?? 'Select Security'}
                     </InCellControl>
                   </Anchor>
                 )}
-                <GridValueCell kind="editable" state={err ? 'error' : 'default'} errorMessage={err ? 'Enter the shares for this security' : undefined}>
+                <GridValueCell kind="editable" state={err ? 'error' : 'default'} errorMessage={err ? 'Enter the shares for this security' : undefined} missing={fresh.has(t.id) && t.shares === undefined}>
                   <InlineEdit
                     label={`Shares of ${t.security ?? 'target security'}`}
                     placeholder="Enter data"
