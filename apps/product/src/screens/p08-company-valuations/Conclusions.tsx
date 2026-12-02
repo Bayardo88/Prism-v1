@@ -33,14 +33,14 @@ export function Conclusions({ params }: ScreenProps) {
           const absent: Absence | undefined = c.concluded ? undefined : 'not-calculated';
           const show = (v: number | undefined, f: (n: number) => string) => displayValue(v, f, absent);
           return (
-          <DataGrid entry
+          <DataGrid reading
             key={c.entity}
             label={`${c.entity} conclusions`}
             style={{ width: '70%' }}
             head={
               <>
-                <ColumnHeader tone="subtle" grow={1.6}>{c.entity}</ColumnHeader>
-                {HEADERS.map((h) => <ColumnHeader tone="subtle" key={h} numeric>{h}</ColumnHeader>)}
+                <ColumnHeader grow={1.6}>{c.entity}</ColumnHeader>
+                {HEADERS.map((h) => <ColumnHeader key={h} numeric>{h}</ColumnHeader>)}
               </>
             }
           >
