@@ -8,21 +8,20 @@
  */
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import {
-  Banner, Button, Chip, Text, ContextMenu, DataGrid, GridColumnDivider, ColumnHeader, GridValueCell, Icon, InCellControl,
-  MenuItem, Row, RowLabelCell, SelectMenu, SelectMenuOption, SplitButton, color, icons, space, type ValueKind,
+  Banner, Button, ContextMenu, DataGrid, GridColumnDivider, ColumnHeader, GridValueCell, Icon, InCellControl,
+  MenuItem, Row, RowLabelCell, SelectMenu, SelectMenuOption, SplitButton, icons, type ValueKind,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { companyById, num, usd, type Company } from '../../data/fixtures.js';
 import { CapTableLayout } from './CapTableLayout.js';
 import { Anchor, pinnedTracks } from './Anchor.js';
 import {
-  entitiesFor, fundNameOf, fundsFor, positionSecuritiesFor, positionsFor, securitiesFor, type Position,
+  entitiesFor, fundsFor, positionSecuritiesFor, positionsFor, securitiesFor, type Position,
 } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
 import { parseNumber, transactionDateIssue } from '../../domain/validation.js';
 import { fullyDiluted, shareOf, sum } from '../../domain/illustrative-calcs.js';
-import { usFromIso } from '../../domain/model.js';
 import { ABSENCE_LABEL } from '../../domain/display.js';
 import { EditCell } from '../../shell/EditCell.js';
 import { useMoney } from '../../shell/displayUnit.js';
@@ -37,19 +36,6 @@ type Field = 'security' | 'entity' | 'fund';
 const NOT_ENTERED = ABSENCE_LABEL['not-entered'];
 const NOT_CALCULATED = ABSENCE_LABEL['not-calculated'];
 const num1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-function FilterBand({ children }: { children: ReactNode }) {
-  return (
-    <div
-      style={{
-        display: 'flex', gap: space.s, flexWrap: 'wrap', padding: space.s,
-        background: color.bg.surface, border: `1px solid ${color.stroke.divider}`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
 
 export function FundOwnership({ state, params }: ScreenProps) {
   const company = companyById(params.companyId);
@@ -181,15 +167,6 @@ export function FundOwnership({ state, params }: ScreenProps) {
       {ed.showErrors && (
         <Banner tone="negative" title="To save, correct the highlighted dates. A transaction cannot be dated after the measurement date." issues={ed.issues} />
       )}
-      {/* P4: Fund Ownership versions are paired 1:1 with Cap Table versions (DOC). */}
-      <Text step="s" tone="secondary">
-        {`${ctx.ownership.name} · paired with ${ctx.capTable.name} · measurement ${usFromIso(measurementIso)}`}
-      </Text>
-      <FilterBand><Chip styleVariant="info" size="l">{fundNameOf(company)}</Chip></FilterBand>
-      <FilterBand>
-        {options.security.map((s) => <Chip key={s} styleVariant="info" size="l">{s}</Chip>)}
-      </FilterBand>
-
       <DataGrid entry
         label="Fund ownership"
         columns={pinnedTracks(positions.length)}
