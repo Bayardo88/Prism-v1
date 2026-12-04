@@ -15,7 +15,9 @@ For product screens (`apps/product`) also read
 **[docs/product/domain-logic.md](docs/product/domain-logic.md)**, the domain
 contract (AI-GUIDE §11, rules P1–P10). It covers measurement vs market date,
 versions and Cap Table ↔ Fund Ownership pairing, draft vs published, and empty vs
-zero. Formulas never go in UI code.
+zero. Formulas never go in UI code. The rules live in code in `apps/product/src/domain`
+(one import, `domain/index.ts`); the map is
+**[docs/product/business-logic-layer.md](docs/product/business-logic-layer.md)**.
 
 ## Building a screen
 

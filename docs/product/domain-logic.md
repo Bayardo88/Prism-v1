@@ -3,7 +3,8 @@
 Read this before you build or change any product screen. [`AI-GUIDE.md`](../../AI-GUIDE.md) says how a screen
 **looks**: tokens, components, R1–R15. This file says what a screen **means**: which firm, company, date and
 version a number belongs to, when a value exists, and what an action changes. The short form of these rules
-is [AI-GUIDE §11](../../AI-GUIDE.md#11-product-logic-rules) (P1–P10).
+is [AI-GUIDE §11](../../AI-GUIDE.md#11-product-logic-rules) (P1–P10). Where each rule lives in code, and how a new
+page uses it, is [`business-logic-layer.md`](business-logic-layer.md).
 
 **Source.** This contract is condensed from the *Scalar Product Logic & AI Agent Guide*, which was built from
 the 2025 training sessions S01–S13. The full guide is in [`training-notes-2025/`](training-notes-2025) and keeps
