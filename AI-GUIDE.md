@@ -21,7 +21,9 @@ body slot and the docked drawer, and you only supply the content. Read
 writing any page.
 
 **Building a product screen? Read §11 too.** It sets the product-logic rules (P1–P10): which date and version a
-value belongs to, why empty is not zero, and why maths never goes in the UI.
+value belongs to, why empty is not zero, and why maths never goes in the UI. The rules live in code in
+`apps/product/src/domain`; import them from `domain/index.ts` and read
+[`docs/product/business-logic-layer.md`](docs/product/business-logic-layer.md) for the map.
 
 ---
 
