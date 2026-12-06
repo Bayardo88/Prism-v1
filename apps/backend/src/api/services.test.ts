@@ -99,6 +99,25 @@ describe('waterfall and returns', () => {
       for (const p of b.payouts) if (p.amount.kind === 'value') expect(p.amount.value, `${r.id} ${p.name}`).toBeGreaterThanOrEqual(-1e-6);
     }
   });
+  it('the exit sheet: EV = equity + debt − cash, firm proceeds = the funds\' proceeds added up, ownership as a fraction', () => {
+    for (const r of records.filter((x) => x.status === 'active' && x.id !== 'abc-co').filter((_, i) => i % 4 === 0)) {
+      const b = get(`/api/companies/${r.id}/waterfall`).body as Any;
+      expect(val(b.enterpriseValue), r.id).toBeCloseTo(val(b.equity) + val(b.debt) - val(b.cash), 3);
+      expect(val(b.firmProceeds), r.id).toBeCloseTo(b.returns.reduce((t: number, f: Any) => t + val(f.proceeds), 0), 3);
+      for (const f of b.returns) { expect(val(f.ownership)).toBeGreaterThan(0); expect(val(f.ownership)).toBeLessThanOrEqual(1); }
+    }
+    // Cohesity: equity 153,100,000 + debt 20,000,000 − cash 8,000,000 = 165,100,000 (the weighted EV of its valuation)
+    const c = get('/api/companies/cohesity/waterfall').body as Any;
+    expect(val(c.enterpriseValue)).toBe(165_100_000);
+    expect(val(c.cash)).toBe(8_000_000);
+    expect(val(c.debt)).toBe(20_000_000);
+  });
+  it('a company with no valuation has no firm proceeds either: not calculated, not 0', () => {
+    const b = get('/api/companies/abc-co/waterfall').body as Any;
+    expect(b.firmProceeds).toMatchObject({ absence: 'not-calculated' });
+    expect(b.enterpriseValue).toMatchObject({ absence: 'not-calculated' });
+    expect(val(b.cash)).toBeGreaterThan(0); // cash and debt are inputs, always known
+  });
   it('the data exercises the waterfall: conversion, option exercise, and some funds below cost', () => {
     let converted = 0; let kept = 0; let exercised = 0; let belowCost = 0; let funds = 0;
     for (const r of records.filter((x) => x.status === 'active' && x.id !== 'abc-co')) {

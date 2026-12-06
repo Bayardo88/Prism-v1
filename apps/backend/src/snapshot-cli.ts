@@ -3,12 +3,12 @@
  * can render the same screens where no API can run (the Netlify demo, read only).
  *
  *   apps/product/snapshot/manifest.json
- *   apps/product/snapshot/companies/<id>/valuation-summary.json
+ *   apps/product/snapshot/companies/<id>/{valuation-summary,financials,cap-table,waterfall,documents,audit-log,daily-nav}.json
+ *   apps/product/snapshot/firm/{audit-log,users,comp-groups}.json
  *
  * Built from a fresh in-memory database, never from a developer's edited file, so the
  * snapshot is reproducible. Every file is the exact body the API returns for the demo
- * analyst. Only companies that have a valuation are written; the rest read as "not found",
- * as they do from the API.
+ * analyst. A response the API answers 404 to is not written, so it reads as "not found" here too.
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,17 +26,38 @@ const db = openMemory();
 seed(db);
 rmSync(OUT, { recursive: true, force: true });
 
-const ids = (db.prepare('SELECT DISTINCT company_id AS id FROM valuations ORDER BY company_id').all() as unknown as Array<{ id: string }>).map((r) => r.id);
-for (const id of ids) {
-  const r = handle(db, { method: 'GET', path: `/api/companies/${id}/valuation-summary`, headers: { 'x-principal': 'analyst' } });
-  if (r.status !== 200) throw new Error(`snapshot of ${id} answered ${r.status}`);
-  const dir = join(OUT, 'companies', id);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'valuation-summary.json'), `${JSON.stringify(r.body, null, 2)}\n`);
+const ask = (path: string, principal = 'analyst') => handle(db, { method: 'GET', path, headers: { 'x-principal': principal } });
+const write = (file: string, body: unknown) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(body)}\n`);
+};
+
+// Per company: every response the product reads. A 404 (no valuation, no daily NAV) writes no file, so the
+// static repository answers "not found", as the API does.
+const PER_COMPANY = ['valuation-summary', 'financials', 'cap-table', 'waterfall', 'documents', 'audit-log', 'daily-nav'];
+const companyIds = (db.prepare('SELECT id FROM companies ORDER BY id').all() as unknown as Array<{ id: string }>).map((r) => r.id);
+const ids: string[] = [];
+let files = 0;
+for (const id of companyIds) {
+  for (const name of PER_COMPANY) {
+    const r = ask(`/api/companies/${id}/${name}`);
+    if (r.status === 404) continue;
+    if (r.status !== 200) throw new Error(`snapshot of ${id}/${name} answered ${r.status}`);
+    write(join(OUT, 'companies', id, `${name}.json`), r.body);
+    files++;
+    if (name === 'valuation-summary') ids.push(id);
+  }
+}
+// Firm level, as the roles that may see them.
+for (const [name, path, principal] of [['audit-log', '/api/audit-log', 'analyst'], ['users', '/api/users', 'firm-admin'], ['comp-groups', '/api/comp-groups', 'analyst']] as const) {
+  const r = ask(path, principal);
+  if (r.status !== 200) throw new Error(`snapshot of ${name} answered ${r.status}`);
+  write(join(OUT, 'firm', `${name}.json`), r.body);
+  files++;
 }
 mkdirSync(OUT, { recursive: true });
 writeFileSync(
   join(OUT, 'manifest.json'),
   `${JSON.stringify({ snapshotVersion: SNAPSHOT_VERSION, engineVersion: ENGINE_VERSION, schemaVersion: SCHEMA_VERSION, asOf: AS_OF_DATE, companies: ids }, null, 2)}\n`,
 );
-console.log(`snapshot: ${ids.length} company valuation(s) → ${OUT}`);
+console.log(`snapshot: ${files} files, ${ids.length} valuations → ${OUT}`);

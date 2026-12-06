@@ -65,13 +65,19 @@ export interface CapTableDto {
 /* ---- Waterfall and returns ----------------------------------------------------------------------- */
 
 export interface PayoutDto { securityId: string; name: string; amount: Value; perShare: Value }
-export interface FundReturnDto { fundId: string; fundName: string; invested: Value; proceeds: Value; moic: Value; irr: Value }
+export interface FundReturnDto { fundId: string; fundName: string; invested: Value; proceeds: Value; moic: Value; irr: Value; /** As-converted shares over total fully diluted shares. */ ownership: Value }
 export interface WaterfallDto {
   company: { id: string; name: string; currency: string };
   asOf: string;
   /** The equity value distributed: the weighted equity of the valuation, or the `equity` you asked for. */
   equity: Value;
   equitySource: 'valuation' | 'requested';
+  /** Exit enterprise value = equity + debt − cash, with cash and debt from the LTM balance sheet. */
+  enterpriseValue: Value;
+  cash: Value;
+  debt: Value;
+  /** What all the firm's funds receive in total. */
+  firmProceeds: Value;
   payouts: PayoutDto[];
   commonPerShare: Value;
   converted: string[];

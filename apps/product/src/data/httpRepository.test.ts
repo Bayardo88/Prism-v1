@@ -63,6 +63,18 @@ describe('http repository', () => {
     const { repo } = make((async () => json(404, {})) as typeof fetch);
     expect(await repo.valuations.summary('x')).toMatchObject({ ok: false, problem: { kind: 'not-found' } });
   });
+  it('asks for each company and firm read at its own address, with the requested equity value if any', async () => {
+    const f = vi.fn(async () => json(200, {}));
+    const { repo } = make(f as unknown as typeof fetch);
+    await repo.company.financials('a b'); await repo.company.capTable('a'); await repo.company.waterfall('a'); await repo.company.waterfall('a', 5);
+    await repo.company.documents('a'); await repo.company.auditLog('a'); await repo.company.dailyNav('a');
+    await repo.firm.auditLog(); await repo.firm.users(); await repo.firm.compGroups(); await repo.valuations.approach('v', 'x');
+    expect(f.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+      '/api/companies/a%20b/financials', '/api/companies/a/cap-table', '/api/companies/a/waterfall', '/api/companies/a/waterfall?equity=5',
+      '/api/companies/a/documents', '/api/companies/a/audit-log', '/api/companies/a/daily-nav',
+      '/api/audit-log', '/api/users', '/api/comp-groups', '/api/valuations/v/approaches/x',
+    ]);
+  });
   it('sends writes as JSON PATCH', async () => {
     const f = vi.fn(async () => json(200, { valuation: { id: 'v' } }));
     const { repo } = make(f as unknown as typeof fetch);

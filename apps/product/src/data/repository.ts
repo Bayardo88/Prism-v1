@@ -18,7 +18,8 @@
  */
 import {
   can, fail, ok, visibleTo,
-  type ApproachPatch, type Principal, type Result, type ScenarioPatch, type Target, type ValuationSummaryDto,
+  type ApproachDetailDto, type ApproachPatch, type AuditEntryDto, type CapTableDto, type CompGroupDto, type DocumentDto, type FinancialsDto,
+  type NavPointDto, type Principal, type Result, type ScenarioPatch, type Target, type UserDto, type ValuationSummaryDto, type WaterfallDto,
 } from '../../../core/build/index.js';
 import { db as seedDb, type CompanyRecord, type FundRecord } from './db.js';
 
@@ -44,8 +45,27 @@ export interface ProductRepository {
    */
   valuations: {
     summary(companyId: string): Promise<Result<ValuationSummaryDto>>;
+    approach(valuationId: string, approachId: string): Promise<Result<ApproachDetailDto>>;
     updateApproach(valuationId: string, approachId: string, patch: ApproachPatch): Promise<Result<ValuationSummaryDto>>;
     updateScenario(valuationId: string, scenarioId: string, patch: ScenarioPatch): Promise<Result<ValuationSummaryDto>>;
+  };
+  /**
+   * Per-company data derived by the backend engine. Every figure is a `Value`. A company the backend has no data
+   * for is `not-found`; the memory repository has none of it.
+   */
+  company: {
+    financials(companyId: string): Promise<Result<FinancialsDto>>;
+    capTable(companyId: string): Promise<Result<CapTableDto>>;
+    /** At the valuation's weighted equity, or at `equity` where the backend can compute it (the read-only demo cannot). */
+    waterfall(companyId: string, equity?: number): Promise<Result<WaterfallDto>>;
+    documents(companyId: string): Promise<Result<DocumentDto[]>>;
+    auditLog(companyId: string): Promise<Result<AuditEntryDto[]>>;
+    dailyNav(companyId: string): Promise<Result<NavPointDto[]>>;
+  };
+  firm: {
+    auditLog(): Promise<Result<AuditEntryDto[]>>;
+    users(): Promise<Result<UserDto[]>>;
+    compGroups(): Promise<Result<CompGroupDto[]>>;
   };
 }
 
@@ -64,6 +84,9 @@ export interface MemoryRepositoryOptions {
 }
 
 const wait = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/** The in-memory repository has none of the backend's derived data. */
+const absentFromMemory = async (): Promise<Result<never>> => fail('not-found', 'The in-memory data has none of the backend\'s derived data.');
 
 export function createMemoryRepository(opts: MemoryRepositoryOptions): ProductRepository {
   const { firmId, principal, delayMs = 0, source = seedDb } = opts;
@@ -100,11 +123,14 @@ export function createMemoryRepository(opts: MemoryRepositoryOptions): ProductRe
         return ok(c);
       },
     },
+    company: {
+      financials: absentFromMemory, capTable: absentFromMemory, waterfall: absentFromMemory,
+      documents: absentFromMemory, auditLog: absentFromMemory, dailyNav: absentFromMemory,
+    },
+    firm: { auditLog: absentFromMemory, users: absentFromMemory, compGroups: absentFromMemory },
     valuations: {
-      async summary() {
-        await wait(delayMs);
-        return fail('not-found', 'The in-memory data has no backend valuations.');
-      },
+      summary: absentFromMemory,
+      approach: absentFromMemory,
       async updateApproach() {
         return fail('forbidden', 'Editing needs the backend. Start it with: npm run dev:full');
       },

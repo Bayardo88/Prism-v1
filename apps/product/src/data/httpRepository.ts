@@ -73,8 +73,22 @@ export function createHttpRepository(opts: HttpRepositoryOptions): ProductReposi
   return {
     funds: base.funds,
     companies: base.companies,
+    company: {
+      financials: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/financials`),
+      capTable: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/cap-table`),
+      waterfall: (id, equity) => call('GET', `/api/companies/${encodeURIComponent(id)}/waterfall${equity === undefined ? '' : `?equity=${encodeURIComponent(String(equity))}`}`),
+      documents: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/documents`),
+      auditLog: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/audit-log`),
+      dailyNav: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/daily-nav`),
+    },
+    firm: {
+      auditLog: () => call('GET', '/api/audit-log'),
+      users: () => call('GET', '/api/users'),
+      compGroups: () => call('GET', '/api/comp-groups'),
+    },
     valuations: {
       summary: (companyId) => call('GET', `/api/companies/${encodeURIComponent(companyId)}/valuation-summary`),
+      approach: (v, a) => call('GET', `/api/valuations/${encodeURIComponent(v)}/approaches/${encodeURIComponent(a)}`),
       updateApproach: (v, a, patch) => call('PATCH', `/api/valuations/${encodeURIComponent(v)}/approaches/${encodeURIComponent(a)}`, patch),
       updateScenario: (v, s, patch) => call('PATCH', `/api/valuations/${encodeURIComponent(v)}/scenarios/${encodeURIComponent(s)}`, patch),
     },

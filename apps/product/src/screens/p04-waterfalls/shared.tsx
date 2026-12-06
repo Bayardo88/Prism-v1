@@ -31,20 +31,23 @@ export function scenarioFor(company: Company | undefined): { columns: ScenarioCo
       rateLabel: 'USD · ($) Millions',
       columns: [{
         key: 'input', currency: 'USD', symbol: '$', editable: true, exitDate: EXIT_DATE,
-        fxRate: 0, exitEnterpriseValue: 0, cash: 0, debt: 0, ownershipPct: 0,
+        fxRate: 0, exitEnterpriseValue: 0, cash: 0, debt: 0, exitEquityValue: 0, firmProceeds: 0,
       }],
     };
   }
   const m = (v: number) => Math.round(v / 1e5) / 10;
   const base = {
     company: company.name, capTableDate: company.asOf, capTable: 'Primary Captable', exitDate: EXIT_DATE,
-    ownershipPct: company.ownershipPct,
   };
-  const figures = (k: number) => ({
-    exitEnterpriseValue: m(company.equityValue) * k,
-    cash: m(company.revenueLtm * 0.1) * k,
-    debt: m(Math.max(0, company.ebitdaLtm) * 1.5) * k,
-  });
+  // Local fallback only, used where the backend has no data for the company. The backend's engine supplies these
+  // figures everywhere else (useScenario); this arithmetic goes when the fallback does.
+  const figures = (k: number) => {
+    const ev = m(company.equityValue) * k;
+    const cash = m(company.revenueLtm * 0.1) * k;
+    const debt = m(Math.max(0, company.ebitdaLtm) * 1.5) * k;
+    const equity = ev + cash - debt;
+    return { exitEnterpriseValue: ev, cash, debt, exitEquityValue: equity, firmProceeds: (Math.max(0, equity) * company.ownershipPct) / 100 };
+  };
   const fx = REPORTING[company.id];
   if (!fx) {
     return {

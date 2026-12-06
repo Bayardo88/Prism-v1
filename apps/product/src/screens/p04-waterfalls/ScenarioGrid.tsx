@@ -14,6 +14,10 @@ import { useMoney } from '../../shell/displayUnit.js';
 import {
   Chip, ColumnHeader, DataGrid, GridValueCell, InCellControl, Row, RowLabelCell, space, zIndex,
 } from '@scalar/design-system';
+import { ABSENCE_LABEL, type Absence } from '../../domain/index.js';
+
+/** A figure in millions, or the reason there is none (P5): never a 0 standing in for a gap. */
+export type Figure = number | Absence;
 
 export interface ScenarioColumn {
   key: string;
@@ -27,12 +31,12 @@ export interface ScenarioColumn {
   capTable?: string;
   exitDate: string;
   fxRate: number;
-  /** Figures in millions of `currency`. */
-  exitEnterpriseValue: number;
-  cash: number;
-  debt: number;
-  /** Firm's share of exit equity, %. */
-  ownershipPct: number;
+  /** Figures in millions of `currency`. The sheet only shows them; the engine (or the local fallback) derived them. */
+  exitEnterpriseValue: Figure;
+  cash: Figure;
+  debt: Figure;
+  exitEquityValue: Figure;
+  firmProceeds: Figure;
 }
 
 export interface ScenarioGridProps {
@@ -59,7 +63,8 @@ export function ScenarioGrid({
   // converts to the display currency; a reporting-currency column (NIO, EUR) keeps
   // its own currency and only rescales.
   const fmt = useMoney('Millions');
-  const money = (col: ScenarioColumn, v: number) => (col.currency === 'USD' ? fmt.format(v) : fmt.scaleOnly(v, col.symbol));
+  const money = (col: ScenarioColumn, v: Figure) =>
+    (typeof v === 'string' ? ABSENCE_LABEL[v] : col.currency === 'USD' ? fmt.format(v) : fmt.scaleOnly(v, col.symbol));
   const unitChip = band && band.unit.replace(/Hundreds|Thousands|Millions/, fmt.unit);
   const pick = (col: ScenarioColumn, name: string, value: string | undefined, type: 'select' | 'date' = 'select') =>
     col.editable
@@ -85,8 +90,6 @@ export function ScenarioGrid({
       {columns.map(render)}
     </Row>
   );
-
-  const equity = (c: ScenarioColumn) => c.exitEnterpriseValue + c.cash - c.debt;
 
   const companyRow = () => (
     <Row key="Company" zebra={n++ % 2 === 1}>
@@ -125,8 +128,8 @@ export function ScenarioGrid({
         {row('Exit Enterprise Value', (c) => <GridValueCell key={c.key} kind="editable">{money(c, c.exitEnterpriseValue)}</GridValueCell>)}
         {row('Plus Cash', (c) => <GridValueCell key={c.key} kind="sourced">{money(c, c.cash)}</GridValueCell>, 'child')}
         {row('Less Debt', (c) => <GridValueCell key={c.key} kind="sourced">{money(c, c.debt)}</GridValueCell>, 'child')}
-        {row('Exit Equity Value', (c) => <GridValueCell key={c.key} kind="editable">{money(c, equity(c))}</GridValueCell>)}
-        {row('Firm Total Exit Proceeds', (c) => <GridValueCell key={c.key} kind="total">{money(c, (Math.max(0, equity(c)) * c.ownershipPct) / 100)}</GridValueCell>, 'total')}
+        {row('Exit Equity Value', (c) => <GridValueCell key={c.key} kind="editable">{money(c, c.exitEquityValue)}</GridValueCell>)}
+        {row('Firm Total Exit Proceeds', (c) => <GridValueCell key={c.key} kind="total">{money(c, c.firmProceeds)}</GridValueCell>, 'total')}
       </DataGrid>
       {companyOpen && companyPicker && anchor && (
         <div style={{ position: 'absolute', top: anchor.top, left: anchor.left, zIndex: zIndex.overlay }}>{companyPicker}</div>

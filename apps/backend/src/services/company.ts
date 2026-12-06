@@ -14,6 +14,7 @@ import { growth, incomeStatement, interpolateTrailing } from '../engine/financia
 import { xirr, moic } from '../engine/returns.js';
 import { waterfall, type WfSecurity } from '../engine/waterfall.js';
 import { company, periodsOf } from './data.js';
+import { plus, minus } from '../engine/financials.js';
 import { valuationSummary } from './valuations.js';
 
 export function financials(db: Db, p: Principal, companyId: string): Result<FinancialsDto> {
@@ -130,10 +131,18 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
     equity = v.ok ? v.data.weightedEquity : absent('not-calculated', 'the company has no valuation');
   }
 
-  const base: Omit<WaterfallDto, 'payouts' | 'commonPerShare' | 'converted' | 'exercised' | 'returns' | 'equity'> = {
+  const ltm = periodsOf(db, companyId).find((x) => x.kind === 'LTM');
+  const cash = fromNumber(ltm?.cash ?? null);
+  const debt = fromNumber(ltm?.debt ?? null);
+  const enterpriseValue = minus(plus(equity, debt), cash);
+  const base: Omit<WaterfallDto, 'payouts' | 'commonPerShare' | 'converted' | 'exercised' | 'returns' | 'equity' | 'firmProceeds'> = {
     company: { id: c.data.id, name: c.data.name, currency: c.data.currency }, asOf: c.data.as_of, equitySource: source,
+    enterpriseValue, cash, debt,
   };
-  if (!isValue(equity)) return ok({ ...base, equity, payouts: [], commonPerShare: absent('not-calculated', 'no equity value'), converted: [], exercised: [], returns: [] });
+  if (!isValue(equity)) {
+    const none = absent('not-calculated', 'no equity value');
+    return ok({ ...base, equity, firmProceeds: none, payouts: [], commonPerShare: none, converted: [], exercised: [], returns: [] });
+  }
 
   // Securities that take part: common, preferred (with PIK shares), options and warrants. Unissued options and notes do not.
   const wf: WfSecurity[] = [];
@@ -172,6 +181,8 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
   const holds = holdingsOf(db, companyId);
   const byFund = new Map<string, HoldRow[]>();
   for (const h of holds) byFund.set(h.fund_id, [...(byFund.get(h.fund_id) ?? []), h]);
+  const table = engineCapTable(inputs, c.data.as_of);
+  const fdOf = new Map(inputs.map((x, i) => [x.id, table.rows[i]!.fullyDiluted]));
   const returns: FundReturnDto[] = [...byFund.entries()].map(([fundId, hs]) => {
     const invested = hs.reduce((t, h) => t + h.invested, 0);
     const proceeds = hs.reduce((t, h) => {
@@ -179,14 +190,21 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
       const a = amount.get(h.security_id);
       return n && a !== undefined ? t + (h.shares / n) * a : t;
     }, 0);
+    const asConverted = hs.reduce((t, h) => {
+      const fd = fdOf.get(h.security_id);
+      const sec = rows.find((x) => x.id === h.security_id);
+      return fd && isValue(fd) && sec?.shares ? t + (h.shares / sec.shares) * fd.value : t;
+    }, 0);
     return {
       fundId, fundName: hs[0]!.fund_name, invested: value(invested), proceeds: value(proceeds), moic: moic(value(proceeds), value(invested)),
       irr: xirr([...hs.map((h) => ({ date: h.invested_on, amount: -h.invested })), { date: c.data.as_of, amount: proceeds }]),
+      ownership: fundOwnership(value(asConverted), table.totalFullyDiluted),
     };
   });
+  const firmProceeds = value(returns.reduce((t, f) => t + (f.proceeds as { value: number }).value, 0));
 
   return ok({
-    ...base, equity, payouts, commonPerShare: value(r.commonPerShare), converted: r.converted, exercised: r.exercised, returns,
+    ...base, equity, firmProceeds, payouts, commonPerShare: value(r.commonPerShare), converted: r.converted, exercised: r.exercised, returns,
   });
 }
 

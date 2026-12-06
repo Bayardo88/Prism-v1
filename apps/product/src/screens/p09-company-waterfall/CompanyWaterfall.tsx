@@ -15,7 +15,9 @@ import { CompanyLayout } from '../../shell/CompanyLayout.js';
 import { ToolbarAi, ToolbarCurrency, ToolbarSave, ToolbarTableTools } from '../../shell/Toolbar.js';
 import { CompanyActions } from '../p06-company-summary-financials/CompanyChrome.js';
 import { ScenarioGrid } from '../p04-waterfalls/ScenarioGrid.js';
-import { CreateViewModal, WATERFALL_DOCK, scenarioFor, waterfallDockPanels } from '../p04-waterfalls/shared.js';
+import { CreateViewModal, WATERFALL_DOCK, waterfallDockPanels } from '../p04-waterfalls/shared.js';
+import { useScenario } from '../p04-waterfalls/useScenario.js';
+import { ConnectionBanner } from '../../shell/ConnectionBanner.js';
 import { useDismiss } from '../p04-waterfalls/useDismiss.js';
 import { BreakpointModeNote } from '../../shell/BreakpointModeNote.js';
 
@@ -25,7 +27,7 @@ export function CompanyWaterfall({ state, params }: ScreenProps) {
   const [view, setView] = useState(state === 'saved-view' ? 'test' : 'Current');
   const [creating, setCreating] = useState(state === 'create-view');
   const [menuFor, setMenuFor] = useState<string | undefined>();
-  const { columns, band } = scenarioFor(company);
+  const { columns, band, fromBackend, error } = useScenario(company);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenuFor(undefined), []);
@@ -85,6 +87,7 @@ export function CompanyWaterfall({ state, params }: ScreenProps) {
         />
       }
     >
+      {(fromBackend || error?.kind === 'unavailable') && <ConnectionBanner hasData={fromBackend} />}
       <BreakpointModeNote company={company} />
       <div style={{ display: 'flex', gap: space.m }}>
         <ScenarioGrid
