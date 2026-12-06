@@ -8,6 +8,7 @@ import { selectedMultiple, multiple, statistics, type Selection } from '../engin
 import { dcf, wacc } from '../engine/dcf.js';
 import { buildDcfInput, type DcfParams } from '../engine/dcfBuild.js';
 import { company, periodsOf, subjectMetrics } from './data.js';
+import { financialRow } from './versions.js';
 
 interface ApproachRow extends DcfParams {
   id: string; valuation_id: string; type: string; name: string; calibrated: number;
@@ -22,7 +23,7 @@ export function approachDetail(db: Db, p: Principal, valuationId: string, approa
   const c = company(db, p, v.company_id);
   if (!c.ok) return c;
 
-  const periods = periodsOf(db, v.company_id);
+  const periods = periodsOf(db, v.company_id, financialRow(db, v.company_id, v.measurement_date)?.uid);
   const subject = subjectMetrics(periods);
   const comps = db.prepare('SELECT id, name, ev, revenue, ebitda, enabled FROM comps WHERE approach_id = ? ORDER BY position').all(approachId) as unknown as CompRow[];
   const dcfInput = a.type === 'dcf' ? buildDcfInput(periods, v.measurement_date, a) : undefined;

@@ -1,4 +1,5 @@
 /** Shapes that cross the API: the backend produces them, the product consumes them. Types only. */
+import type { VersionKind } from './model.js';
 import type { Value } from './value.js';
 
 export type SummaryIssueCode = 'approach-weights' | 'scenario-probabilities' | 'no-approaches' | 'no-scenarios';
@@ -38,6 +39,7 @@ export interface PeriodDto {
   revenueGrowth: Value;
 }
 export interface FinancialsDto {
+  version: VersionRefDto;
   company: { id: string; name: string; currency: string; fiscalYearEnd: { month: number; day: number }; asOf: string };
   periods: PeriodDto[];
 }
@@ -45,7 +47,7 @@ export interface FinancialsDto {
 /* ---- Cap table ----------------------------------------------------------------------------------- */
 
 export interface SecurityDto {
-  id: string; name: string; type: string;
+  id: string; name: string; type: string; investmentDate: string | null;
   shares: Value; conversionRate: number; originalIssuePrice: Value; liquidationMultiple: number;
   seniority: number | null; participating: boolean; participationCap: Value; strike: Value;
   accruedDividends: Value; fullyDiluted: Value; currentOwnership: Value; fdOwnership: Value; liquidationPreference: Value;
@@ -55,6 +57,8 @@ export interface FundHoldingDto {
   shares: Value; asConverted: Value; ownership: Value; invested: Value; investedOn: string;
 }
 export interface CapTableDto {
+  /** The cap-table version shown, with the fund ownership version paired to it and its revision. */
+  version: CapTableVersionDto;
   company: { id: string; name: string; currency: string };
   asOf: string;
   securities: SecurityDto[];
@@ -67,6 +71,8 @@ export interface CapTableDto {
 export interface PayoutDto { securityId: string; name: string; amount: Value; perShare: Value }
 export interface FundReturnDto { fundId: string; fundName: string; invested: Value; proceeds: Value; moic: Value; irr: Value; /** As-converted shares over total fully diluted shares. */ ownership: Value }
 export interface WaterfallDto {
+  /** The cap table the waterfall distributes over. */
+  capTableVersion: CapTableVersionDto;
   company: { id: string; name: string; currency: string };
   asOf: string;
   /** The equity value distributed: the weighted equity of the valuation, or the `equity` you asked for. */
@@ -114,3 +120,55 @@ export interface AuditEntryDto { id: string; companyId: string | null; companyNa
 export interface UserDto { id: string; name: string; email: string; role: string; grants: Array<{ scopeType: string; scopeId: string; level: string }> }
 export interface CompGroupDto { id: string; name: string; companies: Array<{ id: string; name: string }> }
 export interface NavPointDto { date: string; navPerShare: number }
+
+/* ---- Versions ------------------------------------------------------------------------------------ */
+
+/** Which measurement and versions a read is about. Each part is optional: the latest measurement and the first version of each kind. */
+export interface VersionContext { measurement?: string; financial?: string; capTable?: string }
+
+export interface VersionRefDto { key: string; name: string; scenario: string }
+export interface CapTableVersionDto extends VersionRefDto {
+  /** The Fund Ownership version paired 1:1 with this cap table. */
+  ownership: { key: string; name: string };
+  /** Bumps on every save of the securities or the paired ownership. A save must quote the one it read. */
+  revision: number;
+}
+export interface VersionsDto {
+  measurements: Array<{ date: string; marketDate: string }>;
+  /** The measurement the lists below belong to. */
+  measurement: string;
+  financials: VersionRefDto[];
+  capTables: CapTableVersionDto[];
+  valuations: Array<{ id: string; name: string; status: string }>;
+}
+
+/* ---- Writes -------------------------------------------------------------------------------------- */
+
+export const SECURITY_TYPES = ['common', 'preferred', 'option', 'warrant', 'unissued-options', 'note'] as const;
+
+/** A security as the Cap Table editor sends it. Fields it leaves out are kept as they are (a known id) or blank (a new one). */
+export interface SecurityEdit {
+  /** Known: update. Absent: insert. A stored id that is not sent is deleted. */
+  id?: string;
+  name: string;
+  type: string;
+  investmentDate?: string | null;
+  shares?: number | null;
+  conversionRate?: number | null;
+  originalIssuePrice?: number | null;
+  liquidationMultiple?: number | null;
+  strike?: number | null;
+  seniority?: number | null;
+  participating?: boolean;
+  participationCap?: number | null;
+  dividendRate?: number | null;
+  dividendPeriods?: number | null;
+  dividendPik?: boolean;
+}
+export interface SaveSecuritiesBody { measurement?: string; revision: number; securities: SecurityEdit[] }
+
+export interface PositionEdit { securityId: string; fundId: string; shares: number; invested: number; investedOn: string }
+export interface SavePositionsBody { measurement?: string; revision: number; positions: PositionEdit[] }
+
+export interface CloneVersionBody { kind: VersionKind; fromKey: string; name: string; measurement?: string }
+export interface CloneVersionDto { kind: VersionKind; key: string; name: string; ownership?: { key: string; name: string } }

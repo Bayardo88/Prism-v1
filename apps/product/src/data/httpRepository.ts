@@ -39,6 +39,12 @@ export async function probeBackend(baseUrl = '', fetchImpl: typeof fetch = fetch
   }
 }
 
+/** `?a=1&b=2` from the defined values, or nothing. */
+const query = (params: Record<string, string | undefined>): string => {
+  const q = Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`);
+  return q.length ? `?${q.join('&')}` : '';
+};
+
 export function createHttpRepository(opts: HttpRepositoryOptions): ProductRepository {
   const { baseUrl = '', principal = 'analyst', fetchImpl = fetch, base } = opts;
 
@@ -73,10 +79,18 @@ export function createHttpRepository(opts: HttpRepositoryOptions): ProductReposi
   return {
     funds: base.funds,
     companies: base.companies,
+    versions: {
+      list: (id, measurement) => call('GET', `/api/companies/${encodeURIComponent(id)}/versions${query({ measurement })}`),
+      clone: (id, body) => call('POST', `/api/companies/${encodeURIComponent(id)}/versions`, body),
+    },
+    capTables: {
+      saveSecurities: (id, key, body) => call('PUT', `/api/companies/${encodeURIComponent(id)}/cap-tables/${encodeURIComponent(key)}/securities`, body),
+      saveOwnership: (id, key, body) => call('PUT', `/api/companies/${encodeURIComponent(id)}/cap-tables/${encodeURIComponent(key)}/ownership`, body),
+    },
     company: {
-      financials: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/financials`),
-      capTable: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/cap-table`),
-      waterfall: (id, equity) => call('GET', `/api/companies/${encodeURIComponent(id)}/waterfall${equity === undefined ? '' : `?equity=${encodeURIComponent(String(equity))}`}`),
+      financials: (id, ctx) => call('GET', `/api/companies/${encodeURIComponent(id)}/financials${query({ ...ctx })}`),
+      capTable: (id, ctx) => call('GET', `/api/companies/${encodeURIComponent(id)}/cap-table${query({ ...ctx })}`),
+      waterfall: (id, equity, ctx) => call('GET', `/api/companies/${encodeURIComponent(id)}/waterfall${query({ equity: equity === undefined ? undefined : String(equity), ...ctx })}`),
       documents: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/documents`),
       auditLog: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/audit-log`),
       dailyNav: (id) => call('GET', `/api/companies/${encodeURIComponent(id)}/daily-nav`),

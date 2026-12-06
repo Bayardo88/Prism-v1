@@ -139,12 +139,14 @@ function capitalStructure(rec: CompanyRecord, r: Rng): { securities: Row[]; owne
       const oip = ROUND(pps * ((p + 1) / (prefCount + 1)) * r.between(0.85, 1.1), 4);
       const pays = r.chance(0.35);
       const part = r.chance(0.2);
+      // Each earlier round is two years before the next, ending at the last round (never after the measurement date).
+      const invDate = addYears(startDate, -2 * (prefCount - 1 - p));
       securities.push({
-        ...base, name: p === 0 ? 'Series Seed Preferred' : `Series ${String.fromCharCode(64 + p)} Preferred`, type: t,
+        ...base, name: p === 0 ? 'Series Seed Preferred' : `Series ${String.fromCharCode(64 + p)} Preferred`, type: t, investment_date: invDate,
         shares: Math.round((share * T) / conv), conversion_rate: conv, original_issue_price: oip,
         seniority: prefCount - p, participating: part ? 1 : 0, participation_cap: part && r.chance(0.5) ? ROUND(3 * oip * ((share * T) / conv), 2) : null,
         dividend_rate: pays ? ROUND(r.between(0.04, 0.08), 4) : null, dividend_periods: pays && r.chance(0.5) ? 4 : null,
-        dividend_pik: pays && r.chance(0.5) ? 1 : 0, dividend_start: pays ? startDate : null,
+        dividend_pik: pays && r.chance(0.5) ? 1 : 0, dividend_start: pays ? invDate : null,
       });
       p++;
     } else if (t === 'option') {

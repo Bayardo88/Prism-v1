@@ -50,7 +50,7 @@
     "product": "npm run build && npm run build:product && node scripts/serve.mjs",
     "playground": "npm run build && npm run build:examples && node scripts/serve.mjs",
     "product:catalog": "npm run build:product && node scripts/gen-product-catalog.mjs",
-    "verify:product": "npm run build:product && npm run build:backend && npm run test:core && npm run test:backend && npm run test:product && npm run lint:tokens && npm run lint:tables && npm run lint:product-logic && node scripts/gen-product-catalog.mjs",
+    "verify:product": "npm run build:product && npm run build:backend && npm run test:core && npm run test:backend && npm run test:product && npm run backend:snapshot && npm run lint:tokens && npm run lint:tables && npm run lint:product-logic && node scripts/gen-product-catalog.mjs",
     "gen:icons": "node scripts/gen-icons.mjs",
     "product:seed": "node apps/product/db/seed.mjs",
     "lint": "eslint src",

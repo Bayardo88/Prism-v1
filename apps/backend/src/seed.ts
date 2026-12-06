@@ -2,13 +2,15 @@
  * Seeding. Deterministic: the same rows every time, with a fixed as-of date and stable ids (company
  * slugs). Each of the 200 companies gets financial statements, a cap table with fund ownership, documents,
  * an audit trail and, where the record says so, daily NAV; each active company gets a valuation
- * (seed/generate.ts). Cohesity and ABC Co are curated (seed/curated.ts).
+ * (seed/generate.ts). Cohesity and ABC Co are curated (seed/curated.ts). Each company's latest measurement
+ * has two financial versions and two cap table versions (seed/versions.ts).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, type Db } from './db.js';
 import { curate } from './seed/curated.js';
+import { versionRows } from './seed/versions.js';
 import { generateCompany, type CompanyRecord, type Context, type UserRow } from './seed/generate.js';
 
 /** The demo firm's stable id (matches `firm.id` in the product's fixtures). */
@@ -66,9 +68,13 @@ export function seed(db: Db, source: SeedFile = JSON.parse(readFileSync(COMPANIE
         fiscal_year_end_month: data.fiscalYearEnd.month, fiscal_year_end_day: data.fiscalYearEnd.day,
         valuation_status: rec.valuationStatus, record: JSON.stringify(rec),
       }]);
-      insert(db, 'financial_periods', data.periods);
-      insert(db, 'securities', data.securities);
-      insert(db, 'fund_ownership', data.fundOwnership);
+      const v = versionRows(rec.id, rec.asOf, data);
+      insert(db, 'measurements', [v.measurement]);
+      insert(db, 'financial_versions', v.financialVersions);
+      insert(db, 'cap_table_versions', v.capTableVersions);
+      insert(db, 'financial_periods', v.periods);
+      insert(db, 'securities', v.securities);
+      insert(db, 'fund_ownership', v.fundOwnership);
       if (data.valuation) {
         insert(db, 'valuations', [data.valuation.row]);
         insert(db, 'approaches', data.valuation.approaches);

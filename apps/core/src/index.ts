@@ -9,3 +9,4 @@ export * from './errors.js';
 export * from './jobs.js';
 export * from './value.js';
 export * from './dto.js';
+export * from './outcome.js';

@@ -9,7 +9,9 @@ import type { Db } from '../db.js';
 import { approachEv, type ApproachSpec } from '../engine/approachValue.js';
 import { buildDcfInput, type DcfParams } from '../engine/dcfBuild.js';
 import { summarise, type ApproachInput, type ScenarioInput } from '../engine/summary.js';
+import { audit } from './audit.js';
 import { company, periodsOf, subjectMetrics, targetOf } from './data.js';
+import { financialRow } from './versions.js';
 
 interface ValuationRow {
   id: string; company_id: string; measurement_date: string; name: string; status: string; currency: string;
@@ -34,7 +36,7 @@ function loadSummary(db: Db, valuationId: string): ValuationSummaryDto | undefin
   const comps = db.prepare(
     'SELECT c.approach_id, c.ev, c.revenue, c.ebitda, c.enabled FROM comps c JOIN approaches a ON a.id = c.approach_id WHERE a.valuation_id = ? ORDER BY c.position',
   ).all(valuationId) as unknown as CompRow[];
-  const periods = periodsOf(db, v.company_id);
+  const periods = periodsOf(db, v.company_id, financialRow(db, v.company_id, v.measurement_date)?.uid);
   const subject = subjectMetrics(periods);
 
   const inputs: ApproachInput[] = approaches.map((a) => {
@@ -110,6 +112,7 @@ export function updateApproach(
     }
   }
   if (patch.calibrated !== undefined) db.prepare('UPDATE approaches SET calibrated = ? WHERE id = ?').run(patch.calibrated ? 1 : 0, approachId);
+  audit(db, p, v.data.company_id, 'Edited', patch.calibrated !== undefined ? 'approach calibration' : 'approach weight');
   return ok(loadSummary(db, valuationId)!);
 }
 
@@ -124,5 +127,6 @@ export function updateScenario(
     return fail('validation', 'The change is not valid.', { probability: ['Probability must be a number from 0 to 1.'] });
   }
   db.prepare('UPDATE scenarios SET probability = ? WHERE id = ?').run(patch.probability, scenarioId);
+  audit(db, p, v.data.company_id, 'Edited', 'scenario probability');
   return ok(loadSummary(db, valuationId)!);
 }

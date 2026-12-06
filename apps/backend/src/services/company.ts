@@ -14,13 +14,17 @@ import { growth, incomeStatement, interpolateTrailing } from '../engine/financia
 import { xirr, moic } from '../engine/returns.js';
 import { waterfall, type WfSecurity } from '../engine/waterfall.js';
 import { company, periodsOf } from './data.js';
+import { capTableRefOf, refOf, resolveContext, type VersionQuery } from './versions.js';
 import { plus, minus } from '../engine/financials.js';
 import { valuationSummary } from './valuations.js';
 
-export function financials(db: Db, p: Principal, companyId: string): Result<FinancialsDto> {
+export function financials(db: Db, p: Principal, companyId: string, q: VersionQuery = {}): Result<FinancialsDto> {
   const c = company(db, p, companyId);
   if (!c.ok) return c;
-  const rows = periodsOf(db, companyId);
+  const ctx = resolveContext(db, companyId, q);
+  if (!ctx.ok) return ctx;
+  const asOf = ctx.data.measurement;
+  const rows = periodsOf(db, companyId, ctx.data.financial.uid);
   const fy = rows.filter((r) => r.kind === 'FY').sort((a, b) => a.period_end.localeCompare(b.period_end));
   const ltm = rows.find((r) => r.kind === 'LTM');
   const actual = fy.filter((r) => r.is_projection === 0);
@@ -33,7 +37,7 @@ export function financials(db: Db, p: Principal, companyId: string): Result<Fina
     if (r.kind === 'NTM') return growth(fromNumber(ltm?.revenue ?? null), fromNumber(r.revenue));
     const [a, b] = actual.slice(-2);
     if (!a || !b || a.revenue === null || b.revenue === null) return absent('not-applicable', 'needs two actual years');
-    const comparable = interpolateTrailing({ date: a.period_end, amount: a.revenue }, { date: b.period_end, amount: b.revenue }, addYears(c.data.as_of, -1));
+    const comparable = interpolateTrailing({ date: a.period_end, amount: a.revenue }, { date: b.period_end, amount: b.revenue }, addYears(asOf, -1));
     return growth(comparable, fromNumber(r.revenue));
   };
 
@@ -54,20 +58,21 @@ export function financials(db: Db, p: Principal, companyId: string): Result<Fina
   }).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd) || a.kind.localeCompare(b.kind));
 
   return ok({
-    company: { id: c.data.id, name: c.data.name, currency: c.data.currency, fiscalYearEnd: { month: c.data.fiscal_year_end_month, day: c.data.fiscal_year_end_day }, asOf: c.data.as_of },
+    version: refOf(ctx.data.financial),
+    company: { id: c.data.id, name: c.data.name, currency: c.data.currency, fiscalYearEnd: { month: c.data.fiscal_year_end_month, day: c.data.fiscal_year_end_day }, asOf: asOf },
     periods,
   });
 }
 
 interface SecRow {
-  id: string; name: string; type: string; shares: number | null; conversion_rate: number; original_issue_price: number | null;
+  id: string; name: string; type: string; investment_date: string | null; shares: number | null; conversion_rate: number; original_issue_price: number | null;
   liquidation_multiple: number; seniority: number | null; participating: number; participation_cap: number | null; strike: number | null;
   dividend_rate: number | null; dividend_periods: number | null; dividend_pik: number; dividend_start: string | null;
 }
 interface HoldRow { fund_id: string; fund_name: string; security_id: string; shares: number; invested: number; invested_on: string }
 
-const secRows = (db: Db, companyId: string) =>
-  db.prepare('SELECT * FROM securities WHERE company_id = ? ORDER BY position').all(companyId) as unknown as SecRow[];
+const secRows = (db: Db, ctUid: string) =>
+  db.prepare('SELECT * FROM securities WHERE cap_table_version_uid = ? ORDER BY position').all(ctUid) as unknown as SecRow[];
 
 const toInput = (s: SecRow): SecurityInput => ({
   id: s.id, name: s.name, type: s.type as SecurityType, shares: s.shares, conversionRate: s.conversion_rate,
@@ -77,19 +82,22 @@ const toInput = (s: SecRow): SecurityInput => ({
     : undefined,
 });
 
-const holdingsOf = (db: Db, companyId: string) => db.prepare(
-  'SELECT o.fund_id, f.name AS fund_name, o.security_id, o.shares, o.invested, o.invested_on FROM fund_ownership o JOIN funds f ON f.id = o.fund_id WHERE o.company_id = ? ORDER BY o.fund_id, o.security_id',
-).all(companyId) as unknown as HoldRow[];
+const holdingsOf = (db: Db, ctUid: string) => db.prepare(
+  'SELECT o.fund_id, f.name AS fund_name, o.security_id, o.shares, o.invested, o.invested_on FROM fund_ownership o JOIN funds f ON f.id = o.fund_id WHERE o.cap_table_version_uid = ? ORDER BY o.fund_id, o.security_id',
+).all(ctUid) as unknown as HoldRow[];
 
-export function capTable(db: Db, p: Principal, companyId: string): Result<CapTableDto> {
+export function capTable(db: Db, p: Principal, companyId: string, q: VersionQuery = {}): Result<CapTableDto> {
   const c = company(db, p, companyId);
   if (!c.ok) return c;
-  const rows = secRows(db, companyId);
+  const ctx = resolveContext(db, companyId, q);
+  if (!ctx.ok) return ctx;
+  const asOf = ctx.data.measurement;
+  const rows = secRows(db, ctx.data.capTable.uid);
   const inputs = rows.map(toInput);
-  const t = engineCapTable(inputs, c.data.as_of);
+  const t = engineCapTable(inputs, asOf);
   const fdOf = new Map(inputs.map((s, i) => [s.id, t.rows[i]!.fullyDiluted]));
 
-  const holdings: FundHoldingDto[] = holdingsOf(db, companyId).map((h) => {
+  const holdings: FundHoldingDto[] = holdingsOf(db, ctx.data.capTable.uid).map((h) => {
     const sec = rows.find((s) => s.id === h.security_id)!;
     const fd = fdOf.get(h.security_id)!;
     const asConverted = isValue(fd) && sec.shares ? value((h.shares / sec.shares) * fd.value) : absent('not-calculated', 'the security has no diluted shares');
@@ -100,13 +108,14 @@ export function capTable(db: Db, p: Principal, companyId: string): Result<CapTab
   });
 
   return ok({
+    version: capTableRefOf(ctx.data.capTable),
     company: { id: c.data.id, name: c.data.name, currency: c.data.currency },
-    asOf: c.data.as_of,
+    asOf: asOf,
     securities: rows.map((s, i) => ({
-      id: s.id, name: s.name, type: s.type, shares: fromNumber(s.shares), conversionRate: s.conversion_rate,
+      id: s.id, name: s.name, type: s.type, investmentDate: s.investment_date, shares: fromNumber(s.shares), conversionRate: s.conversion_rate,
       originalIssuePrice: fromNumber(s.original_issue_price), liquidationMultiple: s.liquidation_multiple, seniority: s.seniority,
       participating: s.participating === 1, participationCap: fromNumber(s.participation_cap), strike: fromNumber(s.strike),
-      accruedDividends: accruedDividends(inputs[i]!, c.data.as_of), fullyDiluted: t.rows[i]!.fullyDiluted,
+      accruedDividends: accruedDividends(inputs[i]!, asOf), fullyDiluted: t.rows[i]!.fullyDiluted,
       currentOwnership: t.rows[i]!.currentOwnership, fdOwnership: t.rows[i]!.fdOwnership, liquidationPreference: t.rows[i]!.liquidationPreference,
     })),
     totalFullyDiluted: t.totalFullyDiluted, totalOutstanding: t.totalOutstanding, holdings,
@@ -114,13 +123,16 @@ export function capTable(db: Db, p: Principal, companyId: string): Result<CapTab
 }
 
 /** The waterfall at the valuation's weighted equity value, or at `equity` if asked, and each fund's return. */
-export function waterfallFor(db: Db, p: Principal, companyId: string, requested?: number): Result<WaterfallDto> {
+export function waterfallFor(db: Db, p: Principal, companyId: string, requested?: number, q: VersionQuery = {}): Result<WaterfallDto> {
   const c = company(db, p, companyId);
   if (!c.ok) return c;
+  const ctx = resolveContext(db, companyId, q);
+  if (!ctx.ok) return ctx;
+  const asOf = ctx.data.measurement;
   if (requested !== undefined && !(Number.isFinite(requested) && requested >= 0)) {
     return fail('validation', 'The equity value must be a number of zero or more.', { equity: ['Enter an amount of zero or more.'] });
   }
-  const rows = secRows(db, companyId);
+  const rows = secRows(db, ctx.data.capTable.uid);
   const inputs = rows.map(toInput);
 
   let equity: Value;
@@ -131,12 +143,13 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
     equity = v.ok ? v.data.weightedEquity : absent('not-calculated', 'the company has no valuation');
   }
 
-  const ltm = periodsOf(db, companyId).find((x) => x.kind === 'LTM');
+  const ltm = periodsOf(db, companyId, ctx.data.financial.uid).find((x) => x.kind === 'LTM');
   const cash = fromNumber(ltm?.cash ?? null);
   const debt = fromNumber(ltm?.debt ?? null);
   const enterpriseValue = minus(plus(equity, debt), cash);
   const base: Omit<WaterfallDto, 'payouts' | 'commonPerShare' | 'converted' | 'exercised' | 'returns' | 'equity' | 'firmProceeds'> = {
-    company: { id: c.data.id, name: c.data.name, currency: c.data.currency }, asOf: c.data.as_of, equitySource: source,
+    company: { id: c.data.id, name: c.data.name, currency: c.data.currency }, asOf, equitySource: source,
+    capTableVersion: capTableRefOf(ctx.data.capTable),
     enterpriseValue, cash, debt,
   };
   if (!isValue(equity)) {
@@ -152,10 +165,10 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
     if (s.shares === null) return;
     if (s.type === 'common') { wf.push({ id: s.id, kind: 'common', shares: s.shares }); shareCount.set(s.id, s.shares); }
     else if (s.type === 'preferred' && s.original_issue_price !== null) {
-      const pik = pikShares(input, accruedDividends(input, c.data.as_of));
+      const pik = pikShares(input, accruedDividends(input, asOf));
       const extra = isValue(pik) ? pik.value : 0;
-      const lp = liquidationPreference(input, c.data.as_of);
-      const accrued = accruedDividends(input, c.data.as_of);
+      const lp = liquidationPreference(input, asOf);
+      const accrued = accruedDividends(input, asOf);
       // A PIK dividend is paid in shares, so it is not also a cash preference.
       const preference = s.shares * s.original_issue_price * s.liquidation_multiple + (s.dividend_pik === 1 || !isValue(accrued) ? 0 : accrued.value);
       void lp;
@@ -178,10 +191,10 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
   });
 
   // Fund returns: a fund's share of each security's payout, against what it invested.
-  const holds = holdingsOf(db, companyId);
+  const holds = holdingsOf(db, ctx.data.capTable.uid);
   const byFund = new Map<string, HoldRow[]>();
   for (const h of holds) byFund.set(h.fund_id, [...(byFund.get(h.fund_id) ?? []), h]);
-  const table = engineCapTable(inputs, c.data.as_of);
+  const table = engineCapTable(inputs, asOf);
   const fdOf = new Map(inputs.map((x, i) => [x.id, table.rows[i]!.fullyDiluted]));
   const returns: FundReturnDto[] = [...byFund.entries()].map(([fundId, hs]) => {
     const invested = hs.reduce((t, h) => t + h.invested, 0);
@@ -197,7 +210,7 @@ export function waterfallFor(db: Db, p: Principal, companyId: string, requested?
     }, 0);
     return {
       fundId, fundName: hs[0]!.fund_name, invested: value(invested), proceeds: value(proceeds), moic: moic(value(proceeds), value(invested)),
-      irr: xirr([...hs.map((h) => ({ date: h.invested_on, amount: -h.invested })), { date: c.data.as_of, amount: proceeds }]),
+      irr: xirr([...hs.map((h) => ({ date: h.invested_on, amount: -h.invested })), { date: asOf, amount: proceeds }]),
       ownership: fundOwnership(value(asConverted), table.totalFullyDiluted),
     };
   });

@@ -3,10 +3,11 @@
  * engine produced, read only: every write is refused, so a demo can never appear to save. Used where no API can run
  * (the Netlify demo). A file that is not there is `not-found`, as it is from the API.
  *
- *   snapshot/companies/<id>/<name>.json     valuation-summary, financials, cap-table, waterfall, documents, audit-log, daily-nav
+ *   snapshot/companies/<id>/<name>.json     valuation-summary, versions, financials, cap-table, waterfall, documents, audit-log, daily-nav
+ *   snapshot/companies/<id>/<name>.<key>.json   the same read for a version other than the first (financials, cap-table, waterfall)
  *   snapshot/firm/<name>.json               audit-log, users, comp-groups
  */
-import { fail, kindFromStatus, ok, type Result } from '../../../core/build/index.js';
+import { fail, kindFromStatus, ok, type Result, type VersionContext } from '../../../core/build/index.js';
 import type { ProductRepository } from './repository.js';
 
 export interface SnapshotManifest {
@@ -41,6 +42,12 @@ export function createStaticRepository(opts: StaticRepositoryOptions): ProductRe
     }
   }
   const co = (id: string, name: string, marker = '') => read<never>(`companies/${encodeURIComponent(id)}/${name}.json`, marker);
+  /** The first version of each kind is the plain file; any other is `<name>.<key>.json`. Only the measurement the snapshot holds exists. */
+  const FIRST = { financial: 'fin-primary', capTable: 'ct-primary' } as const;
+  const versioned = (id: string, name: string, ctx: VersionContext | undefined, kind: 'financial' | 'capTable', marker: string) => {
+    const key = ctx?.[kind];
+    return co(id, key === undefined || key === FIRST[kind] ? name : `${name}.${key}`, marker);
+  };
 
   return {
     funds: base.funds,
@@ -52,11 +59,16 @@ export function createStaticRepository(opts: StaticRepositoryOptions): ProductRe
       updateApproach: refuse,
       updateScenario: refuse,
     },
+    versions: {
+      list: (id) => co(id, 'versions', 'capTables'),
+      clone: refuse,
+    },
+    capTables: { saveSecurities: refuse, saveOwnership: refuse },
     company: {
-      financials: (id) => co(id, 'financials', 'periods'),
-      capTable: (id) => co(id, 'cap-table', 'securities'),
+      financials: (id, ctx) => versioned(id, 'financials', ctx, 'financial', 'periods'),
+      capTable: (id, ctx) => versioned(id, 'cap-table', ctx, 'capTable', 'securities'),
       // Only the valuation's own equity value is in the snapshot; a requested one needs the engine.
-      waterfall: (id, equity) => (equity === undefined ? co(id, 'waterfall', 'payouts') : refuse()),
+      waterfall: (id, equity, ctx) => (equity === undefined ? versioned(id, 'waterfall', ctx, 'capTable', 'payouts') : refuse()),
       documents: (id) => co(id, 'documents'),
       auditLog: (id) => co(id, 'audit-log'),
       dailyNav: (id) => co(id, 'daily-nav'),

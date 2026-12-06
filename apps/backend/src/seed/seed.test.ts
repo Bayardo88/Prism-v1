@@ -14,6 +14,9 @@ let db: Db;
 beforeAll(() => { db = openMemory(); seed(db); });
 const all = <T,>(sql: string, ...args: (string | number)[]) => db.prepare(sql).all(...args) as unknown as T[];
 const one = <T,>(sql: string, ...args: (string | number)[]) => db.prepare(sql).get(...args) as unknown as T;
+/** A company's Primary versions of its latest measurement. */
+const fin = (r: Rec) => `${r.id}|${r.asOf}|fin-primary`;
+const ct = (r: Rec) => `${r.id}|${r.asOf}|ct-primary`;
 
 describe('seed: every company has the data its screens need', () => {
   it('seeds all 200 companies, 5 funds and 8 users', () => {
@@ -24,13 +27,13 @@ describe('seed: every company has the data its screens need', () => {
 
   it('every company has two actual years, an LTM, an NTM and five projected years, with no blank statement cell', () => {
     for (const r of records) {
-      const rows = all<Record<string, unknown>>('SELECT * FROM financial_periods WHERE company_id = ?', r.id);
+      const rows = all<Record<string, unknown>>('SELECT * FROM financial_periods WHERE financial_version_uid = ?', fin(r));
       expect(rows.filter((p) => p.kind === 'FY' && p.is_projection === 0), r.id).toHaveLength(2);
       expect(rows.filter((p) => p.kind === 'LTM'), r.id).toHaveLength(1);
       expect(rows.filter((p) => p.kind === 'NTM'), r.id).toHaveLength(1);
       expect(rows.filter((p) => p.kind === 'FY' && p.is_projection === 1), r.id).toHaveLength(5);
       for (const p of rows) for (const [k, v] of Object.entries(p)) {
-        if (['id', 'company_id', 'kind', 'period_end'].includes(k)) continue;
+        if (['id', 'company_id', 'kind', 'period_end', 'financial_version_uid'].includes(k)) continue;
         expect(typeof v === 'number' && Number.isFinite(v), `${r.id} ${p.kind} ${p.period_end} ${k}`).toBe(true);
       }
     }
@@ -38,7 +41,7 @@ describe('seed: every company has the data its screens need', () => {
 
   it('the LTM revenue and EBITDA match the company record', () => {
     for (const r of records.slice(0, 200)) {
-      const ltm = one<{ revenue: number; cost_of_sales: number; operating_expenses: number }>('SELECT * FROM financial_periods WHERE company_id = ? AND kind = ?', r.id, 'LTM');
+      const ltm = one<{ revenue: number; cost_of_sales: number; operating_expenses: number }>('SELECT * FROM financial_periods WHERE financial_version_uid = ? AND kind = ?', fin(r), 'LTM');
       expect(ltm.revenue).toBeGreaterThan(0);
       const rec = JSON.parse(one<{ record: string }>('SELECT record FROM companies WHERE id = ?', r.id).record) as { revenueLtm: number; ebitdaLtm: number };
       expect(Math.abs(ltm.revenue - rec.revenueLtm) / rec.revenueLtm, r.id).toBeLessThan(1e-6);
@@ -48,7 +51,7 @@ describe('seed: every company has the data its screens need', () => {
 
   it('every company has exactly the number of securities its record says, all with shares', () => {
     for (const r of records) {
-      const secs = all<{ shares: number | null; type: string }>('SELECT shares, type FROM securities WHERE company_id = ?', r.id);
+      const secs = all<{ shares: number | null; type: string }>('SELECT shares, type FROM securities WHERE cap_table_version_uid = ?', ct(r));
       expect(secs, r.id).toHaveLength(r.securities);
       for (const s of secs) expect(s.shares !== null && s.shares > 0, `${r.id} ${s.type}`).toBe(true);
       expect(secs.some((s) => s.type === 'common'), r.id).toBe(true);
@@ -58,9 +61,9 @@ describe('seed: every company has the data its screens need', () => {
 
   it('fund ownership: no fund holds more than a security has, funds together hold at most 100%, and the record\'s fund holds its recorded percentage', () => {
     for (const r of records) {
-      const secs = all<{ id: string; shares: number; type: string; conversion_rate: number }>('SELECT id, shares, type, conversion_rate FROM securities WHERE company_id = ?', r.id);
+      const secs = all<{ id: string; shares: number; type: string; conversion_rate: number }>('SELECT id, shares, type, conversion_rate FROM securities WHERE cap_table_version_uid = ?', ct(r));
       const fd = secs.reduce((t, s) => t + s.shares * (s.type === 'preferred' || s.type === 'warrant' ? s.conversion_rate : 1), 0);
-      const own = all<{ fund_id: string; security_id: string; shares: number; invested: number }>('SELECT * FROM fund_ownership WHERE company_id = ?', r.id);
+      const own = all<{ fund_id: string; security_id: string; shares: number; invested: number }>('SELECT * FROM fund_ownership WHERE cap_table_version_uid = ?', ct(r));
       expect(own.length, r.id).toBeGreaterThan(0);
       let total = 0;
       let main = 0;

@@ -105,3 +105,20 @@ A valid empty state or an N/A row is allowed where this matrix says so; anything
 | Approach weights are per scenario | pass; the weighting panel still shows and edits one weight per approach (the first scenario's, applied to all) until M3 |
 | ABC Co keeps its frame (no valuation) | pass |
 | Browser: a generated company (Captable) shows a populated Summary from the backend (DCF + GPC, two scenarios) | pass |
+
+## 7 · M4a results (the write model, infrastructure only)
+
+| Check | Result |
+|---|---|
+| Every company has one measurement, two financial versions, two cap table versions, each cap table paired with an ownership | pass (200 companies) |
+| Downside actuals equal Primary, its forecast income lines are 80%; Secondary adds exactly a 10% pool and the same positions | pass |
+| BUG-07 analog: switching version returns that version's data and names it | pass |
+| BUG-04 analog: saving Secondary (securities or ownership) does not touch Primary; Primary's revision does not move | pass |
+| A save persists, recomputes (ownership still totals 100%; the diluted total moves by exactly the new shares), and bumps the revision by exactly one | pass |
+| A stale revision is a conflict and changes nothing; the fresh one saves | pass |
+| Each validation rule reports its own field, together; a failed save leaves no partial change | pass |
+| View-only roles are refused (403); a hidden company reads as not found | pass |
+| Every write leaves an audit row naming the user, action and version | pass |
+| P4: a cloned cap table, financial version or valuation is independent of its source; a cloned valuation starts as a draft | pass |
+| `useEditor` with `onSave`: saved only on acknowledgement, server reasons listed, conflict flagged, retry after an outage without editing | pass (8 hook tests) |
+| Screens saving through the backend | not yet (M4b); the Cap Table still saves to the browser |

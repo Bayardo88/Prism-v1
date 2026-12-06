@@ -19,8 +19,14 @@ export function company(db: Db, p: Principal, id: string): Result<CompanyRow> {
   return ok(c);
 }
 
-export const periodsOf = (db: Db, companyId: string): PeriodRow[] =>
-  db.prepare('SELECT * FROM financial_periods WHERE company_id = ? ORDER BY period_end, kind').all(companyId) as unknown as PeriodRow[];
+/** The periods of a financial version. Without one, the first version of the latest measurement (Primary). */
+export function periodsOf(db: Db, companyId: string, financialUid?: string): PeriodRow[] {
+  const uid = financialUid ?? (db.prepare(
+    'SELECT uid FROM financial_versions WHERE company_id = ? ORDER BY measurement_date DESC, rowid LIMIT 1',
+  ).get(companyId) as { uid: string } | undefined)?.uid;
+  if (!uid) return [];
+  return db.prepare('SELECT * FROM financial_periods WHERE financial_version_uid = ? ORDER BY period_end, kind').all(uid) as unknown as PeriodRow[];
+}
 
 /** The subject company's metrics for comparable approaches: LTM and NTM revenue and EBITDA. */
 export function subjectMetrics(periods: readonly PeriodRow[]): SubjectMetrics {

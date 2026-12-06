@@ -9,7 +9,7 @@
  * Money is in full units of the company's reporting currency. Percentages, weights and
  * probabilities are fractions. Dates are ISO.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const SCHEMA_SQL = `
 CREATE TABLE firms (
@@ -35,10 +35,43 @@ CREATE TABLE companies (
   record           TEXT NOT NULL
 );
 
+-- A measurement date, and the market date that is independent of it (P2).
+CREATE TABLE measurements (
+  company_id  TEXT NOT NULL REFERENCES companies(id),
+  date        TEXT NOT NULL,
+  market_date TEXT NOT NULL,
+  PRIMARY KEY (company_id, date)
+);
+-- Versions of a measurement. uid is company|measurement|key. Keys are the product's (fin-primary, ct-primary, ...).
+CREATE TABLE financial_versions (
+  uid              TEXT PRIMARY KEY,
+  company_id       TEXT NOT NULL REFERENCES companies(id),
+  measurement_date TEXT NOT NULL,
+  key              TEXT NOT NULL,
+  name             TEXT NOT NULL,
+  scenario         TEXT NOT NULL,
+  UNIQUE (company_id, measurement_date, key)
+);
+-- A cap table version and its paired Fund Ownership are one record: the pairing is structural (P4, 1:1).
+-- revision bumps on every save of its securities or its ownership; a save must quote the one it read.
+CREATE TABLE cap_table_versions (
+  uid              TEXT PRIMARY KEY,
+  company_id       TEXT NOT NULL REFERENCES companies(id),
+  measurement_date TEXT NOT NULL,
+  key              TEXT NOT NULL,
+  name             TEXT NOT NULL,
+  scenario         TEXT NOT NULL,
+  ownership_key    TEXT NOT NULL,
+  ownership_name   TEXT NOT NULL,
+  revision         INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (company_id, measurement_date, key)
+);
+
 -- Financial statements: one row per period. kind FY (a fiscal year), LTM or NTM at the measurement date.
 CREATE TABLE financial_periods (
   id            TEXT PRIMARY KEY,
   company_id    TEXT NOT NULL REFERENCES companies(id),
+  financial_version_uid TEXT NOT NULL REFERENCES financial_versions(uid),
   kind          TEXT NOT NULL,
   period_end    TEXT NOT NULL,
   is_projection INTEGER NOT NULL DEFAULT 0,
@@ -61,8 +94,10 @@ CREATE TABLE financial_periods (
 CREATE TABLE securities (
   id               TEXT PRIMARY KEY,
   company_id       TEXT NOT NULL REFERENCES companies(id),
+  cap_table_version_uid TEXT NOT NULL REFERENCES cap_table_versions(uid),
   name             TEXT NOT NULL,
   type             TEXT NOT NULL,
+  investment_date  TEXT,
   shares           REAL,
   conversion_rate  REAL NOT NULL DEFAULT 1,
   original_issue_price REAL,
@@ -79,12 +114,13 @@ CREATE TABLE securities (
 );
 CREATE TABLE fund_ownership (
   company_id  TEXT NOT NULL REFERENCES companies(id),
+  cap_table_version_uid TEXT NOT NULL REFERENCES cap_table_versions(uid),
   fund_id     TEXT NOT NULL REFERENCES funds(id),
   security_id TEXT NOT NULL REFERENCES securities(id),
   shares      REAL NOT NULL,
   invested    REAL NOT NULL,
   invested_on TEXT NOT NULL,
-  PRIMARY KEY (company_id, fund_id, security_id)
+  PRIMARY KEY (cap_table_version_uid, fund_id, security_id)
 );
 
 -- A valuation at a measurement date, its approaches, comparable rows and scenarios.
@@ -193,8 +229,9 @@ CREATE TABLE daily_nav (
   PRIMARY KEY (company_id, date)
 );
 
-CREATE INDEX periods_company ON financial_periods(company_id);
-CREATE INDEX securities_company ON securities(company_id);
+CREATE INDEX periods_version ON financial_periods(financial_version_uid);
+CREATE INDEX securities_version ON securities(cap_table_version_uid);
+CREATE INDEX ownership_version ON fund_ownership(cap_table_version_uid);
 CREATE INDEX valuations_company ON valuations(company_id);
 CREATE INDEX approaches_valuation ON approaches(valuation_id);
 CREATE INDEX comps_approach ON comps(approach_id);
