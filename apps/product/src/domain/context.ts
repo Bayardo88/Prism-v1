@@ -13,7 +13,7 @@ import {
   changeContext, cloneVersion, defaultContext, resolve, rollover, seedCompany, setMarketDate, updateValuation,
   type Approach, type CompanyModel, type CompanySeed, type Resolved, type RolloverOptions, type ValuationContext,
   type ValuationVersion, type ValuationWorkflowStatus, type VersionKind,
-} from './model.js';
+} from '../../../core/build/index.js';
 
 interface State {
   companies: Record<string, CompanyModel>;

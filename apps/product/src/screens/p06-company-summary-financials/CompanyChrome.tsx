@@ -14,7 +14,7 @@ import { href } from '../../router.js';
 import { routes } from '../../routes.js';
 import type { Company } from '../../data/fixtures.js';
 import { useValuationContext } from '../../domain/context.js';
-import { usFromIso } from '../../domain/model.js';
+import { usFromIso } from '../../domain/index.js';
 import { VersionPicker } from '../../shell/VersionPicker.js';
 import { ToolbarCurrency } from '../../shell/Toolbar.js';
 import { useEditor } from '../../domain/useEditor.js';

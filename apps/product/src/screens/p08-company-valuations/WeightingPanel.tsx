@@ -14,9 +14,9 @@ import {
 } from '@scalar/design-system';
 import type { Company } from '../../data/fixtures.js';
 import { useValuationContext, valuation } from '../../domain/context.js';
-import { includedApproaches } from '../../domain/model.js';
-import { pct1 } from '../../domain/display.js';
-import { parseNumber, weightIssue } from '../../domain/validation.js';
+import { includedApproaches } from '../../domain/index.js';
+import { pct1 } from '../../domain/index.js';
+import { parseNumber, weightIssue } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 
 export function WeightingPanel({ company }: { company: Company }) {

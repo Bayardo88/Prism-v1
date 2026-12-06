@@ -12,8 +12,8 @@
 import type { RowLabelType, ValueKind } from '@scalar/design-system';
 import { usd, type Company } from '../../data/fixtures.js';
 import { fundNameOf, positionsFor, securitiesFor } from '../p07-company-cap-table/data.js';
-import { displayValue, pct1 } from '../../domain/display.js';
-import { includedApproaches, type ApproachType, type ValuationVersion } from '../../domain/model.js';
+import { displayValue, pct1 } from '../../domain/index.js';
+import { includedApproaches, type ApproachType, type ValuationVersion } from '../../domain/index.js';
 
 const isFrame = (c: Company) => c.id === 'abc-co';
 /** The frame's equity value, in $ thousands (the unit the page is set to). */

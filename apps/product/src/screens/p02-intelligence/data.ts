@@ -11,7 +11,7 @@ import type { GridCol } from './PortfolioGrid.js';
 import { companies, companyByName, db, num, pct, usd, type Company } from '../../data/fixtures.js';
 import { usDate, type ValuationWorkflowStatus } from '../../data/db.js';
 import { workflowStatusOf } from '../../domain/context.js';
-import { isReported } from '../../domain/model.js';
+import { isReported } from '../../domain/index.js';
 
 /**
  * Companies in the order a frame shows them — the named ones first (the frame's

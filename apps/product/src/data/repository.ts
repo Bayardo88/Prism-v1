@@ -16,8 +16,10 @@
  *   const repo = createMemoryRepository({ firmId: firm.id, principal });
  *   const r = useResource(() => repo.companies.list({ fundId: 'vip' }), ['vip']);
  */
-import { fail, ok, type Result } from '../domain/errors.js';
-import { can, visibleTo, type Principal, type Target } from '../domain/access.js';
+import {
+  can, fail, ok, visibleTo,
+  type ApproachPatch, type Principal, type Result, type ScenarioPatch, type Target, type ValuationSummaryDto,
+} from '../../../core/build/index.js';
 import { db as seedDb, type CompanyRecord, type FundRecord } from './db.js';
 
 export interface CompanyQuery {
@@ -33,6 +35,17 @@ export interface ProductRepository {
   companies: {
     list(q?: CompanyQuery): Promise<Result<CompanyRecord[]>>;
     get(id: string): Promise<Result<CompanyRecord>>;
+  };
+  /**
+   * Valuations, computed by the backend engine. Money is in full units; every derived
+   * figure is a `Value` (a number or an explained absence). A company the backend has no
+   * valuation for is `not-found`, which a screen answers by falling back to its own data.
+   * The memory repository has no valuations and refuses writes.
+   */
+  valuations: {
+    summary(companyId: string): Promise<Result<ValuationSummaryDto>>;
+    updateApproach(valuationId: string, approachId: string, patch: ApproachPatch): Promise<Result<ValuationSummaryDto>>;
+    updateScenario(valuationId: string, scenarioId: string, patch: ScenarioPatch): Promise<Result<ValuationSummaryDto>>;
   };
 }
 
@@ -85,6 +98,18 @@ export function createMemoryRepository(opts: MemoryRepositoryOptions): ProductRe
         // Hidden from this user reads as absent, not as a different error (INFER).
         if (!can(principal, 'view', targetOf(c))) return fail('not-found', 'That company does not exist.');
         return ok(c);
+      },
+    },
+    valuations: {
+      async summary() {
+        await wait(delayMs);
+        return fail('not-found', 'The in-memory data has no backend valuations.');
+      },
+      async updateApproach() {
+        return fail('forbidden', 'Editing needs the backend. Start it with: npm run dev:full');
+      },
+      async updateScenario() {
+        return fail('forbidden', 'Editing needs the backend. Start it with: npm run dev:full');
       },
     },
   };

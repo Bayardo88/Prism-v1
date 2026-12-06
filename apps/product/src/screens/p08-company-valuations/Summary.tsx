@@ -15,6 +15,10 @@ import type { ScreenProps } from '../../types.js';
 import { companyById } from '../../data/fixtures.js';
 import { ValuationsLayout } from './ValuationsLayout.js';
 import { allocationRowsFor, approachRowsFor } from './data.js';
+import { approachRowsFromBackend, withBackendScenarios } from './backendData.js';
+import { BackendWeighting } from './BackendWeighting.js';
+import { ConnectionBanner } from '../../shell/ConnectionBanner.js';
+import { useBackendValuation } from '../../data/useBackendValuation.js';
 import { useValuationContext } from '../../domain/context.js';
 import { WeightingPanel } from './WeightingPanel.js';
 import { AddColumn } from '../../shell/AddColumn.js';
@@ -47,7 +51,10 @@ export function Summary({ state, params }: ScreenProps) {
   const m = (label: string, t: string | undefined) => (t === undefined ? t : /per share/i.test(label) ? money.price(t) : money.amount(t));
   useEffect(() => setMenuOpen(false), [state]);
   const openMenu = () => setMenuOpen(true);
-  const populated = state === 'populated';
+  // The backend's valuation, when it has one for this company (Cohesity in M1). Otherwise the frame data below.
+  const bv = useBackendValuation(company.id);
+  const fromBackend = bv.dto !== undefined;
+  const populated = state === 'populated' || fromBackend;
 
   const V = 'minmax(max-content, 1fr)';
   const row = (key: string, label: string, type: RowLabelType, cells: ReactNode[], dividerAt: number, zebra: boolean) => (
@@ -61,6 +68,7 @@ export function Summary({ state, params }: ScreenProps) {
 
   return (
     <ValuationsLayout company={company} tab="summary" approachMenuOpen={menuOpen} onApproachMenuChange={setMenuOpen}>
+      {(fromBackend || bv.error?.kind === 'unavailable') && <ConnectionBanner hasData={fromBackend} />}
       {!populated && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: space['2xl'], paddingTop: space.xl }}>
           <Empty title="The Valuation has no approaches" body="Please add an approach to continue" action="Add approach" onAction={openMenu} />
@@ -95,7 +103,7 @@ export function Summary({ state, params }: ScreenProps) {
               </>
             }
           >
-            {approachRowsFor(company, v.valuation).map((r, i) => row(r.label, r.label, r.type,
+            {(bv.dto ? approachRowsFromBackend(bv.dto) : approachRowsFor(company, v.valuation)).map((r, i) => row(r.label, r.label, r.type,
               [cell(r.type === 'total' ? 'total' : 'calculated', m(r.label, r.ev), 'ev'), cell(r.type === 'total' ? 'total' : 'calculated', m(r.label, r.equity), 'eq'),
                 cell(r.kind, m(r.label, r.waterfall), 'w'), cell(r.kind, m(r.label, r.opm), 'o'),
                 <GridValueCell key="add" />], 2, i % 2 === 1))}
@@ -123,13 +131,13 @@ export function Summary({ state, params }: ScreenProps) {
               </>
             }
           >
-            {allocationRowsFor(company, v.valuation, v.capTable.name).map((r, i) => row(`${i}-${r.label}`, r.label, r.type,
+            {allocationRowsFor(company, bv.dto ? withBackendScenarios(v.valuation, bv.dto) : v.valuation, v.capTable.name).map((r, i) => row(`${i}-${r.label}`, r.label, r.type,
               [cell(r.kind, m(r.label, r.values[0]), 'w'),
                 cell(r.kind, m(r.label, r.values[1]), 'o'),
                 cell(r.type === 'total' ? 'total' : 'calculated', m(r.label, r.values[2]), 'x')], 0, i % 2 === 1))}
           </DataGrid>
 
-          <WeightingPanel company={company} />
+          {fromBackend ? <BackendWeighting bv={bv} /> : <WeightingPanel company={company} />}
         </div>
       )}
     </ValuationsLayout>

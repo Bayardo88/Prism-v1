@@ -10,7 +10,7 @@ import { routes } from '../../../routes.js';
 import { ValuationsLayout } from '../../p08-company-valuations/ValuationsLayout.js';
 import { approachRowsFor, conclusionsFor } from '../../p08-company-valuations/data.js';
 import { APPROACH_WEIGHTS, moic, moneyToNumber, versionsFor } from './data.js';
-import { ABSENCE_LABEL } from '../../../domain/display.js';
+import { ABSENCE_LABEL } from '../../../domain/index.js';
 import { useMoney } from '../../../shell/displayUnit.js';
 
 /** $ in thousands — the unit the Valuations header is set to. */

@@ -20,7 +20,7 @@ import type { Company } from '../../data/fixtures.js';
 import { VALUATIONS_FRAME, valuationColumns, valuationValues } from './data.js';
 import { openTasksOf } from '../p10-company-documents/requestData.js';
 import { BulkMarketDateModal } from '../prototypes/bulk-market-date/BulkMarketDateModal.js';
-import { usFromIso } from '../../domain/model.js';
+import { usFromIso } from '../../domain/index.js';
 import { useMoney } from '../../shell/displayUnit.js';
 
 const ORDER = inFrameOrder(VALUATIONS_FRAME);

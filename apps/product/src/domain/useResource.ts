@@ -12,8 +12,8 @@
  * from a previous request never overwrites a newer one.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { stateOf, type Problem, type Result } from './errors.js';
-import type { AsyncState } from './state.js';
+import { stateOf, type Problem, type Result } from '../../../core/build/index.js';
+import type { AsyncState } from '../../../core/build/index.js';
 
 export interface Resource<T> {
   state: AsyncState;

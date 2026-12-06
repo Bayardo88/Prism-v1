@@ -13,7 +13,7 @@ import {
 } from '@scalar/design-system';
 import { companies, type Company } from '../../../data/fixtures.js';
 import { valuation } from '../../../domain/context.js';
-import { usFromIso } from '../../../domain/model.js';
+import { usFromIso } from '../../../domain/index.js';
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 

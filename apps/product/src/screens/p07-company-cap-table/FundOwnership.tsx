@@ -20,9 +20,9 @@ import {
 } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import { parseNumber, transactionDateIssue } from '../../domain/validation.js';
+import { parseNumber, transactionDateIssue } from '../../domain/index.js';
 import { fullyDiluted, shareOf, sum } from '../../domain/illustrative-calcs.js';
-import { ABSENCE_LABEL } from '../../domain/display.js';
+import { ABSENCE_LABEL } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 import { useMoney } from '../../shell/displayUnit.js';
 

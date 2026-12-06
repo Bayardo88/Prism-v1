@@ -22,10 +22,10 @@ import {
 import type { ScreenProps } from '../../../types.js';
 import { companyById, num, type Company } from '../../../data/fixtures.js';
 import { useValuationContext } from '../../../domain/context.js';
-import { ABSENCE_LABEL, displayValue, pct1 } from '../../../domain/display.js';
-import { usFromIso } from '../../../domain/model.js';
+import { ABSENCE_LABEL, displayValue, pct1 } from '../../../domain/index.js';
+import { usFromIso } from '../../../domain/index.js';
 import { useEditor } from '../../../domain/useEditor.js';
-import { parseNumber, weightIssue } from '../../../domain/validation.js';
+import { parseNumber, weightIssue } from '../../../domain/index.js';
 import { EditCell } from '../../../shell/EditCell.js';
 import { ValuationsLayout } from '../../p08-company-valuations/ValuationsLayout.js';
 import { securitiesFor } from '../../p07-company-cap-table/data.js';
