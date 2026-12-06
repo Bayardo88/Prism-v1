@@ -18,13 +18,37 @@ older Node. `node:sqlite` is still flagged experimental on some builds; Node pri
 | Path | What it is |
 |---|---|
 | `apps/core` | Shared pure rules: access, errors, state, jobs, validation, reporting, the `Value` envelope, API types. No React, no I/O. Used by the product and the backend |
-| `apps/backend/src/engine` | The maths. Pure functions, no I/O, hand-worked tests |
+| `apps/backend/src/engine` | The maths (financials, comps, DCF, cap table, waterfall, OPM, returns, sensitivity). Pure functions, no I/O, tested against hand-worked or independently computed values. Rules and formulas: `engine-notes.md` |
 | `apps/backend/src/services` | Reads inputs, checks access with the shared rules, calls the engine, returns a `Result` |
 | `apps/backend/src/api/handler.ts` | The API as one pure function (request in, response out). The Node server wraps it |
-| `apps/backend/src/schema.ts`, `seed.ts` | Tables and the deterministic placeholder data (fixed as-of date `2026-06-30`, stable ids) |
+| `apps/backend/src/schema.ts` | The tables (schema v2). A database of another version is refused with a message to run `npm run backend:reset` |
+| `apps/backend/src/seed.ts`, `seed/` | The deterministic placeholder data: `generate.ts` builds each company from its record with a seeded generator keyed by its id; `curated.ts` holds the hand-set Cohesity and ABC Co |
 | `apps/product/src/data` | `repository.ts` (the contract), `httpRepository.ts`, `staticRepository.ts`, `backend.tsx` (mode and connection state) |
 
 Flow: screen → `useResource` / `useBackendValuation` → repository → API → service → engine + SQLite.
+
+## What is seeded
+
+All 200 companies, 5 funds and 8 users. Each company has two actual years, an LTM, an NTM and five projected years of
+statements (no blank cell), exactly the number of securities its record says, fund ownership at its recorded percentage,
+documents and an audit trail. Each active company has a valuation whose weighted equity equals its recorded equity
+value (one approach's multiple is solved for it; the others are derived from their own inputs). Exited and written-off
+companies have no current valuation. ABC Co is the Figma frame and keeps none ("Not calculated"). Cohesity is the
+hand-worked example. Daily NAV exists where the record says the company has it. Comparable groups: one per sector.
+
+## Endpoints
+
+```
+GET   /api/health
+GET   /api/companies/:id/valuation-summary | financials | cap-table | waterfall[?equity=N] | documents | audit-log | daily-nav
+GET   /api/valuations/:id/approaches/:approachId        the comparable rows and statistics, or the DCF schedule
+GET   /api/users | /api/audit-log | /api/comp-groups
+PATCH /api/valuations/:id/approaches/:approachId        { weight?, calibrated?, scenarioId? }
+PATCH /api/valuations/:id/scenarios/:scenarioId         { probability }
+```
+
+Approach weights are per scenario (`scenario_weights`); a `weight` patch applies to every scenario unless `scenarioId` is given.
+A hidden company reads as not found; a missing capability is forbidden (roles: `access.ts`).
 
 ## What the database owns
 
@@ -69,5 +93,6 @@ no file it is `api` on localhost and `static` elsewhere.
 
 ## Milestones
 
-M1 (this): one valuation flow end to end: the Summary and Weighting for Cohesity. M2: full schema, engine and seed for
-all 200 companies. M3: migrate the remaining screens, then the lint boundary. See `seam-inventory.md`.
+M1: one valuation flow end to end (Summary and Weighting). M2: the full engine, schema v2, the seed for all 200 companies
+and the endpoints above. M3 (next): move the remaining screens off their local `data.ts` onto these endpoints (each
+needs a repository method), then the lint boundary that keeps maths out of screens. See `seam-inventory.md`.

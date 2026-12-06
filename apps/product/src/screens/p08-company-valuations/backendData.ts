@@ -29,7 +29,7 @@ export function approachRowsFromBackend(dto: ValuationSummaryDto): SummaryRow[] 
     ...dto.approaches.filter((a) => !a.calibrated).map((a): SummaryRow => ({
       label: a.name, type: 'child', kind: 'editable',
       ev: thousands(a.enterpriseValue), equity: thousands(a.equity),
-      ...forMethods((m) => (scenario(m) ? percent(a.weight) : undefined)),
+      ...forMethods((m) => { const sc = scenario(m); return sc ? percent(a.weights.find((w) => w.scenarioId === sc.id)?.weight ?? null) : undefined; }),
     })),
     { label: 'Scenario Equity Value', type: 'line-item', kind: 'calculated', ...forMethods((m) => { const s = scenario(m); return s ? thousands(s.equity) : undefined; }) },
     { label: 'Scenario Weighting/Probability', type: 'line-item', kind: 'editable', ...forMethods((m) => { const s = scenario(m); return s ? percent(s.probability) : undefined; }) },

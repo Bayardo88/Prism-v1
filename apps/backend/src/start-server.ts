@@ -38,7 +38,7 @@ createServer(async (req, res) => {
   const headers: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(req.headers)) headers[k] = Array.isArray(v) ? v[0] : v;
   try {
-    const out = handle(db, { method: req.method ?? 'GET', path: url.pathname, headers, body });
+    const out = handle(db, { method: req.method ?? 'GET', path: url.pathname, query: Object.fromEntries(url.searchParams), headers, body });
     res.writeHead(out.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(out.body));
   } catch (e) {

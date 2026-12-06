@@ -28,3 +28,14 @@ export function nextFiscalYearEnd(on: string, month: number, day: number): strin
   const thisYear = `${y}-${pad(month)}-${pad(day)}`;
   return isBefore(thisYear, on) ? `${y + 1}-${pad(month)}-${pad(day)}` : thisYear;
 }
+
+/** The same month and day `n` years later; a 29 February moves to 28 February in a non-leap year. */
+export function addYears(iso: string, n: number): string {
+  const y = Number(iso.slice(0, 4)) + n;
+  const md = iso.slice(5);
+  if (md === '02-29') {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return `${y}-${leap ? '02-29' : '02-28'}`;
+  }
+  return `${y}-${md}`;
+}

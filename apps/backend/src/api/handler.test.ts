@@ -32,7 +32,7 @@ describe('Cohesity valuation summary (hand-worked in docs/backend/seam-inventory
     expect(val(b.weightedEquity)).toBe(153_100_000);
     expect(val(b.weightedEnterpriseValue)).toBe(165_100_000);
     expect(b.issues).toEqual([]);
-    expect(b.approaches[0].weight).toBe(0.6);
+    expect(b.approaches[0].weights).toEqual([{ scenarioId: 'cohesity-scn-1', weight: 0.6 }]);
   });
   it('matches the company record equity value', () => {
     const rec = JSON.parse((db.prepare('SELECT record FROM companies WHERE id = ?').get('cohesity') as { record: string }).record);
@@ -62,7 +62,7 @@ describe('editing', () => {
     expect(b.issues[0]).toMatchObject({ code: 'approach-weights' });
     expect(b.issues[0].message).toBe('Approach weights total 90.0%, not 100%.');
     expect(b.weightedEquity).toMatchObject({ absence: 'not-calculated' });
-    expect(b.approaches[0].weight).toBe(0.5);
+    expect(b.approaches[0].weights[0].weight).toBe(0.5);
   });
   it('is never stale: a later read reflects the edit, and fixing the weights restores the figure', () => {
     patchWeight(0.5);
@@ -120,7 +120,7 @@ describe('persistence', () => {
     a.close();
     const b = openFile(file);
     const r = call('GET', '/api/companies/cohesity/valuation-summary', undefined, undefined, b).body as any;
-    expect(r.approaches.map((x: any) => x.weight)).toEqual([0.7, 0.3]);
+    expect(r.approaches.map((x: any) => x.weights[0].weight)).toEqual([0.7, 0.3]);
     expect(val(r.weightedEquity)).toBeCloseTo(0.7 * 156_000_000 + 0.3 * 148_750_000, 2);
     b.close();
   });

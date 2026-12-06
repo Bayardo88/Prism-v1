@@ -93,3 +93,15 @@ A valid empty state or an N/A row is allowed where this matrix says so; anything
 | A9 | pass | Browser, local static server with no API, and the Netlify draft |
 | A10 | pass | Browser: backend stopped at load gives the "built-in sample data" banner; Retry restores the data; backend stopped after load keeps the last figures, shows the banner, and a failed edit does not appear to save |
 | A11 | pass | Browser: ABC Co Valuations Summary unchanged |
+
+## 6 · M2 results
+
+| Check | Result |
+|---|---|
+| All 200 companies seeded with statements (no blank cell), the recorded number of securities, fund ownership matching the record, documents, audit trail | pass (seed invariants) |
+| Weighted equity of each of the 185 valuations equals its record's equity value (the record is the independent oracle) | pass, within 1e-6 |
+| Waterfall payouts add up to the equity value for every active company | pass |
+| Ownership adds up (current and FD) for every company | pass |
+| Approach weights are per scenario | pass; the weighting panel still shows and edits one weight per approach (the first scenario's, applied to all) until M3 |
+| ABC Co keeps its frame (no valuation) | pass |
+| Browser: a generated company (Captable) shows a populated Summary from the backend (DCF + GPC, two scenarios) | pass |
