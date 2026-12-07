@@ -20,7 +20,7 @@ import {
 } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import { parseNumber, transactionDateIssue } from '../../domain/validation.js';
+import { parseNumber, transactionDateIssue } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 
 const money2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
@@ -81,7 +81,7 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
           </SelectMenu>
         )}
       >
-        <InCellControl type="select" label={label} open={open} onClick={() => setMenu(open ? null : { id: r.id, field })}>
+        <InCellControl type="select" label={label} open={open} missing={field !== 'type' && !r[field]} onClick={() => setMenu(open ? null : { id: r.id, field })}>
           {r[field]}
         </InCellControl>
       </Anchor>
@@ -153,11 +153,11 @@ export function CashFlowLedger({ state, params }: ScreenProps) {
         {rows.map((r, i) => (
           <Row key={r.id} zebra={i % 2 === 1} pending={r.draft && !complete(r)} aria-label={r.draft ? 'New transaction' : `Transaction ${r.date} ${r.security}`}>
             {r.draft
-              ? <EditCell label="Date of transaction" placeholder="MM/DD/YYYY" value={r.date ?? ''} onCommit={(t) => edit(r.id, { date: t.trim() || undefined })} error={dateError(r)} readOnly={ctx.readOnly} />
+              ? <EditCell label="Date of transaction" placeholder="MM/DD/YYYY" value={r.date ?? ''} onCommit={(t) => edit(r.id, { date: t.trim() || undefined })} error={dateError(r)} missing={!r.date} readOnly={ctx.readOnly} />
               : <GridValueCell kind="sourced">{r.date}</GridValueCell>}
             <InCellControl type="currency" label="Transaction currency">USD</InCellControl>
             {r.draft
-              ? <EditCell label="Transaction amount" value={money2.format(r.amount)} onCommit={(t) => edit(r.id, { amount: parseNumber(t) ?? 0 })} readOnly={ctx.readOnly} />
+              ? <EditCell label="Transaction amount" value={money2.format(r.amount)} onCommit={(t) => edit(r.id, { amount: parseNumber(t) ?? 0 })} missing={!(r.amount > 0)} readOnly={ctx.readOnly} />
               : <GridValueCell kind="sourced">{money2.format(r.amount)}</GridValueCell>}
             <GridValueCell kind={r.draft ? 'editable' : 'sourced'}>{r.description?.toUpperCase()}</GridValueCell>
             {pick(r, 'type', 'Transaction type')}

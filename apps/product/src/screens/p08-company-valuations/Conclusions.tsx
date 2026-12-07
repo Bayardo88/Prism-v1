@@ -11,7 +11,7 @@ import type { ScreenProps } from '../../types.js';
 import { companyById, num, usd } from '../../data/fixtures.js';
 import { ValuationsLayout } from './ValuationsLayout.js';
 import { conclusionsFor } from './data.js';
-import { displayValue, type Absence } from '../../domain/display.js';
+import { displayValue, type Absence } from '../../domain/index.js';
 import { moic } from '../../domain/illustrative-calcs.js';
 import { useMoney } from '../../shell/displayUnit.js';
 
@@ -33,14 +33,14 @@ export function Conclusions({ params }: ScreenProps) {
           const absent: Absence | undefined = c.concluded ? undefined : 'not-calculated';
           const show = (v: number | undefined, f: (n: number) => string) => displayValue(v, f, absent);
           return (
-          <DataGrid entry
+          <DataGrid reading
             key={c.entity}
             label={`${c.entity} conclusions`}
             style={{ width: '70%' }}
             head={
               <>
-                <ColumnHeader tone="subtle" grow={1.6}>{c.entity}</ColumnHeader>
-                {HEADERS.map((h) => <ColumnHeader tone="subtle" key={h} numeric>{h}</ColumnHeader>)}
+                <ColumnHeader grow={1.6}>{c.entity}</ColumnHeader>
+                {HEADERS.map((h) => <ColumnHeader key={h} numeric>{h}</ColumnHeader>)}
               </>
             }
           >

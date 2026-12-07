@@ -43,7 +43,7 @@ export function Catalog() {
           return (
             <section key={page} style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
               <Heading level={2} step="l">{page}</Heading>
-              <DataGrid
+              <DataGrid reading
                 label={page}
                 head={
                   <>

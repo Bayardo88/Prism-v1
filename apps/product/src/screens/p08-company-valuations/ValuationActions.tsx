@@ -17,7 +17,7 @@ import {
 } from '@scalar/design-system';
 import type { Company } from '../../data/fixtures.js';
 import { useValuationContext, valuation } from '../../domain/context.js';
-import type { ValuationWorkflowStatus } from '../../domain/model.js';
+import type { ValuationWorkflowStatus } from '../../domain/index.js';
 import { guarded } from '../../domain/useDirtyGuard.js';
 import { statusView } from '../p02-intelligence/data.js';
 import { openRollover } from '../prototypes/rollover/state.js';

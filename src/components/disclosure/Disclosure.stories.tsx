@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Accordion, AccordionItem, DataReviewCard, Drawer, WorkspaceDrawer, WorkspaceDrawerTab } from './index.js';
 import { Button } from '../button/Button.js';
+import { ButtonIcon } from '../button/ButtonIcon.js';
+import { color, size, space } from '../../tokens/index.js';
 import { Icon } from '../icon/Icon.js';
-import { Document, Sparkle } from '../icon/glyphs.js';
+import { Close, Document, Expand, Sparkle } from '../icon/glyphs.js';
 
 const meta = {
   title: 'Overlays/Accordion',
@@ -89,6 +91,54 @@ export const Workspace: StoryObj<typeof WorkspaceDrawer> = {
         >
           {tab === 'docs' ? 'Four documents attached.' : 'Ask a question about this company.'}
         </WorkspaceDrawer>
+      </div>
+    );
+  },
+};
+
+/**
+ * The product's dock (`apps/product/src/shell/WorkspaceDock.tsx`) wraps this drawer with the
+ * behaviour of the Scalar app's drawer: drag the bar on its top edge to resize, double-click to
+ * open or shut, arrow keys on the bar, full screen and minimise at the end of the strip, plus
+ * pop-out to a window and the Alt+↑ / Alt+↓ / Alt+O shortcuts. Height is published as
+ * `--app-draggable-drawer-height`. This story shows the resize, tabs and controls.
+ */
+export const WorkspaceResizable: StoryObj<typeof WorkspaceDrawer> = {
+  name: 'WorkspaceDrawer (resizable)',
+  parameters: { layout: 'padded', docs: { story: { inline: false, iframeHeight: 460 } } },
+  render: function Render() {
+    const [tab, setTab] = useState<string | undefined>('docs');
+    const [height, setHeight] = useState(240);
+    const drag = useRef<{ y: number; h: number } | null>(null);
+    const tabs = (
+      <>
+        <WorkspaceDrawerTab label="Documents" count={4} icon={<Icon size="s" tone="inherit"><Document /></Icon>} active={tab === 'docs'} onClick={() => setTab(tab === 'docs' ? undefined : 'docs')} />
+        <WorkspaceDrawerTab label="Ask Scalar" ai icon={<Icon size="s" tone="inherit"><Sparkle /></Icon>} active={tab === 'ai'} onClick={() => setTab(tab === 'ai' ? undefined : 'ai')} />
+      </>
+    );
+    return (
+      <div style={{ width: 640, background: color.bg.surface }}>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a focusable window splitter */}
+        <div
+          role="separator" aria-orientation="horizontal" aria-label="Resize workspace drawer"
+          aria-valuenow={height} aria-valuemin={0} aria-valuemax={600}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is the WAI-ARIA window splitter
+          tabIndex={0}
+          style={{ height: size.divider.pinned, cursor: 'row-resize', touchAction: 'none', background: color.stroke.control }}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { y: e.clientY, h: height }; }}
+          onPointerMove={(e) => { if (drag.current) setHeight(Math.max(120, Math.min(600, drag.current.h + drag.current.y - e.clientY))); }}
+          onPointerUp={() => { drag.current = null; }}
+          onKeyDown={(e) => { if (e.key === 'ArrowUp') setHeight((h) => Math.min(600, h + 40)); if (e.key === 'ArrowDown') setHeight((h) => Math.max(120, h - 40)); }}
+        />
+        <div style={{ position: 'relative' }}>
+          <WorkspaceDrawer tabs={tabs} docked={!tab} style={tab ? { height } : undefined}>
+            {tab === 'docs' ? 'Four documents attached.' : 'Ask a question about this company.'}
+          </WorkspaceDrawer>
+          <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 1, display: 'flex', gap: space.xs, padding: space.xs }}>
+            <ButtonIcon variant="tertiary" size="xs" label="Full screen" onClick={() => { setTab((t) => t ?? 'docs'); setHeight(600); }} icon={<Icon size="s" tone="secondary"><Expand /></Icon>} />
+            <ButtonIcon variant="tertiary" size="xs" label="Minimise" onClick={() => setTab(undefined)} icon={<Icon size="s" tone="secondary"><Close /></Icon>} />
+          </div>
+        </div>
       </div>
     );
   },

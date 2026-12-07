@@ -18,7 +18,8 @@ import { PageHeader } from '../../shell/PageHeader.js';
 import { ToolbarAi, ToolbarCurrency, ToolbarSave, ToolbarTableTools } from '../../shell/Toolbar.js';
 import { WorkspaceDock } from '../../shell/WorkspaceDock.js';
 import { ScenarioGrid } from './ScenarioGrid.js';
-import { CreateViewModal, WATERFALL_DOCK, scenarioFor, waterfallDockPanels } from './shared.js';
+import { CreateViewModal, WATERFALL_DOCK, waterfallDockPanels } from './shared.js';
+import { useScenario } from './useScenario.js';
 import { useDismiss } from './useDismiss.js';
 
 /** The picker's first page, as drawn in the frame; "Show N more" reveals the rest of the database. */
@@ -38,7 +39,7 @@ export function Waterfalls({ state }: ScreenProps) {
   useDismiss(pickerRef, pickerOpen, closePicker);
 
   const company = companyId ? companyById(companyId) : undefined;
-  const { columns, band } = scenarioFor(company);
+  const { columns, band } = useScenario(company);
 
   const shown = query
     ? db.companies.search(query, 20)

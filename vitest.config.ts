@@ -18,8 +18,33 @@ export default defineConfig({
     },
     projects: [
       {
+        // The backend (apps/backend): the engine, services and API handler. `npm run test:backend`.
+        resolve: {
+          alias: [{ find: /^(?:\.\.\/)+core\/build\/index\.js$/, replacement: path.join(dirname, 'apps/core/src/index.ts') }],
+        },
+        test: {
+          name: 'backend',
+          environment: 'node',
+          include: ['apps/backend/src/**/*.test.ts'],
+        },
+      },
+      {
+        // The shared business rules (apps/core): pure model, access, errors, jobs, Value envelope.
+        // `npm run test:core`.
+        test: {
+          name: 'core',
+          environment: 'node',
+          include: ['apps/core/src/**/*.test.ts'],
+        },
+      },
+      {
         // The product prototype's domain layer (apps/product/src/domain): pure model,
         // validation and display rules. `npm run test:product`.
+        // Product code imports the shared rules from `apps/core/build` (the browser loads that file);
+        // under test, point that specifier at the source so no build is needed.
+        resolve: {
+          alias: [{ find: /^(?:\.\.\/)+core\/build\/index\.js$/, replacement: path.join(dirname, 'apps/core/src/index.ts') }],
+        },
         test: {
           name: 'product',
           environment: 'node',

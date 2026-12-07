@@ -10,7 +10,7 @@ import { routes } from '../../../routes.js';
 import { ValuationsLayout } from '../../p08-company-valuations/ValuationsLayout.js';
 import { approachRowsFor, conclusionsFor } from '../../p08-company-valuations/data.js';
 import { APPROACH_WEIGHTS, moic, moneyToNumber, versionsFor } from './data.js';
-import { ABSENCE_LABEL } from '../../../domain/display.js';
+import { ABSENCE_LABEL } from '../../../domain/index.js';
 import { useMoney } from '../../../shell/displayUnit.js';
 
 /** $ in thousands — the unit the Valuations header is set to. */
@@ -114,14 +114,14 @@ export function CompanyValuationsV2({ state, params }: ScreenProps) {
                 actions={<Link href={summary}>Go to Summary</Link>}
               />
             ) : (
-              <DataGrid
+              <DataGrid reading
                 label="Approaches and weights"
                 head={
                   <>
-                    <ColumnHeader grow={2} tone="subtle">Approach</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">Weight</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">Enterprise value</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">Equity value</ColumnHeader>
+                    <ColumnHeader grow={2}>Approach</ColumnHeader>
+                    <ColumnHeader numeric>Weight</ColumnHeader>
+                    <ColumnHeader numeric>Enterprise value</ColumnHeader>
+                    <ColumnHeader numeric>Equity value</ColumnHeader>
                   </>
                 }
               >
@@ -141,14 +141,14 @@ export function CompanyValuationsV2({ state, params }: ScreenProps) {
             {empty ? (
               <EmptyState type="no-data" title="Nothing concluded yet" body="Values appear here once an approach concludes." />
             ) : (
-              <DataGrid
+              <DataGrid reading
                 label={`Concluded value by fund (${unitCaption})`}
                 head={
                   <>
-                    <ColumnHeader grow={2} tone="subtle">Fund · entity</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">Shares</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">Value</ColumnHeader>
-                    <ColumnHeader numeric tone="subtle">MOIC</ColumnHeader>
+                    <ColumnHeader grow={2}>Fund · entity</ColumnHeader>
+                    <ColumnHeader numeric>Shares</ColumnHeader>
+                    <ColumnHeader numeric>Value</ColumnHeader>
+                    <ColumnHeader numeric>MOIC</ColumnHeader>
                   </>
                 }
               >

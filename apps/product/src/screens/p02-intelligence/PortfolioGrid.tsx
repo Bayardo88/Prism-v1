@@ -69,7 +69,12 @@ export interface PortfolioGridProps {
   /** Show the Collapsed Column Rails for hidden columns. */
   rails?: boolean;
   popover?: { row: string; col: string; content: ReactNode };
+  /** Group the columns with the header's coloured top rule and a label tag instead of a separate group-header row. */
+  groupByMark?: boolean;
 }
+
+/** One top-rule colour per column group (Data Entry Style), in order. */
+const GROUP_MARKS = [true, 'series-1', 'positive', 'warning'] as const;
 
 /** The pinned first column sticks to the grid's left edge while it scrolls sideways. */
 const pin: CSSProperties = { position: 'sticky', left: 0, zIndex: 1 };
@@ -88,8 +93,21 @@ const numberOf = (v: ReactNode): number | null => {
 
 export function PortfolioGrid({
   label, firstColumn, columns, rows, total, groups, scrollTo, selectedCol, focused, onCellClick,
-  onAddColumn, addColumnLabel = 'Add column', addColumnSelected, rails, popover, money,
+  onAddColumn, addColumnLabel = 'Add column', addColumnSelected, rails, popover, money, groupByMark,
 }: PortfolioGridProps) {
+  // Reading Data Style groups columns with the header's top rule (`mark`) and a `label` on the group's
+  // first column, so no separate group-header row is needed. The rule alternates group to group.
+  const groupOf = (index: number) => {
+    let start = 0, shown = 0;
+    for (let g = 0; g < (groups?.length ?? 0); g++) {
+      const { span, label: text } = groups![g]!;
+      // A group with no label (e.g. Status) carries no rule and does not take a colour.
+      if (index < start + span) return text ? { g: shown, first: index === start, label: text } : undefined;
+      if (text) shown++;
+      start += span;
+    }
+    return undefined;
+  };
   const outer = useRef<HTMLDivElement>(null);
   const [sort, setSort] = useState<{ key: string; dir: SortDirection }>({ key: '', dir: 'none' });
   const [hidden, setHidden] = useState({ left: 0, right: 0, pinnedW: 0 });
@@ -193,7 +211,7 @@ export function PortfolioGrid({
       <DataGrid reading
         label={label}
         style={{ border: `1px solid ${color.stroke.divider}` }}
-        groupHead={groups && (
+        groupHead={!groupByMark && groups && (
           <>
             <ColumnGroupHeader span={1} style={pinBody}>{' '}</ColumnGroupHeader>
             {groups.map((g) => <ColumnGroupHeader key={g.label} span={g.span}>{g.label}</ColumnGroupHeader>)}
@@ -205,8 +223,12 @@ export function PortfolioGrid({
             <ColumnHeader grow={2} data-pin="head" style={pin} sort={dirOf('__label')} onSortChange={cycle('__label')}>
               {firstColumn}
             </ColumnHeader>
-            {columns.map((c) => (
+            {columns.map((c, ci) => {
+              const grp = groupByMark ? groupOf(ci) : undefined;
+              return (
               <ColumnHeader
+                mark={grp ? GROUP_MARKS[grp.g % GROUP_MARKS.length] : undefined}
+                label={grp?.first ? grp.label : undefined}
                 key={c.key}
                 data-head={c.key}
                 numeric={c.numeric}
@@ -219,7 +241,8 @@ export function PortfolioGrid({
               >
                 {c.label}
               </ColumnHeader>
-            ))}
+              );
+            })}
             {onAddColumn && <AddColumn label={addColumnLabel} onClick={onAddColumn} open={addColumnSelected} />}
           </>
         }

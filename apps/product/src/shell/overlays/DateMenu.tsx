@@ -16,7 +16,7 @@ import { measurementDates, MENU_PAGE } from './data.js';
 import { Popover } from './Popover.js';
 import type { OverlayProps } from './index.js';
 import { useValuationContext, valuation } from '../../domain/context.js';
-import { usFromIso } from '../../domain/model.js';
+import { usFromIso } from '../../domain/index.js';
 import { guarded } from '../../domain/useDirtyGuard.js';
 import { openRollover } from '../../screens/prototypes/rollover/state.js';
 import type { Company } from '../../data/fixtures.js';

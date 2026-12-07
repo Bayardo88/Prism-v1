@@ -1,18 +1,20 @@
 /**
- * Empty is not zero (domain-logic.md §6, P5). Four situations, four renderings:
+ * Empty is not zero (domain-logic.md §6, P5). Five situations, five renderings:
  *
  *   displayValue(0, usd.format)                       → "$0"            a real zero
  *   displayValue(undefined, usd.format)               → "—"             not entered
  *   displayValue(v, usd.format, 'not-calculated')     → "Not calculated" inputs missing / no approach yet
+ *   displayValue(v, usd.format, 'not-applicable')     → "N/A"           the question has no answer (a ratio with a zero denominator)
  *   displayValue(v, usd.format, 'draft')              → "Draft"         left out of a published report
  *
  * A placeholder `$0` for a value that does not exist yet is a bug.
  */
-export type Absence = 'not-entered' | 'not-calculated' | 'draft';
+export type Absence = 'not-entered' | 'not-calculated' | 'not-applicable' | 'draft';
 
 export const ABSENCE_LABEL: Record<Absence, string> = {
   'not-entered': '—',
   'not-calculated': 'Not calculated',
+  'not-applicable': 'N/A',
   draft: 'Draft',
 };
 

@@ -18,7 +18,7 @@ import { Anchor, pinnedTracks } from './Anchor.js';
 import { SECURITY_TYPES, newSecurity, securitiesFor, type Security } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import type { CapTableScenario } from '../../domain/model.js';
+import type { CapTableScenario } from '../../domain/index.js';
 import { fullyDiluted, liquidationPreference, sum } from '../../domain/illustrative-calcs.js';
 import { useMoney } from '../../shell/displayUnit.js';
 
@@ -151,7 +151,7 @@ export function CapTable({ state, params }: ScreenProps) {
             <>
               <ColumnHeader tone="subtle">Security Name</ColumnHeader>
               {securities.map((s) => (
-                <ColumnHeader tone="subtle" key={s.id} numeric selected={isNew(s)} pending={isNew(s) && !(s.name && s.type)}>
+                <ColumnHeader tone="subtle" key={s.id} numeric selected={isNew(s)} pending={isNew(s) && !(s.name && s.type)} className={isNew(s) && !s.name ? 'scalar-cell--missing' : undefined}>
                   {isNew(s)
                     ? <InlineEdit label="Security name" placeholder="Enter name" value={s.name} onCommit={(name) => rename(s.id, name)} />
                     : s.name}
@@ -174,6 +174,7 @@ export function CapTable({ state, params }: ScreenProps) {
                   type="select"
                   label={`${s.name || 'New security'} type`}
                   open={menuFor === s.id}
+                  missing={isNew(s) && !s.type}
                   onClick={() => setMenuFor((cur) => (cur === s.id ? null : s.id))}
                 >
                   {s.type ?? 'Select security'}

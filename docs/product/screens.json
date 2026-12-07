@@ -325,6 +325,47 @@
     ]
   },
   {
+    "id": "documents.requests",
+    "title": "Documents › Requests",
+    "figmaPage": "05 · Documents (Firm)",
+    "route": "/documents/requests",
+    "summary": "List + detail: pick a company on the left (pending first) and answer or upload its requests on the right without leaving the page.",
+    "component": "FirmRequests",
+    "states": [
+      {
+        "key": "default",
+        "label": "Requests — company list + request pane",
+        "figmaNode": "proto:firm-requests:1",
+        "section": "Requests",
+        "figmaUrl": null
+      },
+      {
+        "key": "client",
+        "label": "Requests — client view (no edit tools, due date read-only)",
+        "figmaNode": "proto:firm-requests:3",
+        "section": "Requests",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "documents.requests.company",
+    "title": "Documents › Requests (company open)",
+    "figmaPage": "05 · Documents (Firm)",
+    "route": "/documents/requests/:companyId",
+    "summary": "Firm Requests deep-linked to one company: the same list + detail page with that company selected.",
+    "component": "FirmRequests",
+    "states": [
+      {
+        "key": "default",
+        "label": "Requests — one company open",
+        "figmaNode": "proto:firm-requests:2",
+        "section": "Requests",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
     "id": "company.summary.holdings",
     "title": "Summary Holdings",
     "figmaPage": "06 · Company · Summary & Financials",
@@ -755,23 +796,127 @@
         "figmaNode": "19:19795",
         "section": "Information Request",
         "figmaUrl": "https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=19-19795"
+      },
+      {
+        "key": "edit",
+        "label": "Edit Requests — answered locked, hide from client, add new",
+        "figmaNode": "proto:company-requests:4",
+        "section": "Information Request",
+        "figmaUrl": null
       }
     ]
   },
   {
-    "id": "company.documents.questions",
-    "title": "Questions",
+    "id": "company.documents.requests",
+    "title": "Requests",
     "figmaPage": "10 · Company · Documents & Requests",
-    "route": "/companies/:companyId/documents/questions",
-    "summary": "Read the answers to questions sent in information requests.",
-    "component": "Questions",
+    "route": "/companies/:companyId/documents/requests",
+    "summary": "Track the information requests sent to the company: who they went to, what has been answered or uploaded, and what is still pending.",
+    "component": "Requests",
     "states": [
+      {
+        "key": "default",
+        "label": "Requests — sent request, mixed responses",
+        "figmaNode": "proto:company-requests:1",
+        "section": "Requests",
+        "figmaUrl": null
+      },
+      {
+        "key": "pending",
+        "label": "Requests — pending responses only",
+        "figmaNode": "proto:company-requests:2",
+        "section": "Requests",
+        "figmaUrl": null
+      },
+      {
+        "key": "client",
+        "label": "Requests — client view (answers inline, no edit tools)",
+        "figmaNode": "proto:company-requests:3",
+        "section": "Requests",
+        "figmaUrl": null
+      },
       {
         "key": "empty",
         "label": "Questions — Empty",
         "figmaNode": "14:10616",
-        "section": "Questions",
+        "section": "Requests",
         "figmaUrl": "https://www.figma.com/design/cZktZhD0ssL5lRVOvSqmOV/Scalar-full-product?node-id=14-10616"
+      }
+    ]
+  },
+  {
+    "id": "company.documents.exports",
+    "title": "Exports",
+    "figmaPage": "10 · Company · Documents & Requests",
+    "route": "/companies/:companyId/documents/exports",
+    "summary": "The Excel exports made from Financials, Cap Table and Waterfall, by measurement date: who exported each one and when; download or delete.",
+    "component": "Exports",
+    "states": [
+      {
+        "key": "default",
+        "label": "Exports — by measurement date",
+        "figmaNode": "proto:company-exports:1",
+        "section": "Exports",
+        "figmaUrl": null
+      },
+      {
+        "key": "empty",
+        "label": "Exports — none yet",
+        "figmaNode": "proto:company-exports:2",
+        "section": "Exports",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "company.documents.final-report",
+    "title": "Final Report",
+    "figmaPage": "10 · Company · Documents & Requests",
+    "route": "/companies/:companyId/documents/final-report",
+    "summary": "The one final report per measurement date: pick it from the PDF versions or upload one, preview before publishing, see when it goes out of date. Clients see only the final file.",
+    "component": "FinalReport",
+    "states": [
+      {
+        "key": "default",
+        "label": "Final Report — versions and preview, final out of date",
+        "figmaNode": "proto:company-final-report:1",
+        "section": "Final Report",
+        "figmaUrl": null
+      },
+      {
+        "key": "empty",
+        "label": "Final Report — none yet (analyst)",
+        "figmaNode": "proto:company-final-report:2",
+        "section": "Final Report",
+        "figmaUrl": null
+      },
+      {
+        "key": "create",
+        "label": "Final Report — create PDF export",
+        "figmaNode": "proto:company-final-report:3",
+        "section": "Final Report",
+        "figmaUrl": null
+      },
+      {
+        "key": "render-failed",
+        "label": "Final Report — PDF can’t render, download instead",
+        "figmaNode": "proto:company-final-report:4",
+        "section": "Final Report",
+        "figmaUrl": null
+      },
+      {
+        "key": "client",
+        "label": "Final Report — client view",
+        "figmaNode": "proto:company-final-report:5",
+        "section": "Final Report",
+        "figmaUrl": null
+      },
+      {
+        "key": "client-empty",
+        "label": "Final Report — client view, not published yet",
+        "figmaNode": "proto:company-final-report:6",
+        "section": "Final Report",
+        "figmaUrl": null
       }
     ]
   },
@@ -1150,13 +1295,30 @@
     "title": "Reports (prototype)",
     "figmaPage": "Prototype · reports",
     "route": "/reports",
-    "summary": "Request a report from the Scalar team or create one from the portfolio data.",
+    "summary": "List + preview: every company’s Final Report status on the left (the ones that need work first); the selected company’s report on the right.",
     "component": "Reports",
     "states": [
       {
         "key": "default",
-        "label": "Reports — default",
+        "label": "Reports — company list + report preview",
         "figmaNode": "proto:reports:1",
+        "section": "Prototype",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "prototype.reports.company",
+    "title": "Reports (company open)",
+    "figmaPage": "Prototype · reports",
+    "route": "/reports/:companyId",
+    "summary": "Reports deep-linked to one company: the same list + preview with that company’s final report open.",
+    "component": "Reports",
+    "states": [
+      {
+        "key": "default",
+        "label": "Reports — one company open",
+        "figmaNode": "proto:reports:2",
         "section": "Prototype",
         "figmaUrl": null
       }
@@ -1319,6 +1481,223 @@
         "label": "409A Report Composer — default",
         "figmaNode": "proto:report-composer:1",
         "section": "Prototype",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "prototype.request-portal",
+    "title": "Unified Request Portal (prototype)",
+    "figmaPage": "Prototype · request-portal",
+    "route": "/prototypes/request-portal/:requestId",
+    "summary": "An external contact works through one numbered list of information requests — answers, dates, Yes/No, documents and completed templates — and sees truthfully what is resolved.",
+    "component": "RequestPortal",
+    "states": [
+      {
+        "key": "default",
+        "label": "Request Portal — mixed request types",
+        "figmaNode": "proto:request-portal:1",
+        "section": "Prototype",
+        "figmaUrl": null
+      },
+      {
+        "key": "questions-only",
+        "label": "Request Portal — questions only",
+        "figmaNode": "proto:request-portal:2",
+        "section": "Prototype",
+        "figmaUrl": null
+      },
+      {
+        "key": "documents-only",
+        "label": "Request Portal — documents only",
+        "figmaNode": "proto:request-portal:3",
+        "section": "Prototype",
+        "figmaUrl": null
+      },
+      {
+        "key": "templates-only",
+        "label": "Request Portal — templates only",
+        "figmaNode": "proto:request-portal:4",
+        "section": "Prototype",
+        "figmaUrl": null
+      },
+      {
+        "key": "all-complete",
+        "label": "Request Portal — every request resolved",
+        "figmaNode": "proto:request-portal:5",
+        "section": "Prototype",
+        "figmaUrl": null
+      },
+      {
+        "key": "empty",
+        "label": "Request Portal — no requests",
+        "figmaNode": "proto:request-portal:6",
+        "section": "Prototype",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "admin.request-templates",
+    "title": "Request Templates",
+    "figmaPage": "Prototype · Request templates",
+    "route": "/admin/request-templates",
+    "summary": "Maintain the request lists a firm’s analysts start an Information Request from. A Scalar super user can edit every firm’s.",
+    "component": "RequestTemplates",
+    "states": [
+      {
+        "key": "default",
+        "label": "Request Templates — firm admin (own firm)",
+        "figmaNode": "proto:request-templates:1",
+        "section": "Request Templates",
+        "figmaUrl": null
+      },
+      {
+        "key": "super-user",
+        "label": "Request Templates — Scalar super user (Firm filter, any firm)",
+        "figmaNode": "proto:request-templates:2",
+        "section": "Request Templates",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.current",
+    "title": "Workboard — Current Valuations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard",
+    "summary": "See every open valuation, the next step it is on and when it is due; tick a step off, change it, or open the valuation. Also as a calendar, timeline or leaderboard.",
+    "component": "CurrentValuations",
+    "states": [
+      {
+        "key": "grid",
+        "label": "Workboard — Current Valuations",
+        "figmaNode": "proto:workboard:1",
+        "section": "Workboard (8:6642)",
+        "figmaUrl": null
+      },
+      {
+        "key": "valuation",
+        "label": "Workboard — Valuation dialog",
+        "figmaNode": "proto:workboard:2",
+        "section": "Workboard (16:1513)",
+        "figmaUrl": null
+      },
+      {
+        "key": "actions",
+        "label": "Workboard — Actions panel open",
+        "figmaNode": "proto:workboard:3",
+        "section": "Workboard (32:9267)",
+        "figmaUrl": null
+      },
+      {
+        "key": "calendar",
+        "label": "Workboard — Calendar (month)",
+        "figmaNode": "proto:workboard:4",
+        "section": "Workboard (26:6269)",
+        "figmaUrl": null
+      },
+      {
+        "key": "timeline",
+        "label": "Workboard — Timeline",
+        "figmaNode": "proto:workboard:5",
+        "section": "Workboard (26:7123)",
+        "figmaUrl": null
+      },
+      {
+        "key": "leaderboard",
+        "label": "Workboard — Leaderboard",
+        "figmaNode": "proto:workboard:6",
+        "section": "Workboard (26:8091)",
+        "figmaUrl": null
+      },
+      {
+        "key": "settings",
+        "label": "Workboard — Settings",
+        "figmaNode": "proto:workboard:7",
+        "section": "Workboard (26:9145)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.past",
+    "title": "Workboard — Past Valuations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/past",
+    "summary": "Look back at delivered valuations: model and deal outcome, final sent, team and fees.",
+    "component": "PastValuations",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Past Valuations",
+        "figmaNode": "proto:workboard:8",
+        "section": "Workboard (25:4931)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.operations",
+    "title": "Workboard — Operations",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/operations",
+    "summary": "Spot what is blocked: unassigned models, waiting on client, in review and overdue next steps.",
+    "component": "Operations",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Operations",
+        "figmaNode": "proto:workboard:9",
+        "section": "Workboard (25:6359)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.models",
+    "title": "Workboard — Models",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/models",
+    "summary": "Follow every model: status, team, preparer and reviewer, supporting due date, waiting and rush.",
+    "component": "Models",
+    "states": [
+      {
+        "key": "default",
+        "label": "Workboard — Models",
+        "figmaNode": "proto:workboard:10",
+        "section": "Workboard (25:8079)",
+        "figmaUrl": null
+      }
+    ]
+  },
+  {
+    "id": "workboard.assignments",
+    "title": "Workboard — Assignments",
+    "figmaPage": "Prototype · workboard",
+    "route": "/workboard/assignments",
+    "summary": "Assign preparers and reviewers to several models at once.",
+    "component": "AssignmentsTab",
+    "states": [
+      {
+        "key": "empty",
+        "label": "Workboard — Assignments (empty)",
+        "figmaNode": "proto:workboard:11",
+        "section": "Workboard (38:8722)",
+        "figmaUrl": null
+      },
+      {
+        "key": "project-list",
+        "label": "Workboard — Assignments (project list)",
+        "figmaNode": "proto:workboard:12",
+        "section": "Workboard (38:9272)",
+        "figmaUrl": null
+      },
+      {
+        "key": "filled",
+        "label": "Workboard — Assignments (filled)",
+        "figmaNode": "proto:workboard:13",
+        "section": "Workboard (38:9852)",
         "figmaUrl": null
       }
     ]

@@ -12,7 +12,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, ComboboxPanel, Icon, Selector, icons, space, zIndex } from '@scalar/design-system';
 import type { Company } from '../data/fixtures.js';
 import { useValuationContext, valuation } from '../domain/context.js';
-import type { VersionKind } from '../domain/model.js';
+import type { VersionKind } from '../domain/index.js';
 import { guarded } from '../domain/useDirtyGuard.js';
 
 const LABEL: Record<VersionKind, string> = { financial: 'Financials Version', capTable: 'Cap Table Version', valuation: 'Version' };

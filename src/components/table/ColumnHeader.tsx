@@ -39,8 +39,8 @@ export interface ColumnHeaderProps extends HTMLAttributes<HTMLDivElement> {
    * header.
    */
   kind?: 'default' | 'action-button';
-  /** Figma `Mark`: a rule across the top edge, marking a period or a group boundary. `'positive'` draws it in Stroke/Positive (NTM) and `'warning'` in the LTM colour; in Data Entry Style a plain `mark` is the Brand blue that groups projection columns. */
-  mark?: boolean | 'positive' | 'warning';
+  /** Figma `Mark`: a rule across the top edge, marking a period or a group boundary. `'positive'` draws it in Stroke/Positive (NTM) and `'warning'` in the LTM colour, `'series-1'` in the first chart-series colour (a fourth group); in Data Entry Style a plain `mark` is the Brand blue that groups projection columns. */
+  mark?: boolean | 'positive' | 'warning' | 'series-1';
   /** A column the user just created and still has to fill in: a `DataGrid` outlines the whole column in brand blue until this goes false. */
   pending?: boolean;
   /** Figma `Label`: a small tag beside the title, e.g. "Projection". */
@@ -109,6 +109,7 @@ export const ColumnHeader = forwardRef<HTMLDivElement, ColumnHeaderProps>(functi
         mark && 'scalar-column-header--mark',
         mark === 'positive' && 'scalar-column-header--mark-positive',
         mark === 'warning' && 'scalar-column-header--mark-warning',
+        mark === 'series-1' && 'scalar-column-header--mark-series-1',
         Boolean(tooltip) && 'scalar-column-header--tooltip',
         input && 'scalar-column-header--input',
         action && 'scalar-column-header--action',

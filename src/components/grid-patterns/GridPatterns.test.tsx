@@ -250,3 +250,36 @@ describe('ColumnHeader inside a DataGrid still reads as a table', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });
+
+describe('missing cells (R19)', () => {
+  it('flags a missing value cell and announces it as required', async () => {
+    const { container } = render(
+      <DataGrid label="New row" columns={['1fr']}>
+        <Row aria-label="New transaction"><GridValueCell kind="editable" missing>{''}</GridValueCell></Row>
+      </DataGrid>,
+    );
+    const cell = screen.getByRole('cell');
+    expect(cell).toHaveAttribute('data-missing', 'true');
+    expect(cell).toHaveClass('scalar-cell--missing');
+    expect(cell).toHaveAccessibleDescription('Required');
+    await expectNoViolations(container);
+  });
+
+  it('flags a missing in-cell control, with a custom label', () => {
+    render(
+      <DataGrid label="New row" columns={['1fr']}>
+        <Row aria-label="New transaction"><InCellControl type="select" label="Owner" missing missingLabel="Required: pick an owner" /></Row>
+      </DataGrid>,
+    );
+    expect(screen.getByRole('button', { name: /Owner/ })).toHaveAccessibleDescription('Required: pick an owner');
+  });
+
+  it('is not flagged when nothing is missing', () => {
+    render(
+      <DataGrid label="Done" columns={['1fr']}>
+        <Row aria-label="Row"><GridValueCell kind="editable">$5</GridValueCell></Row>
+      </DataGrid>,
+    );
+    expect(screen.getByRole('cell')).not.toHaveAttribute('data-missing');
+  });
+});

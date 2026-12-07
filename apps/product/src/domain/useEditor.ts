@@ -10,12 +10,18 @@
  *   {ed.showErrors && ed.issues.length > 0 && <Banner tone="negative" issues={ed.issues} … />}
  *   {ed.guard.dialog}
  *
- * Validation reports, it never corrects. Saving is simulated (the prototype has
- * no server) but still goes through `saving` before `saved`, so the screen only
- * ever claims what has been acknowledged.
+ * Validation reports, it never corrects. Saving always goes through `saving` before
+ * `saved`, so the screen only ever claims what has been acknowledged.
+ *
+ * With `onSave` the document is sent to the server (the repository): Save waits for its
+ * answer, reaches `saved` only when the server acknowledged, and a refusal leaves the page
+ * dirty with the server's reasons listed (`issues`) and, for a stale revision, `conflict`
+ * set so the screen can offer Reload instead of overwriting. Without `onSave` the Save is
+ * simulated, as the prototype's screens still without a backend do.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BannerIssue, SaveStateValue } from '@scalar/design-system';
+import type { SaveOutcome } from '../../../core/build/index.js';
 import { useDirtyGuard, type DirtyGuard, type DirtyGuardOptions } from './useDirtyGuard.js';
 
 export interface EditorOptions<T> {
@@ -26,6 +32,8 @@ export interface EditorOptions<T> {
   /** Read-only: edits are ignored and Save is off (auditor view). */
   readOnly?: boolean;
   guard?: Omit<DirtyGuardOptions, 'onDiscard'>;
+  /** Send the document to the server. Resolve with `outcomeFromResult(result)`. */
+  onSave?: (data: T) => Promise<SaveOutcome>;
 }
 
 export interface Editor<T> {
@@ -36,6 +44,10 @@ export interface Editor<T> {
   issues: BannerIssue[];
   /** Errors are shown once Save has been tried, and stay until fixed. */
   showErrors: boolean;
+  /** The document changed on the server since it was read. Offer Reload; do not save over it. */
+  conflict: boolean;
+  /** The last save failed in a way a retry could fix (an outage). */
+  retryable: boolean;
   save: () => boolean;
   guard: DirtyGuard;
 }
@@ -48,11 +60,16 @@ export function useEditor<T>(initial: () => T, opts: EditorOptions<T> = {}): Edi
   const [saving, setSaving] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const [serverIssues, setServerIssues] = useState<BannerIssue[]>([]);
+  const [conflict, setConflict] = useState(false);
+  const [retryable, setRetryable] = useState(false);
   const timer = useRef<number>();
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; window.clearTimeout(timer.current); }, []);
 
   const { validate } = opts;
-  const issues = useMemo(() => validate?.(data) ?? [], [data, validate]);
+  const localIssues = useMemo(() => validate?.(data) ?? [], [data, validate]);
+  const issues = useMemo(() => [...localIssues, ...serverIssues], [localIssues, serverIssues]);
   const guard = useDirtyGuard(dirty, { ...opts.guard, onDiscard: () => { setData(initial()); setDirty(false); } });
 
   const update = (fn: (cur: T) => T) => {
@@ -60,17 +77,37 @@ export function useEditor<T>(initial: () => T, opts: EditorOptions<T> = {}): Edi
     setData(fn);
     setDirty(true);
     setSavedOnce(false);
+    // Editing again answers what the server said: its reasons go until the next Save.
+    setServerIssues([]);
+    setConflict(false);
   };
 
   const save = () => {
-    if (opts.readOnly) return false;
-    if (issues.length) { setShowErrors(true); return false; }
+    if (opts.readOnly || saving) return false;
+    // Only what the page itself finds wrong stops a send; the server's last answer must not, or a retry after an outage could never go.
+    if (localIssues.length) { setShowErrors(true); return false; }
     setShowErrors(false);
+    setServerIssues([]);
     setSaving(true);
-    timer.current = window.setTimeout(() => { setSaving(false); setDirty(false); setSavedOnce(true); }, SAVE_DELAY);
+    if (!opts.onSave) {
+      timer.current = window.setTimeout(() => { setSaving(false); setDirty(false); setSavedOnce(true); }, SAVE_DELAY);
+      return true;
+    }
+    void opts.onSave(data).then((outcome) => {
+      if (!mounted.current) return;
+      setSaving(false);
+      if (outcome.ok) {
+        setDirty(false); setSavedOnce(true); setServerIssues([]); setConflict(false); setRetryable(false);
+        return;
+      }
+      setServerIssues(outcome.issues.map((label) => ({ label })));
+      setConflict(outcome.conflict);
+      setRetryable(outcome.retryable);
+      setShowErrors(true);
+    });
     return true;
   };
 
   const saveState: SaveStateValue = saving ? 'saving' : dirty ? 'unsaved' : savedOnce ? 'saved' : 'no-changes';
-  return { data, update, dirty, saveState, issues, showErrors: showErrors && issues.length > 0, save, guard };
+  return { data, update, dirty, saveState, issues, showErrors: showErrors && issues.length > 0, conflict, retryable, save, guard };
 }

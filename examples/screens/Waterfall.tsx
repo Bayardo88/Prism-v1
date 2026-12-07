@@ -233,7 +233,7 @@ export function Waterfall() {
         )}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.l, alignItems: 'start' }}>
-          <DataGrid
+          <DataGrid entry
             label="Exit assumptions"
             head={
               <>
@@ -283,7 +283,7 @@ export function Waterfall() {
           />
         </div>
 
-        <DataGrid
+        <DataGrid entry
           label="Distribution by security"
           head={
             <>

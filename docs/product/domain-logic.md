@@ -3,7 +3,8 @@
 Read this before you build or change any product screen. [`AI-GUIDE.md`](../../AI-GUIDE.md) says how a screen
 **looks**: tokens, components, R1–R15. This file says what a screen **means**: which firm, company, date and
 version a number belongs to, when a value exists, and what an action changes. The short form of these rules
-is [AI-GUIDE §11](../../AI-GUIDE.md#11-product-logic-rules) (P1–P10).
+is [AI-GUIDE §11](../../AI-GUIDE.md#11-product-logic-rules) (P1–P10). Where each rule lives in code, and how a new
+page uses it, is [`business-logic-layer.md`](business-logic-layer.md).
 
 **Source.** This contract is condensed from the *Scalar Product Logic & AI Agent Guide*, which was built from
 the 2025 training sessions S01–S13. The full guide is in [`training-notes-2025/`](training-notes-2025) and keeps
@@ -163,10 +164,12 @@ so the header shows one badge: ABC Co is seeded as Ready for Audit. This is logg
 
 - **Never put a valuation formula in a DS component.** Grids, inputs and charts render values. They do not
   compute them.
-- The prototype needs *some* numbers (ownership %, liquidation preference, calculated breakpoints). They live
-  in `apps/product/src/domain/illustrative-calcs.ts`, which is labelled **non-authoritative**. Don't port it to
-  a product, and don't extend it into Waterfall, OPM, DCF, note conversion or IRR. Those formulas are a P0 open
-  question (training-notes `10` §2) and need finance sign-off.
+- The prototype needs numbers (ownership %, liquidation preference, waterfall, DCF, returns). They come from the
+  **backend engine** (`apps/backend/src/engine`, rules in [`docs/backend/engine-notes.md`](../backend/engine-notes.md)),
+  as `Value`s through the repository. They are **illustrative**: the formulas are a P0 open question (training-notes
+  `10` §2) and need finance sign-off. A screen shows them and never computes them.
+- `apps/product/src/domain/illustrative-calcs.ts` is the labelled, **non-authoritative** fallback for a screen that is
+  not on the backend yet. Don't extend it into Waterfall, OPM, DCF, note conversion or IRR; the engine owns those.
 - Show calculated values separately from the inputs that produced them (blue = input, green = sourced or
   calculated; see [README §4](README.md#4--rules-that-apply-on-every-page)).
 
@@ -202,14 +205,19 @@ These come from training-notes `10` §2:
 
 ## 13 · Where it lives in code
 
+The shared rules (`model`, `validation`, `display`, `reporting`, `access`, `state`, `errors`, `jobs`, the `Value`
+envelope) live in **`apps/core/src`** and are re-exported by `domain/index.ts`. The backend (engine, schema, seed,
+API, the write model) is described in [`docs/backend/README.md`](../backend/README.md).
+
 | File (`apps/product/src/`) | What |
 |---|---|
 | `domain/model.ts` | Types, seeding, context reducers, versions, rollover, `isReported`, `includedApproaches` |
 | `domain/context.ts` | The store, `useValuationContext`, `useContextKey`, `workflowStatusOf`, and the `valuation.*` actions |
 | `domain/display.ts` | `displayValue`, `ABSENCE_LABEL`, `pct1` (P5) |
 | `domain/validation.ts` | `weightIssue`, `descendingAt`, `transactionDateIssue`, `parseNumber` (P7) |
-| `domain/useEditor.ts` · `domain/useDirtyGuard.tsx` | The edit, validate and save cycle, plus the unsaved-changes guard (P9). `guarded()` wraps version and date switches |
-| `domain/illustrative-calcs.ts` | The only prototype maths. Non-authoritative (P6) |
+| `domain/useEditor.ts` · `domain/useDirtyGuard.tsx` | The edit, validate and save cycle, plus the unsaved-changes guard (P9). With `onSave` the Save goes to the server and is "saved" only when acknowledged. `guarded()` wraps version and date switches |
+| `data/repository.ts` · `data/httpRepository.ts` · `data/staticRepository.ts` · `data/backend.tsx` · `data/useBackendQuery.ts` | The data seam: memory, HTTP (the local backend) and read-only snapshot implementations, the startup mode and connection state, and the read hook |
+| `domain/illustrative-calcs.ts` | The labelled fallback maths for screens not on the backend yet. Non-authoritative (P6) |
 | `shell/VersionPicker.tsx` · `shell/MarketDatePicker.tsx` · `shell/EditCell.tsx` · `shell/BreakpointModeNote.tsx` | Context-aware chrome |
 | `screens/prototypes/{rollover,export,bulk-market-date,approaches,respondent-portal,report-composer}` | The frameless flows. See [pages/prototype-product-logic.md](pages/prototype-product-logic.md) |
 

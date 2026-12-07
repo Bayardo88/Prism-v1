@@ -15,17 +15,18 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import {
-  Avatar, CompanyDropdown, Icon, MainMenuItem,
+  Avatar, Chip, CompanyDropdown, Icon, MainMenuItem,
   Notification, PrimaryMenu, ScalarProvider, SearchBar, Selector, icons,
   ToolSwitch, color, space, type ToolSwitchValue,
 } from '@scalar/design-system';
-import { href } from '../router.js';
+import { href, navigate } from '../router.js';
 import { routes } from '../routes.js';
 import { portfolioDate, user, type Company } from '../data/fixtures.js';
 import { overlays, type GlobalMenu, type OverlayProps } from './overlays/index.js';
 import { useValuationContext } from '../domain/context.js';
-import { usFromIso } from '../domain/model.js';
+import { usFromIso } from '../domain/index.js';
 import { usePinnedTableHead } from './usePinnedTableHead.js';
+import { useViewAs } from './viewAs.js';
 
 /**
  * Prototype hook: lets a prototype swap a global menu's surface, drive the
@@ -45,7 +46,7 @@ export interface GlobalMenuOverrides {
 
 export const GlobalMenuOverridesContext = createContext<GlobalMenuOverrides>({});
 
-export type Area = 'home' | 'intelligence' | 'valuations' | 'waterfalls' | 'documents' | 'reports' | 'company' | 'settings';
+export type Area = 'home' | 'intelligence' | 'valuations' | 'waterfalls' | 'documents' | 'reports' | 'workboard' | 'company' | 'settings';
 
 export interface AppFrameProps {
   /** Which Primary Menu item is current. `company` and `settings` light none. */
@@ -63,9 +64,12 @@ export interface AppFrameProps {
 
 export function AppFrame({ area, company, date, openMenu, overlay, children }: AppFrameProps) {
   const overrides = useContext(GlobalMenuOverridesContext);
+  const [viewer] = useViewAs();
   const initialMenu = openMenu ?? overrides.openMenu;
   const [open, setOpen] = useState<GlobalMenu | undefined>(initialMenu);
-  const [tool, setTool] = useState<ToolSwitchValue>('valuations');
+  // The Tool switch is the way between the two products: Workboard has its own page.
+  const tool: ToolSwitchValue = area === 'workboard' ? 'workboard' : 'valuations';
+  const setTool = (next: ToolSwitchValue) => navigate(next === 'workboard' ? routes.workboard.current : routes.valuations);
   useEffect(() => setOpen(initialMenu), [initialMenu]);
   const { onMenuChange } = overrides;
   useEffect(() => onMenuChange?.(open), [open, onMenuChange]);
@@ -88,8 +92,11 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
           }
           end={
             <>
+              {/* Prototype View as: screenshots taken as a client must not pass for the analyst view. */}
+              {viewer === 'client' && <Chip size="s" styleVariant="warning" leadingIcon={<Icon size="xs" tone="inherit"><icons.Visibility /></Icon>}>Viewing as client</Chip>}
               <SearchBar
                 readOnly
+                placeholder={SEARCH_PLACEHOLDER}
                 onFocus={() => { if (Date.now() - closedAt.current > 300) setOpen('search'); }}
               />
               <Notification unread={overrides.unread ?? true} working={overrides.aiWorking} onClick={toggle('notifications')} />
@@ -109,15 +116,22 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
             </>
           }
         >
-          <MainMenuItem current={area === 'intelligence'} href={href(routes.intelligence.summaries)}>Intelligence</MainMenuItem>
-          <MainMenuItem current={area === 'valuations'} href={href(routes.valuations)}>Valuations</MainMenuItem>
-          <MainMenuItem current={area === 'waterfalls'} href={href(routes.waterfalls)}>Waterfalls</MainMenuItem>
-          <MainMenuItem current={area === 'documents'} href={href(routes.documents)}>Documents</MainMenuItem>
-          <MainMenuItem current={area === 'reports'} href={href(routes.reports)}>Reports</MainMenuItem>
+          {area === 'workboard' ? (
+            // The Workboard tool has one product area of its own (workboard-v2, Primary Menu).
+            <MainMenuItem current href={href(routes.workboard.current)}>Workboard</MainMenuItem>
+          ) : (
+            <>
+              <MainMenuItem current={area === 'intelligence'} href={href(routes.intelligence.summaries)}>Intelligence</MainMenuItem>
+              <MainMenuItem current={area === 'valuations'} href={href(routes.valuations)}>Valuations</MainMenuItem>
+              <MainMenuItem current={area === 'waterfalls'} href={href(routes.waterfalls)}>Waterfalls</MainMenuItem>
+              <MainMenuItem current={area === 'documents'} href={href(routes.documents)}>Documents</MainMenuItem>
+              <MainMenuItem current={area === 'reports'} href={href(routes.reports)}>Reports</MainMenuItem>
+            </>
+          )}
           <CompanyDropdown expanded={open === 'companies'} onClick={toggle('companies')}>
             {company ? company.name : 'Companies'}
           </CompanyDropdown>
-          {company
+          {area === 'workboard' ? null : company
             ? <CompanyMeasurement company={company} expanded={open === 'date'} onClick={toggle('date')} />
             : <Selector label="Measurement Date" value={date ?? portfolioDate} expanded={open === 'date'} onClick={toggle('date')} />}
         </PrimaryMenu>
@@ -136,6 +150,10 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
  * On company pages the Date selector shows the measurement in the company's
  * valuation context (P1), so every company page agrees on it.
  */
+/** The shortcut that fits the machine: Command on a Mac, Control elsewhere. */
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+const SEARCH_PLACEHOLDER = IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)';
+
 function CompanyMeasurement({ company, expanded, onClick }: { company: Company; expanded: boolean; onClick: () => void }) {
   const { measurement, model } = useValuationContext(company);
   const latest = measurement.date === model.measurements[0]!.date;

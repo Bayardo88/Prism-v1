@@ -17,8 +17,8 @@ import { CapTableLayout } from './CapTableLayout.js';
 import { breakpointsFor } from './data.js';
 import { useValuationContext, valuation } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import { descendingAt, parseNumber } from '../../domain/validation.js';
-import { ABSENCE_LABEL } from '../../domain/display.js';
+import { descendingAt, parseNumber } from '../../domain/index.js';
+import { ABSENCE_LABEL } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 
 const LETTERS = 'ABCDEFGHIJ';
@@ -99,8 +99,14 @@ export function Breakpoints({ state, params }: ScreenProps) {
       onSave={ed.save}
       saveState={ed.saveState}
       overlay={ed.guard.dialog}
-      action={useCustom && (
-        // Only custom breakpoints can be added to; sits between Filter and Save, so the menu opens downward.
+      action={(
+        <>
+        {/* The mode switch lives in the Tertiary Menu, after the table tools (Figma: Breakpoint Analysis). */}
+        <Switch size="s" checked={useCustom} onChange={(e) => setUseCustom(e.currentTarget.checked)}>
+          Use Custom Breakpoints
+        </Switch>
+        {useCustom && (
+        // Only custom breakpoints can be added to; sits between the switch and Save, so the menu opens downward.
         <SplitButton
           variant="secondary"
           size="xs"
@@ -117,11 +123,10 @@ export function Breakpoints({ state, params }: ScreenProps) {
         >
           Add Breakpoint
         </SplitButton>
+        )}
+        </>
       )}
     >
-      <Switch size="s" checked={useCustom} onChange={(e) => setUseCustom(e.currentTarget.checked)}>
-        Use custom breakpoints?
-      </Switch>
       <Text step="s" tone="secondary">
         {useCustom
           ? `Waterfall uses these custom breakpoints for ${capTable.name}.`
@@ -150,6 +155,7 @@ export function Breakpoints({ state, params }: ScreenProps) {
                 value={b === undefined ? '' : usd0.format(b)}
                 onCommit={(t) => ed.update((cur) => cur.map((x, j) => (j === i ? parseNumber(t) : x)))}
                 error={bad.has(i) ? `Must be above Breakpoint ${i}` : null}
+                missing={fresh.includes(i) && b === undefined}
                 readOnly={ctx.readOnly}
               />
             ))}

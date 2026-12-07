@@ -11,7 +11,7 @@ import type { GridCol } from './PortfolioGrid.js';
 import { companies, companyByName, db, num, pct, usd, type Company } from '../../data/fixtures.js';
 import { usDate, type ValuationWorkflowStatus } from '../../data/db.js';
 import { workflowStatusOf } from '../../domain/context.js';
-import { isReported } from '../../domain/model.js';
+import { isReported } from '../../domain/index.js';
 
 /**
  * Companies in the order a frame shows them — the named ones first (the frame's
@@ -258,17 +258,18 @@ export const NAV_FRAME = [
 
 /** NAV Considerations (Status) leads, right after Company, so a row's NAV status reads first. */
 export const navGroups = [
-  { label: 'NAV Considerations', span: 1 },
-  { label: 'Previous Valuation', span: 3 },
-  { label: 'Secondary Data', span: 9 },
-  { label: 'Public Comp Value', span: 3 },
+  { label: '', span: 1 },
+  { label: 'Previous', span: 3 },
+  { label: 'SD', span: 9 },
+  { label: 'Public Comp', span: 3 },
 ];
 
 export const navColumns: GridCol[] = [
   { key: 'status', label: 'Status' },
-  { key: 'valDate', label: 'Valuation Date', numeric: true },
   { key: 'equity', label: 'Equity Value', numeric: true },
+  { key: 'valDate', label: 'Valuation Date', numeric: true },
   { key: 'pps', label: 'Price / Share', numeric: true },
+  { key: 'closed', label: 'Closed Transactions', numeric: true },
   { key: 'caplight', label: 'Caplight', numeric: true, kind: 'sourced' },
   { key: 'forge', label: 'Forge', numeric: true, kind: 'sourced' },
   { key: 'zanbato', label: 'Zanbato', numeric: true, kind: 'sourced' },
@@ -277,7 +278,6 @@ export const navColumns: GridCol[] = [
   { key: 'd1', label: '1-Day Δ', numeric: true },
   { key: 'd5', label: '5-Day Δ', numeric: true },
   { key: 'lastVal', label: 'Last Val Δ', numeric: true },
-  { key: 'closed', label: 'Closed Transactions', numeric: true },
   { key: 'pc1', label: '1-Day Δ', numeric: true },
   { key: 'pc5', label: '5-Day Δ', numeric: true },
   { key: 'pcLast', label: 'Last Val Δ', numeric: true },

@@ -11,7 +11,7 @@
  */
 import { db, type Company } from '../../data/fixtures.js';
 import { usDate } from '../../data/db.js';
-import type { CapTableScenario } from '../../domain/model.js';
+import type { CapTableScenario } from '../../domain/index.js';
 import { illustrativeBreakpoints } from '../../domain/illustrative-calcs.js';
 
 export interface Security {

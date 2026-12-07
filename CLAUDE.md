@@ -15,7 +15,12 @@ For product screens (`apps/product`) also read
 **[docs/product/domain-logic.md](docs/product/domain-logic.md)**, the domain
 contract (AI-GUIDE §11, rules P1–P10). It covers measurement vs market date,
 versions and Cap Table ↔ Fund Ownership pairing, draft vs published, and empty vs
-zero. Formulas never go in UI code.
+zero. Formulas never go in UI code. The rules live in code in `apps/product/src/domain`
+(one import, `domain/index.ts`); the map is
+**[docs/product/business-logic-layer.md](docs/product/business-logic-layer.md)**.
+
+For **where derived figures come from** (the backend engine, the repository, versions and saves), read
+**[docs/backend/README.md](docs/backend/README.md)**. A screen shows figures; it never computes them (AI-GUIDE P6).
 
 ## Building a screen
 
@@ -52,6 +57,11 @@ content, and the docked drawer. Read **[docs/page-template.md](docs/page-templat
    cannot read CSS custom properties; `var()` renders transparent. Take values
    off the `ChartTokens` object from `useChartTokens`.
 
+8. **Valuation maths lives in the backend engine, never in a screen or a DS component** (P6). A screen reads
+   `Value`s through the repository (`useBackendQuery`, `useBackendValuation`) and shows a number or the reason
+   there is none (`displayValue`, `ABSENCE_LABEL`); it never turns a missing value into `0`. Saves go through
+   `useEditor({ onSave })` and the repository, and a stale revision is a conflict, not an overwrite.
+
 ## Building a component
 
 Every component follows **[docs/component-contract.md](docs/component-contract.md)**:
@@ -85,6 +95,8 @@ npm run verify
 | `scripts/lint-tokens.mjs` | The token-contract linter |
 | `docs/navigation-3-tier-system.md` | The 3-tier navigation spec: tier scope, layout, per-screen configuration, rules. Read before building or editing any screen's nav chrome |
 | `docs/known-gaps.md` | Inherited gaps that are deliberate — read before "fixing" one |
+| `apps/core/` | The shared pure rules (access, errors, state, jobs, validation, reporting, the `Value` envelope, API types). No React, no I/O. Used by the product and the backend |
+| `apps/backend/` | The local Node backend: the calculation engine, schema, deterministic seed for 200 companies, services and API. `npm run dev:full`. Read [docs/backend/README.md](docs/backend/README.md) |
 | `apps/product/` | The full Scalar product as a prototype — every Scalar-full-product Figma frame. Change it with the [`scalar-forge`](https://github.com/Bayardo88/scalar-forge) skill; `npm run verify:product` must pass |
 
 ## Deliberate decisions, not bugs

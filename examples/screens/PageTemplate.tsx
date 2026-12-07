@@ -95,7 +95,7 @@ export function PageTemplateExample({ withContent = false }: { withContent?: boo
       >
         {/* 4 · BODY-SLOT — children replace the placeholder. Omit them to see it. */}
         {withContent ? (
-          <DataGrid
+          <DataGrid reading
             label="Example"
             head={
               <>

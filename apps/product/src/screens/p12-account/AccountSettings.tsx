@@ -5,13 +5,15 @@
  */
 import { useState } from 'react';
 import {
-  AppFooter, Button, ButtonIcon, Checkbox, Dropzone, FloatingLabelInput, Heading, Icon, ImageCropField, Label, Select, Text,
+  AppFooter, Button, ButtonIcon, Checkbox, Dropzone, FloatingLabelInput, Heading, Icon, ImageCropField, Label, Link, Select, Text,
   color, icons, radius, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, PageBody } from '../../shell/AppFrame.js';
 import { PageHeader } from '../../shell/PageHeader.js';
 import { user } from '../../data/fixtures.js';
+import { href } from '../../router.js';
+import { routes } from '../../routes.js';
 import { ACCOUNT_TABS } from './tabs.js';
 
 const [firstName = '', ...rest] = user.name.split(' ');
@@ -33,7 +35,7 @@ export function AccountSettings(_props: ScreenProps) {
         title="Account"
         tabs={ACCOUNT_TABS}
         current="settings"
-        actions={<Button variant="primary" tone="positive" disabled={!dirty} onClick={() => setDirty(false)}>Save</Button>}
+        actions={<Button variant="primary" tone="positive" size="xs" disabled={!dirty} onClick={() => setDirty(false)}>Save</Button>}
       />
       <PageBody>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.xl, alignItems: 'start' }}>
@@ -44,7 +46,7 @@ export function AccountSettings(_props: ScreenProps) {
               <FloatingLabelInput label="Last name" defaultValue={lastName} onChange={touch} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.m }}>
-              <FloatingLabelInput label="Email" type="email" defaultValue={user.email} onChange={touch} />
+              <FloatingLabelInput label="Email" type="email" defaultValue={user.email} readOnly helperText="Your email is your sign-in. Ask your firm admin to change it." />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
               <Button
@@ -68,6 +70,9 @@ export function AccountSettings(_props: ScreenProps) {
                 Receive email notifications of all document uploads
               </Checkbox>
             </div>
+            <section aria-labelledby="display-settings" style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
+              <Heading level={2} step="m" id="display-settings">Display</Heading>
+              <Text step="s" tone="secondary">Zoom applies to this browser only.</Text>
             <div
               style={{
                 display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: space.s,
@@ -75,20 +80,23 @@ export function AccountSettings(_props: ScreenProps) {
                 border: `1px solid ${color.stroke.subtle}`, borderRadius: radius.s,
               }}
             >
-              <Label htmlFor="body-zoom" step="s" tone="secondary">Application body zoom:</Label>
+              <Label htmlFor="body-zoom" step="s" tone="secondary">Application body zoom</Label>
               <Select id="body-zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>
                 {['75%', '85%', '100%', '110%', '125%'].map((z) => <option key={z}>{z}</option>)}
               </Select>
               <ButtonIcon
                 variant="tertiary"
-                label="Fit to screen"
+                label="Reset zoom to 100%"
                 onClick={() => setZoom('100%')}
                 icon={<Icon size="s" tone="inherit"><icons.FitScreen /></Icon>}
               />
             </div>
+            </section>
             <section aria-labelledby="connected-apps" style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
               <Heading level={2} step="m" id="connected-apps">Connected Apps</Heading>
-              <Text step="s" tone="secondary">No connected apps. Connect an MCP-compatible application to see it here.</Text>
+              <Text step="s" tone="secondary">
+                No connected apps. Apps that connect through MCP appear here. Your firm admin controls whether external AI apps can connect. <Link size="s" href={href(routes.firmSettings.scalarAi)}>Open Scalar AI settings</Link>
+              </Text>
             </section>
             <AppFooter version="v8.12.4">© Scalar Technologies 2026</AppFooter>
           </section>
