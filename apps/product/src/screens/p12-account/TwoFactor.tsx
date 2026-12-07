@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  Button, Heading, Chip, CodeGrid, ConfirmationDialog, FormField, Icon, Input, Modal, Switch, Text, icons, space,
+  Button, Heading, Chip, CodeGrid, ConfirmationDialog, FormField, Icon, Input, Modal, Switch, Text, color, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, PageBody } from '../../shell/AppFrame.js';
@@ -54,10 +54,10 @@ export function TwoFactor(_props: ScreenProps) {
     <AppFrame area="settings">
       <PageHeader title="Account" tabs={ACCOUNT_TABS} current="two-factor" />
       <PageBody>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl, width: '100%', maxWidth: '44rem' }}>
           <section aria-labelledby="tf-activate" style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
             <Heading level={2} step="m" id="tf-activate">Two-factor authentication</Heading>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: space.m, paddingBottom: space.l }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
               {firmPolicy.require2fa && (
                 <Text step="s" tone="secondary">
                   Your organization requires two-factor authentication. You cannot turn it off while this policy is in effect.
@@ -69,9 +69,12 @@ export function TwoFactor(_props: ScreenProps) {
               </div>
             </div>
           </section>
-          <section aria-labelledby="tf-codes" style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
+          <section
+            aria-labelledby="tf-codes"
+            style={{ display: 'flex', flexDirection: 'column', gap: space.m, paddingTop: space.xl, borderTop: `1px solid ${color.stroke.divider}` }}
+          >
             <Heading level={2} step="m" id="tf-codes">Backup codes</Heading>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.xl, alignItems: 'start', paddingBottom: space.l }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: space.l }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
                 <Text step="m">Keep these codes safe, but accessible.</Text>
                 <Text step="s" tone="secondary">
@@ -79,7 +82,7 @@ export function TwoFactor(_props: ScreenProps) {
                   your account. Each code may be used only once. Make a copy of these codes and store it somewhere safe.
                 </Text>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: space.m }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: space.m }}>
                 <CodeGrid
                   codes={codes}
                   masked={!revealed}
