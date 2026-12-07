@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  Alert, Banner, Button, Cell, CheckboxItem, Chip, ColumnGroupHeader, ColumnHeader, DataGrid, FormField, GridValueCell, Heading,
+  Alert, Banner, Button, Cell, CheckboxItem, Chip, ColumnHeader, DataGrid, FormField, GridValueCell, Heading,
   Icon, Input, Link, Modal, Row, RowHeader, Select, Text, icons, space,
 } from '@scalar/design-system';
 import { EditCell } from '../../shell/EditCell.js';
@@ -13,12 +13,12 @@ import { FirmSettingsFrame, type FirmSettingsEditor } from './FirmSettingsFrame.
 
 /** Threshold columns: header, and the firm default each empty cell inherits. */
 const thresholds = [
-  { key: 'ciqShort', label: 'Capital IQ short window', short: 'Short', help: 'Capital IQ change over the short window', inherit: '1%' },
-  { key: 'ciqLong', label: 'Capital IQ long window', short: 'Long', help: 'Capital IQ change over the long window', inherit: '5%' },
-  { key: 'ciqVal', label: 'Capital IQ since valuation', short: 'Since val.', help: 'Capital IQ change since the last valuation', inherit: '5%' },
-  { key: 'secShort', label: 'Secondary short window', short: 'Short', help: 'Secondary transaction change over the short window', inherit: '1%' },
-  { key: 'secLong', label: 'Secondary long window', short: 'Long', help: 'Secondary transaction change over the long window', inherit: '5%' },
-  { key: 'secVal', label: 'Secondary since valuation', short: 'Since val.', help: 'Secondary transaction change since the last valuation', inherit: '5%' },
+  { key: 'ciqShort', group: 'Capital IQ', label: 'Capital IQ short window', short: 'Short', help: 'Capital IQ change over the short window', inherit: '1%' },
+  { key: 'ciqLong', group: 'Capital IQ', label: 'Capital IQ long window', short: 'Long', help: 'Capital IQ change over the long window', inherit: '5%' },
+  { key: 'ciqVal', group: 'Capital IQ', label: 'Capital IQ since valuation', short: 'Since val.', help: 'Capital IQ change since the last valuation', inherit: '5%' },
+  { key: 'secShort', group: 'Secondary', label: 'Secondary short window', short: 'Short', help: 'Secondary transaction change over the short window', inherit: '1%' },
+  { key: 'secLong', group: 'Secondary', label: 'Secondary long window', short: 'Long', help: 'Secondary transaction change over the long window', inherit: '5%' },
+  { key: 'secVal', group: 'Secondary', label: 'Secondary since valuation', short: 'Since val.', help: 'Secondary transaction change since the last valuation', inherit: '5%' },
   { key: 'mark', label: 'Change from mark', short: 'vs Mark', help: 'Change from the current mark. Blank means no alert.', inherit: 'Inherit' },
 ];
 
@@ -154,21 +154,13 @@ export function DailyNavCompanies({ state }: ScreenProps) {
         label="Daily NAV companies"
         columns={columns}
         maxHeight="65vh"
-        groupHead={
-          <>
-            <ColumnHeader tone="subtle" span={3}>{''}</ColumnHeader>
-            <ColumnGroupHeader span={3}>Capital IQ</ColumnGroupHeader>
-            <ColumnGroupHeader span={3}>Secondary transaction</ColumnGroupHeader>
-            <ColumnHeader tone="subtle" span={2}>{''}</ColumnHeader>
-          </>
-        }
         head={
           <>
             <ColumnHeader tone="subtle">Company</ColumnHeader>
             <ColumnHeader tone="subtle">Enabled</ColumnHeader>
             <ColumnHeader tone="subtle">NAV day</ColumnHeader>
             {thresholds.map((t) => (
-              <ColumnHeader key={t.key} tone="subtle" tooltip={t.help}>{t.short}</ColumnHeader>
+              <ColumnHeader key={t.key} tone="subtle" tooltip={t.help} mark={t.group ? true : undefined} label={t.group}>{t.short}</ColumnHeader>
             ))}
             <ColumnHeader tone="subtle">Alexandria</ColumnHeader>
           </>
