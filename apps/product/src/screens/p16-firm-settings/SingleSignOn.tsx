@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
 import {
-  Checkbox, CopyField, FloatingLabelInput, FormField, Heading, Label, Select, SelectMenu, SelectMenuOption, TagInput, Text, space,
+  Checkbox, ConfirmationDialog, CopyField, FloatingLabelInput, FormField, Heading, Label, Select, SelectMenu, SelectMenuOption, TagInput, Text, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
-import { FirmSettingsFrame, MenuAnchor, SidePanel, TwoColumn } from './FirmSettingsFrame.js';
+import { FirmSettingsFrame, MenuAnchor, SidePanel, TwoColumn, touch, useTabEditor } from './FirmSettingsFrame.js';
 import { firmRoles, sso } from './data.js';
 
 export function SingleSignOn({ state }: ScreenProps) {
+  const ed = useTabEditor();
+  const [enforced, setEnforced] = useState(false);
+  const [confirmEnforce, setConfirmEnforce] = useState(false);
+  const [url, setUrl] = useState('');
+  const [urlTouched, setUrlTouched] = useState(false);
+  const urlError = urlTouched && url.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim()) ? 'Enter the full metadata URL, starting with https://' : undefined;
   const [roleOpen, setRoleOpen] = useState(state === 'role-menu');
   const [role, setRole] = useState('Analyst');
   const [domains, setDomains] = useState<string[]>([]);
   useEffect(() => setRoleOpen(state === 'role-menu'), [state]);
 
   return (
-    <FirmSettingsFrame tab="sso">
+    <FirmSettingsFrame tab="sso" editor={ed}>
       <TwoColumn
         left={
           <>
@@ -21,10 +27,27 @@ export function SingleSignOn({ state }: ScreenProps) {
               <Heading level={2} step="l">Single Sign-On Settings</Heading>
               <Text step="m" tone="secondary">Enter your Identity Provider metadata URL to configure single sign-on.</Text>
             </div>
-            <FloatingLabelInput label="Metadata URL *" type="url" required />
+            <FloatingLabelInput
+              label="Metadata URL"
+              type="url"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onBlur={() => setUrlTouched(true)}
+              state={urlError ? 'error' : 'default'}
+              helperText={urlError ?? 'The metadata URL from your identity provider, starting with https://'}
+            />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <Checkbox>Enforced SSO</Checkbox>
-              <Checkbox>Just In Time (JIT) Provisioning</Checkbox>
+              <Checkbox
+                checked={enforced}
+                onChange={(e) => { if (e.target.checked) setConfirmEnforce(true); else { setEnforced(false); touch(ed); } }}
+                description="Everyone at your firm must sign in through your identity provider. Password sign-in stops working."
+              >
+                Enforced SSO
+              </Checkbox>
+              <Checkbox description="Create a Scalar account the first time someone from your identity provider signs in, with the default role below.">
+                Just In Time (JIT) Provisioning
+              </Checkbox>
             </div>
             <div style={{ position: 'relative' }}>
               <FormField label="Default firm role" helperText="Firm role provisioned for new users">
@@ -41,7 +64,7 @@ export function SingleSignOn({ state }: ScreenProps) {
                 <MenuAnchor>
                   <SelectMenu label="Default firm role">
                     {firmRoles.map((r) => (
-                      <SelectMenuOption key={r} selected={r === role} active={r === role} onSelect={() => { setRole(r); setRoleOpen(false); }}>
+                      <SelectMenuOption key={r} selected={r === role} active={r === role} onSelect={() => { setRole(r); setRoleOpen(false); touch(ed); }}>
                         {r}
                       </SelectMenuOption>
                     ))}
@@ -56,7 +79,7 @@ export function SingleSignOn({ state }: ScreenProps) {
                 prefix="@"
                 placeholder="Add a domain"
                 values={domains}
-                onChange={setDomains}
+                onChange={(next) => { setDomains(next); touch(ed); }}
                 validate={(v) => (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v) ? undefined : 'Enter a domain such as spatical.com')}
               />
               <Text step="s" tone="tertiary">Press Enter to add domain</Text>
@@ -82,6 +105,16 @@ export function SingleSignOn({ state }: ScreenProps) {
           </SidePanel>
         }
       />
+      <ConfirmationDialog
+        open={confirmEnforce}
+        destructive
+        title="Enforce single sign-on?"
+        confirmLabel="Enforce SSO"
+        onCancel={() => setConfirmEnforce(false)}
+        onConfirm={() => { setEnforced(true); setConfirmEnforce(false); touch(ed); }}
+      >
+        Users who sign in with a password are locked out once this is saved, including admins. Make sure at least one admin has signed in through your identity provider first.
+      </ConfirmationDialog>
     </FirmSettingsFrame>
   );
 }

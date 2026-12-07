@@ -15,6 +15,15 @@ export const firm = {
   website: 'https://spatical.com',
 };
 
+/**
+ * Firm-level policy. One source for every surface that shows it: Firm Settings →
+ * Settings ("Require 2FA for all Users") and Account → Two-Factor Authentication.
+ * Demo value pending product confirmation (audit decision D3).
+ */
+export const firmPolicy = {
+  require2fa: true,
+};
+
 /** Firms the user can switch between on Home (Firm Switcher tiles). */
 export const firms = [
   { id: 'spatical', initials: 'SV', name: 'Spatical Ventures' },

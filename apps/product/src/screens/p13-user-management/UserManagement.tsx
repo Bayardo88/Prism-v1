@@ -13,8 +13,10 @@ import {
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, PageBody } from '../../shell/AppFrame.js';
+import { PageHeader } from '../../shell/PageHeader.js';
 import { navigate } from '../../router.js';
 import { routes } from '../../routes.js';
+import { useEditor } from '../../domain/index.js';
 import { ROLES, funds, permissionCompanies, users as seedUsers, type FirmUser, type Role } from './data.js';
 
 type Access = { edit: boolean; view: boolean };
@@ -30,8 +32,11 @@ export function UserManagement({ state }: ScreenProps) {
   const [actionsFor, setActionsFor] = useState<string | null>(analyst ? 'scalar@spatical.com' : null);
   const [roleOpen, setRoleOpen] = useState(false);
   const [filter, setFilter] = useState('');
+  const [entityFilter, setEntityFilter] = useState('');
   const [perms, setPerms] = useState<Record<string, Perms>>({});
-  const [dirty, setDirty] = useState(false);
+  const ed = useEditor(() => ({ rev: 0 }));
+  const dirty = ed.dirty;
+  const setDirty = (on: boolean) => { if (on) ed.update((c) => ({ rev: c.rev + 1 })); };
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const gridWrap = useRef<HTMLDivElement>(null);
@@ -59,60 +64,32 @@ export function UserManagement({ state }: ScreenProps) {
     setDirty(true);
   };
 
+  const match = (e: string) => e.toLowerCase().includes(entityFilter.trim().toLowerCase());
   const matrixGroup = (label: string, entities: string[]) => (
     <>
-      <PermissionMatrixRow type="group" label={label} edit={false} view={false} />
-      {entities.map((e) => (
+      <PermissionMatrixRow type="group" label={`${label} (${entities.filter(match).length})`} edit={false} view={false} />
+      {entities.filter(match).map((e) => (
         <PermissionMatrixRow key={e} label={e} edit={currentPerms[e]!.edit} view={currentPerms[e]!.view} onChange={(n) => setAccess(e, n)} />
       ))}
     </>
   );
 
   return (
-    <AppFrame area="settings">
+    <AppFrame area="settings" overlay={ed.guard.dialog}>
+      <PageHeader title="User Management" />
       <PageBody>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.xl, alignItems: 'start' }}>
-          {/* User detail */}
-          <section aria-labelledby="user-detail" style={{ display: 'flex', flexDirection: 'column', gap: space.l }}>
-            <Heading level={1} step="l" id="user-detail">User Management Detail View</Heading>
-            <div style={{ position: 'relative' }}>
-              <ProfileHeader
-                name={current.name}
-                email={current.email}
-                initials={current.initials}
-                lastLogin={current.lastLoginLong ? `Last login: ${current.lastLoginLong}` : 'Has not logged in yet'}
-                role={<RoleSelector role={current.role} open={roleOpen} onClick={() => setRoleOpen((o) => !o)} />}
-              />
-              {roleOpen && (
-                <div style={{ position: 'absolute', top: '100%', left: '25%', zIndex: zIndex.overlay }}>
-                  <MenuPanel label="Role">
-                    {ROLES.map((r) => (
-                      <SubmenuItem key={r} current={r === current.role} onClick={() => setRole(r)}>{r}</SubmenuItem>
-                    ))}
-                  </MenuPanel>
-                </div>
-              )}
-            </div>
-            <PermissionMatrix aria-label={`Permissions for ${current.email}`} style={{ maxHeight: '45vh', overflow: 'auto', border: `1px solid ${color.stroke.subtle}` }}>
-              {matrixGroup('Funds', funds)}
-              {matrixGroup('Companies', permissionCompanies)}
-            </PermissionMatrix>
-          </section>
-
           {/* User list */}
           <section
             aria-labelledby="user-permissions"
-            style={{ display: 'flex', flexDirection: 'column', gap: space.l, paddingLeft: space.xl, borderLeft: `1px solid ${color.stroke.divider}` }}
+            style={{ display: 'flex', flexDirection: 'column', gap: space.l, paddingRight: space.xl, borderRight: `1px solid ${color.stroke.divider}` }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
-              <Heading level={2} step="l" id="user-permissions">User Permissions</Heading>
-              <div style={{ marginLeft: 'auto' }}>
-                <Button variant="primary" tone="positive" disabled={!dirty} onClick={() => setDirty(false)}>Save</Button>
-              </div>
+              <Heading level={2} step="l" id="user-permissions">Users</Heading>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.s }}>
               <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.AddBox /></Icon>}>Bulk add</Button>
-              <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.PersonAdd /></Icon>}>Invite user</Button>
+              <Button variant="primary" leadingIcon={<Icon size="s" tone="inherit"><icons.PersonAdd /></Icon>}>Invite user</Button>
               <Button
                 variant="secondary"
                 leadingIcon={<Icon size="s" tone="inherit"><icons.Group /></Icon>}
@@ -182,6 +159,44 @@ export function UserManagement({ state }: ScreenProps) {
             </div>
             {visible.length === 0 && <Text step="s" tone="secondary">No users match “{filter}”.</Text>}
           </section>
+          {/* User detail */}
+          <section aria-labelledby="user-detail" style={{ display: 'flex', flexDirection: 'column', gap: space.l }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
+              <Heading level={2} step="l" id="user-detail">Permissions for {current.name}</Heading>
+              <div style={{ marginLeft: 'auto' }}>
+                <Button variant="primary" tone="positive" disabled={!dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
+              </div>
+            </div>
+            <div style={{ position: 'relative' }}>
+              <ProfileHeader
+                name={current.name}
+                email={current.email}
+                initials={current.initials}
+                lastLogin={current.lastLoginLong ? `Last login: ${current.lastLogin}` : 'Has not logged in yet'}
+                role={<RoleSelector role={current.role} open={roleOpen} onClick={() => setRoleOpen((o) => !o)} />}
+              />
+              {roleOpen && (
+                <div style={{ position: 'absolute', top: '100%', left: '25%', zIndex: zIndex.overlay }}>
+                  <MenuPanel label="Role">
+                    {ROLES.map((r) => (
+                      <SubmenuItem key={r} current={r === current.role} onClick={() => setRole(r)}>{r}</SubmenuItem>
+                    ))}
+                  </MenuPanel>
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
+              <div style={{ flex: 1 }}>
+                <FloatingLabelInput label="Filter funds and companies" type="search" value={entityFilter} onChange={(e) => setEntityFilter(e.target.value)} />
+              </div>
+              <Text step="s" tone="secondary">Edit includes View.</Text>
+            </div>
+            <PermissionMatrix aria-label={`Permissions for ${current.email}`} style={{ maxHeight: '45vh', overflow: 'auto', border: `1px solid ${color.stroke.subtle}` }}>
+              {matrixGroup('Funds', funds)}
+              {matrixGroup('Companies', permissionCompanies)}
+            </PermissionMatrix>
+          </section>
+
         </div>
       </PageBody>
       <ConfirmationDialog

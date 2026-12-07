@@ -68,6 +68,9 @@ export function AccountSettings(_props: ScreenProps) {
                 Receive email notifications of all document uploads
               </Checkbox>
             </div>
+            <section aria-labelledby="display-settings" style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
+              <Heading level={2} step="m" id="display-settings">Display</Heading>
+              <Text step="s" tone="secondary">Zoom applies to this browser only.</Text>
             <div
               style={{
                 display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: space.s,
@@ -75,20 +78,23 @@ export function AccountSettings(_props: ScreenProps) {
                 border: `1px solid ${color.stroke.subtle}`, borderRadius: radius.s,
               }}
             >
-              <Label htmlFor="body-zoom" step="s" tone="secondary">Application body zoom:</Label>
+              <Label htmlFor="body-zoom" step="s" tone="secondary">Application body zoom</Label>
               <Select id="body-zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>
                 {['75%', '85%', '100%', '110%', '125%'].map((z) => <option key={z}>{z}</option>)}
               </Select>
               <ButtonIcon
                 variant="tertiary"
-                label="Fit to screen"
+                label="Reset zoom to 100%"
                 onClick={() => setZoom('100%')}
                 icon={<Icon size="s" tone="inherit"><icons.FitScreen /></Icon>}
               />
             </div>
+            </section>
             <section aria-labelledby="connected-apps" style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
               <Heading level={2} step="m" id="connected-apps">Connected Apps</Heading>
-              <Text step="s" tone="secondary">No connected apps. Connect an MCP-compatible application to see it here.</Text>
+              <Text step="s" tone="secondary">
+                No connected apps. Apps that connect through MCP appear here. Your firm admin controls whether external AI apps can connect, under Firm Settings, Scalar AI.
+              </Text>
             </section>
             <AppFooter version="v8.12.4">© Scalar Technologies 2026</AppFooter>
           </section>

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  AccordionItem, Button, DataGrid, Fab, ColumnHeader, GridValueCell, Icon, InlineEdit, InlinePicker, Row,
-  RowLabelCell, Scrim, SelectMenu, SelectMenuOption, SpeedDial, SpeedDialItem, Text, color, elevation, icons, radius, space,
+  AccordionItem, Button, ButtonIcon, Cell, ConfirmationDialog, DataGrid, ColumnHeader, GridValueCell, Icon, InlineEdit, InlinePicker, Row,
+  RowLabelCell, SelectMenu, SelectMenuOption, Text, color, elevation, icons, radius, size, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, scrollBody } from '../../shell/AppFrame.js';
 import { PageHeader } from '../../shell/PageHeader.js';
+import { useEditor } from '../../domain/index.js';
+import { useUndoToast } from '../../shell/UndoToast.js';
 import { initialGroups, versions, type CompGroup } from './data.js';
 
 function VersionPicker() {
@@ -76,16 +78,20 @@ function GroupPanel({ group, onChange, onDelete }: {
                 head={
                   <>
                     <ColumnHeader grow={2}>Company</ColumnHeader>
-                    <ColumnHeader numeric>Symbol</ColumnHeader>
-                    <ColumnHeader numeric>Capital IQ ID</ColumnHeader>
+                    <ColumnHeader>Symbol</ColumnHeader>
+                    <ColumnHeader>Capital IQ ID</ColumnHeader>
+                    <ColumnHeader width={size.target.minimum}><span className="scalar-visually-hidden">Actions</span></ColumnHeader>
                   </>
                 }
               >
                 {group.companies.map((c) => (
                   <Row key={c.ciq}>
                     <RowLabelCell>{c.name}</RowLabelCell>
-                    <GridValueCell>{c.symbol}</GridValueCell>
-                    <GridValueCell>{c.ciq}</GridValueCell>
+                    <Cell>{c.symbol}</Cell>
+                    <Cell>{c.ciq}</Cell>
+                    <Cell style={{ justifyContent: 'flex-end' }}>
+                      <ButtonIcon variant="tertiary" size="s" label={`Remove ${c.name} from ${group.name || 'this group'}`} icon={<Icon size="s" tone="inherit"><icons.Close /></Icon>} onClick={() => onChange({ ...group, companies: group.companies.filter((x) => x.ciq !== c.ciq) })} />
+                    </Cell>
                   </Row>
                 ))}
               </DataGrid>
@@ -107,44 +113,54 @@ function GroupPanel({ group, onChange, onDelete }: {
 }
 
 export function CompGroups({ state }: ScreenProps) {
-  const [groups, setGroups] = useState<CompGroup[]>(() => initialGroups(state));
-  const [dialOpen, setDialOpen] = useState(state === 'speed-dial');
-  useEffect(() => { setGroups(initialGroups(state)); setDialOpen(state === 'speed-dial'); }, [state]);
+  const ed = useEditor<CompGroup[]>(() => initialGroups(state));
+  const groups = ed.data;
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const undo = useUndoToast();
 
   const add = (kind: CompGroup['kind']) => {
-    setGroups((gs) => [...gs, { id: `new-${Date.now()}`, kind, name: '', companies: [] }]);
-    setDialOpen(false);
+    ed.update((gs) => [...gs, { id: `new-${Date.now()}`, kind, name: '', companies: [] }]);
   };
-
-  const fab = (
-    <Fab hasMenu open={dialOpen} fixed={!dialOpen} onClick={() => setDialOpen((o) => !o)}>
-      Add comp group
-    </Fab>
-  );
 
   return (
     <AppFrame
       area="settings"
-      overlay={dialOpen ? (
-        <>
-          <Scrim onDismiss={() => setDialOpen(false)} />
-          <div style={{ position: 'fixed', right: space.xl, bottom: space.xl, zIndex: 'var(--z-overlay)' }}>
-            <SpeedDial label="Add comp group" trigger={fab}>
-              <SpeedDialItem onClick={() => add('public')}>Add public comp group</SpeedDialItem>
-              <SpeedDialItem onClick={() => add('transaction')}>Add transaction comp group</SpeedDialItem>
-            </SpeedDial>
-          </div>
-        </>
-      ) : fab}
+      overlay={<>{ed.guard.dialog}
+        <ConfirmationDialog
+          open={deleting !== null}
+          destructive
+          title="Delete this comp group?"
+          confirmLabel="Delete group"
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => { ed.update((gs) => gs.filter((x) => x.id !== deleting)); setDeleting(null); }}
+        >
+          {(() => { const g = groups.find((x) => x.id === deleting); return g ? `${g.name || 'This group'} and its ${g.companies.length} comparable ${g.companies.length === 1 ? 'company' : 'companies'} are removed. Save to keep the change; leave without saving to restore it.` : ''; })()}
+        </ConfirmationDialog>
+        {undo.viewport}
+      </>}
     >
-      <PageHeader title="Comp Groups" actions={<Button variant="primary" tone="positive">Save</Button>} />
+      <PageHeader
+        title="Comp Groups"
+        actions={
+          <>
+            <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('public')}>Add public comp group</Button>
+            <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('transaction')}>Add transaction comp group</Button>
+            <Button variant="primary" tone="positive" disabled={!ed.dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
+          </>
+        }
+      />
       <main style={{ ...scrollBody, padding: space.l, display: 'flex', flexDirection: 'column', gap: space.xl }}>
         {groups.map((g) => (
           <GroupPanel
             key={g.id}
             group={g}
-            onChange={(next) => setGroups((gs) => gs.map((x) => (x.id === g.id ? next : x)))}
-            onDelete={() => setGroups((gs) => gs.filter((x) => x.id !== g.id))}
+            onChange={(next) => {
+              ed.update((gs) => gs.map((x) => (x.id === g.id ? next : x)));
+              if (next.companies.length < g.companies.length) {
+                undo.notify('Company removed', () => ed.update((gs) => gs.map((x) => (x.id === g.id ? { ...x, companies: g.companies } : x))));
+              }
+            }}
+            onDelete={() => setDeleting(g.id)}
           />
         ))}
       </main>

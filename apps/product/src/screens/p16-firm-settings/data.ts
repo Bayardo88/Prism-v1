@@ -23,13 +23,13 @@ export const sso = {
 export const scim = {
   endpoint: 'https://api.scalar.io/scim/v2',
   token: 'scim_1sgLpQ7vR2mX9kT4',
-  tokenCreated: '4/30/2026, 5:21:13 PM',
+  tokenCreated: '2026-04-30T17:21:13',
   mappings: [
     { group: 'Testers', role: 'Limited Viewer' },
     { group: 'Admins', role: 'Analyst' },
     { group: 'Auditors', role: 'Auditor' },
   ],
-  revoked: [{ prefix: 'scim_eExe2', created: '4/30/2026, 5:00:03 PM', revoked: '4/30/2026, 5:21:13 PM' }],
+  revoked: [{ prefix: 'scim_eExe2', created: '2026-04-30T17:00:03', revoked: '2026-04-30T17:21:13' }],
 };
 
 export const tradingMarkets = [

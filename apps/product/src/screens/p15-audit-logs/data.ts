@@ -6,7 +6,8 @@
 import { db, type CompanyRecord } from '../../data/db.js';
 export interface LogEntry {
   id: string;
-  time: string;
+  /** When it happened, ISO local time; shown through formatDateTime. */
+  at: string;
   user: string;
   feature: string;
   companyId: string;
@@ -30,15 +31,15 @@ const secondary = pick('perplexity');
 const co = (c: CompanyRecord) => ({ companyId: c.id, company: c.name });
 
 const figmaRows: Omit<LogEntry, 'id'>[] = [
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555382', action: 'UPDATE', details: bs },
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555383', action: 'UPDATE', details: bs },
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555384', action: 'UPDATE', details: bs },
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569214', action: 'UPDATE', details: isZero },
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569215', action: 'UPDATE', details: is35 },
-  { time: '9/21/2026, 7:25:07 AM', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569216', action: 'UPDATE', details: isZero },
-  { time: '9/21/2026, 7:16:57 AM', user: u, feature: 'Documents', ...co(primary), object: 'DocumentReference #144344', action: 'CREATE', details: '{ id: 144344, file_id: 67002, folder_id: null, is_deleted: false, md_documents_id: 3 }' },
-  { time: '9/21/2026, 7:16:09 AM', user: u, feature: 'Financials', ...co(secondary), object: 'IncomeStatement #564680', action: 'UPDATE', details: is35 },
-  { time: '9/21/2026, 7:15:57 AM', user: u, feature: 'Financials', ...co(secondary), object: 'IncomeStatement #564673', action: 'UPDATE', details: is20 },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555382', action: 'UPDATE', details: bs },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555383', action: 'UPDATE', details: bs },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'BalanceSheet #555384', action: 'UPDATE', details: bs },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569214', action: 'UPDATE', details: isZero },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569215', action: 'UPDATE', details: is35 },
+  { at: '2026-09-21T07:25:07', user: u, feature: 'Financials', ...co(primary), object: 'IncomeStatement #569216', action: 'UPDATE', details: isZero },
+  { at: '2026-09-21T07:16:57', user: u, feature: 'Documents', ...co(primary), object: 'DocumentReference #144344', action: 'CREATE', details: '{ id: 144344, file_id: 67002, folder_id: null, is_deleted: false, md_documents_id: 3 }' },
+  { at: '2026-09-21T07:16:09', user: u, feature: 'Financials', ...co(secondary), object: 'IncomeStatement #564680', action: 'UPDATE', details: is35 },
+  { at: '2026-09-21T07:15:57', user: u, feature: 'Financials', ...co(secondary), object: 'IncomeStatement #564673', action: 'UPDATE', details: is20 },
 ];
 
 export const TOTAL_LOGS = 50;
@@ -56,7 +57,7 @@ export const auditLog: LogEntry[] = Array.from({ length: TOTAL_LOGS }, (_, i) =>
     ...base,
     id: `log-${i}`,
     ...co(other),
-    time: `9/21/2026, 7:${String(minute).padStart(2, '0')}:${String(50 - i).padStart(2, '0')} AM`,
+    at: `2026-09-21T07:${String(minute).padStart(2, '0')}:${String(50 - i).padStart(2, '0')}`,
     object: base.object.replace(/#(\d+)/, (_m, n: string) => `#${Number(n) - i * 7}`),
   };
 });

@@ -5,10 +5,11 @@
  * one, a screen-level overlay.
  */
 import type { ReactNode } from 'react';
-import { Button, color, elevation, radius, space } from '@scalar/design-system';
+import { Button, SaveState, color, elevation, radius, space } from '@scalar/design-system';
 import { AppFrame, scrollBody } from '../../shell/AppFrame.js';
 import { PageHeader, type PageTab } from '../../shell/PageHeader.js';
 import { routes } from '../../routes.js';
+import { useEditor, type Editor } from '../../domain/index.js';
 
 export type FirmSettingsTab = 'profile' | 'sso' | 'scim' | 'dailyNav' | 'dailyNavCompanies' | 'scalarAi' | 'settings';
 
@@ -19,25 +20,49 @@ export const firmSettingsTabs: PageTab[] = [
   { key: 'dailyNav', label: 'Daily NAV Settings', to: routes.firmSettings.dailyNav },
   { key: 'dailyNavCompanies', label: 'Daily NAV Companies', to: routes.firmSettings.dailyNavCompanies },
   { key: 'scalarAi', label: 'Scalar AI', to: routes.firmSettings.scalarAi },
-  { key: 'settings', label: 'Settings', to: routes.firmSettings.settings },
+  { key: 'settings', label: 'Features', to: routes.firmSettings.settings },
 ];
 
-export function FirmSettingsFrame({ tab, children, overlay, saveDisabled }: {
+/** Edits on a Firm Settings tab are tracked as a revision counter: the tab's fields are uncontrolled, so the frame only needs to know that something changed. */
+export type FirmSettingsEditor = Editor<{ rev: number }>;
+
+/** For edits that are not a native change event (a menu pick, an Add or Remove button): mark the tab dirty. */
+export const touch = (editor: FirmSettingsEditor) => editor.update((c) => ({ ...c, rev: (c.rev ?? 0) + 1 }));
+
+/** The tab's own editor, started clean, or dirty for a Figma frame drawn mid-edit. */
+export const useTabEditor = (initiallyDirty = false): FirmSettingsEditor =>
+  useEditor(() => ({ rev: 0 }), { initiallyDirty });
+
+export function FirmSettingsFrame({ tab, children, overlay, editor }: {
   tab: FirmSettingsTab;
   children?: ReactNode;
   overlay?: ReactNode;
-  /** Daily NAV tabs disable Save until something changes ("No changes to save"). */
-  saveDisabled?: boolean;
+  /** The tab's editor; Save is off until it is dirty and the guard asks before leaving with unsaved edits. */
+  editor: FirmSettingsEditor;
 }) {
+  const mark = () => touch(editor);
   return (
-    <AppFrame area="settings" overlay={overlay}>
+    <AppFrame area="settings" overlay={<>{overlay}{editor.guard.dialog}</>}>
       <PageHeader
         title="Firm Settings"
         tabs={firmSettingsTabs}
         current={tab}
-        actions={<Button variant="primary" tone="positive" size="m" disabled={saveDisabled}>Save</Button>}
+        actions={
+          <>
+            {(editor.saveState === 'saving' || editor.saveState === 'saved') && <SaveState state={editor.saveState} />}
+            <Button
+              variant="primary"
+              tone="positive"
+              size="m"
+              disabled={!editor.dirty || editor.saveState === 'saving'}
+              onClick={() => editor.save()}
+            >
+              Save
+            </Button>
+          </>
+        }
       />
-      <main style={{ ...scrollBody, padding: space.l, display: 'flex', flexDirection: 'column', gap: space.xl }}>
+      <main style={{ ...scrollBody, padding: space.l, display: 'flex', flexDirection: 'column', gap: space.xl }} onChangeCapture={mark}>
         {children}
       </main>
     </AppFrame>
