@@ -159,8 +159,16 @@ export function DailyNavCompanies({ state }: ScreenProps) {
             <ColumnHeader tone="subtle">Company</ColumnHeader>
             <ColumnHeader tone="subtle">Enabled</ColumnHeader>
             <ColumnHeader tone="subtle">NAV day</ColumnHeader>
-            {thresholds.map((t) => (
-              <ColumnHeader key={t.key} tone="subtle" tooltip={t.help} mark={t.group ? true : undefined} label={t.group}>{t.short}</ColumnHeader>
+            {thresholds.map((t, i) => (
+              <ColumnHeader
+                key={t.key}
+                tone="subtle"
+                tooltip={t.help}
+                mark={t.group === 'Secondary' ? 'positive' : t.group ? true : undefined}
+                label={i === 0 || t.group !== thresholds[i - 1]?.group ? t.group : undefined}
+              >
+                {t.short}
+              </ColumnHeader>
             ))}
             <ColumnHeader tone="subtle">Alexandria</ColumnHeader>
           </>
