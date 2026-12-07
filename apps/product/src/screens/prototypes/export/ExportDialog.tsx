@@ -17,7 +17,7 @@ import { routes } from '../../../routes.js';
 import { addExport, type ExportFile } from '../../p10-company-documents/exportsData.js';
 import type { Company } from '../../../data/fixtures.js';
 import { useValuationContext } from '../../../domain/context.js';
-import { isReported, usFromIso } from '../../../domain/model.js';
+import { isReported, usFromIso } from '../../../domain/index.js';
 import { statusView } from '../../p02-intelligence/data.js';
 import { closeExport, useExportOpen } from './state.js';
 

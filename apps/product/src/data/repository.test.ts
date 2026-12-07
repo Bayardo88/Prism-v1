@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firmMember, type Principal } from '../domain/access.js';
+import { firmMember, type Principal } from '../../../core/build/index.js';
 import { createMemoryRepository } from './repository.js';
 
 const FIRM = 'spatical';

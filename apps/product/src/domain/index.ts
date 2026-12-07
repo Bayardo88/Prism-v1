@@ -15,15 +15,8 @@
  *
  * The data-access seam is `data/repository.ts` (createMemoryRepository).
  */
-export * from './model.js';
+export * from '../../../core/build/index.js';
 export * from './context.js';
-export * from './validation.js';
-export * from './display.js';
-export * from './reporting.js';
-export * from './access.js';
-export * from './state.js';
-export * from './errors.js';
-export * from './jobs.js';
 export * from './useResource.js';
 export * from './useEditor.js';
 export * from './useDirtyGuard.js';

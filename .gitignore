@@ -8,3 +8,9 @@ storybook-static
 coverage
 .netlify/
 portal-site
+
+apps/core/build
+apps/backend/build
+apps/backend/data
+apps/product/snapshot
+static-demo

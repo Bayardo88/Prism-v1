@@ -16,7 +16,7 @@ import {
 } from '@scalar/design-system';
 import type { Company } from '../../../data/fixtures.js';
 import { useValuationContext, valuation } from '../../../domain/context.js';
-import { checkRollover, monthEnd, usFromIso } from '../../../domain/model.js';
+import { checkRollover, monthEnd, usFromIso } from '../../../domain/index.js';
 import { guarded } from '../../../domain/useDirtyGuard.js';
 import { closeRollover, useRolloverOpen } from './state.js';
 

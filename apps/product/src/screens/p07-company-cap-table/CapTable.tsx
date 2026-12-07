@@ -18,7 +18,7 @@ import { Anchor, pinnedTracks } from './Anchor.js';
 import { SECURITY_TYPES, newSecurity, securitiesFor, type Security } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import type { CapTableScenario } from '../../domain/model.js';
+import type { CapTableScenario } from '../../domain/index.js';
 import { fullyDiluted, liquidationPreference, sum } from '../../domain/illustrative-calcs.js';
 import { useMoney } from '../../shell/displayUnit.js';
 

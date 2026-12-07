@@ -21,9 +21,9 @@ import { companyById, usd } from '../../../data/fixtures.js';
 import { CompanyLayout } from '../../../shell/CompanyLayout.js';
 import { VersionPicker } from '../../../shell/VersionPicker.js';
 import { useValuationContext } from '../../../domain/context.js';
-import { isReported, usFromIso } from '../../../domain/model.js';
+import { isReported, usFromIso } from '../../../domain/index.js';
 import { useEditor } from '../../../domain/useEditor.js';
-import { parseNumber } from '../../../domain/validation.js';
+import { parseNumber } from '../../../domain/index.js';
 import { EditCell } from '../../../shell/EditCell.js';
 import { statusView } from '../../p02-intelligence/data.js';
 

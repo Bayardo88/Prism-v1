@@ -11,7 +11,7 @@ import type { ScreenProps } from '../../types.js';
 import { companyById, num, usd } from '../../data/fixtures.js';
 import { ValuationsLayout } from './ValuationsLayout.js';
 import { conclusionsFor } from './data.js';
-import { displayValue, type Absence } from '../../domain/display.js';
+import { displayValue, type Absence } from '../../domain/index.js';
 import { moic } from '../../domain/illustrative-calcs.js';
 import { useMoney } from '../../shell/displayUnit.js';
 

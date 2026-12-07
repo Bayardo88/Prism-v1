@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { Button, DataFreshness, DatePicker, Selector, Text, color, elevation, radius, space } from '@scalar/design-system';
 import type { Company } from '../data/fixtures.js';
 import { useValuationContext, valuation } from '../domain/context.js';
-import { usFromIso } from '../domain/model.js';
+import { usFromIso } from '../domain/index.js';
 import { Anchored } from './VersionPicker.js';
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

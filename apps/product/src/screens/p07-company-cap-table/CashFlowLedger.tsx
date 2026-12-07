@@ -20,7 +20,7 @@ import {
 } from './data.js';
 import { useValuationContext } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import { parseNumber, transactionDateIssue } from '../../domain/validation.js';
+import { parseNumber, transactionDateIssue } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 
 const money2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });

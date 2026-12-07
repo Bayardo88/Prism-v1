@@ -9,8 +9,8 @@
 import type { RowLabelType, ValueKind } from '@scalar/design-system';
 import { db, num, type Company } from '../../data/fixtures.js';
 import { usDate } from '../../data/db.js';
-import type { FinancialScenario } from '../../domain/model.js';
-import { ABSENCE_LABEL } from '../../domain/display.js';
+import type { FinancialScenario } from '../../domain/index.js';
+import { ABSENCE_LABEL } from '../../domain/index.js';
 
 /** One value cell. A bare string is a calculated figure. */
 export type GridValue = string | { v?: string; kind: ValueKind; focused?: boolean } | undefined;

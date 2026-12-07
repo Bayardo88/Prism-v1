@@ -17,8 +17,8 @@ import { CapTableLayout } from './CapTableLayout.js';
 import { breakpointsFor } from './data.js';
 import { useValuationContext, valuation } from '../../domain/context.js';
 import { useEditor } from '../../domain/useEditor.js';
-import { descendingAt, parseNumber } from '../../domain/validation.js';
-import { ABSENCE_LABEL } from '../../domain/display.js';
+import { descendingAt, parseNumber } from '../../domain/index.js';
+import { ABSENCE_LABEL } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
 
 const LETTERS = 'ABCDEFGHIJ';

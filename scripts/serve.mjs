@@ -1,5 +1,5 @@
 /** Minimal static server for the local demo. Not part of the published package. */
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { dirname } from 'node:path';
@@ -11,7 +11,22 @@ const types = {
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
 };
 
+/** `/api/*` goes to the local backend (apps/backend, `npm run backend`), loopback only. */
+const BACKEND_PORT = Number(process.env.BACKEND_PORT) || 4200;
+function proxyToBackend(req, res) {
+  const up = httpRequest({ host: '127.0.0.1', port: BACKEND_PORT, path: req.url, method: req.method, headers: req.headers }, (r) => {
+    res.writeHead(r.statusCode ?? 502, r.headers);
+    r.pipe(res);
+  });
+  up.on('error', () => {
+    res.writeHead(502, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ problem: { kind: 'unavailable', message: 'The backend is not reachable.', retryable: true } }));
+  });
+  req.pipe(up);
+}
+
 createServer(async (req, res) => {
+  if ((req.url ?? '').startsWith('/api/')) return proxyToBackend(req, res);
   const url = new URL(req.url ?? '/', 'http://localhost');
   let path = decodeURIComponent(url.pathname);
   if (path === '/') path = '/examples/demo.html';

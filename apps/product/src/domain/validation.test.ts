@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { descendingAt, parseNumber, transactionDateIssue, weightIssue } from './validation.js';
-import { displayValue } from './display.js';
+import { descendingAt, parseNumber, transactionDateIssue, weightIssue } from '../../../core/build/index.js';
+import { displayValue } from '../../../core/build/index.js';
 import { illustrativeBreakpoints, moic } from './illustrative-calcs.js';
 
 describe('weights total exactly 100% (P7)', () => {

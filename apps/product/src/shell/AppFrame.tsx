@@ -24,7 +24,7 @@ import { routes } from '../routes.js';
 import { portfolioDate, user, type Company } from '../data/fixtures.js';
 import { overlays, type GlobalMenu, type OverlayProps } from './overlays/index.js';
 import { useValuationContext } from '../domain/context.js';
-import { usFromIso } from '../domain/model.js';
+import { usFromIso } from '../domain/index.js';
 import { usePinnedTableHead } from './usePinnedTableHead.js';
 import { useViewAs } from './viewAs.js';
 

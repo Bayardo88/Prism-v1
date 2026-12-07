@@ -27,10 +27,10 @@ import { ValuationsLayout } from './ValuationsLayout.js';
 import { ALLOCATION_METHODS, targetSecuritiesFor } from './data.js';
 import { useDirtyGuard } from '../../domain/useDirtyGuard.js';
 import { useValuationContext } from '../../domain/context.js';
-import { parseNumber, weightIssue } from '../../domain/validation.js';
-import { pct1 } from '../../domain/display.js';
+import { parseNumber, weightIssue } from '../../domain/index.js';
+import { pct1 } from '../../domain/index.js';
 import { EditCell } from '../../shell/EditCell.js';
-import { ABSENCE_LABEL } from '../../domain/display.js';
+import { ABSENCE_LABEL } from '../../domain/index.js';
 
 interface Method { id: string; method: string; capTable: string; weight: number }
 interface Target { id: string; security?: string; shares?: number }
