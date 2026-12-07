@@ -35,7 +35,7 @@ export function AccountSettings(_props: ScreenProps) {
         title="Account"
         tabs={ACCOUNT_TABS}
         current="settings"
-        actions={<Button variant="primary" tone="positive" disabled={!dirty} onClick={() => setDirty(false)}>Save</Button>}
+        actions={<Button variant="primary" tone="positive" size="xs" disabled={!dirty} onClick={() => setDirty(false)}>Save</Button>}
       />
       <PageBody>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.xl, alignItems: 'start' }}>

@@ -53,7 +53,7 @@ export function FirmSettingsFrame({ tab, children, overlay, editor }: {
             <Button
               variant="primary"
               tone="positive"
-              size="m"
+              size="xs"
               disabled={!editor.dirty || editor.saveState === 'saving'}
               onClick={() => editor.save()}
             >

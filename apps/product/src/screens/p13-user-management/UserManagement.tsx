@@ -169,7 +169,7 @@ export function UserManagement({ state }: ScreenProps) {
             <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
               <Heading level={2} step="l" id="user-detail">Permissions for {current.name}</Heading>
               <div style={{ marginLeft: 'auto' }}>
-                <Button variant="primary" tone="positive" disabled={!dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
+                <Button variant="primary" tone="positive" size="xs" disabled={!dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
               </div>
             </div>
             <div style={{ position: 'relative' }}>

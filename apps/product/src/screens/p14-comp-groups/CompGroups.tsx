@@ -143,9 +143,9 @@ export function CompGroups({ state }: ScreenProps) {
         title="Comp Groups"
         actions={
           <>
-            <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('public')}>Add public comp group</Button>
-            <Button variant="secondary" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('transaction')}>Add transaction comp group</Button>
-            <Button variant="primary" tone="positive" disabled={!ed.dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
+            <Button variant="secondary" size="xs" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('public')}>Add public comp group</Button>
+            <Button variant="secondary" size="xs" leadingIcon={<Icon size="s" tone="inherit"><icons.Add /></Icon>} onClick={() => add('transaction')}>Add transaction comp group</Button>
+            <Button variant="primary" tone="positive" size="xs" disabled={!ed.dirty || ed.saveState === 'saving'} onClick={() => ed.save()}>Save</Button>
           </>
         }
       />
