@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccordionItem, Button, Dropzone, FloatingLabelInput, FloatingLabelSelect, FormField, Heading, Icon, Input, Label, Link,
-  NumberField, Overline, RepeatableRow, SelectMenu, SelectMenuOption, Text, TimeField, VersionHistoryItem, icons, space,
+  NumberField, Overline, RepeatableRow, SelectMenu, SelectMenuOption, Text, Textarea, TimeField, VersionHistoryItem, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { href } from '../../router.js';
@@ -36,7 +36,7 @@ function RecipientList({ initial, placeholder, label }: { initial: Recipient[]; 
   const undo = useUndoToast();
   useEffect(() => setRows(initial), [initial]);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: space.s, maxWidth: '50%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: space.s, maxWidth: '28rem' }}>
       {undo.viewport}
       {rows.map((r) => (
         <RepeatableRow key={r.id} removeLabel={`Remove ${r.email || 'empty'} recipient`} onRemove={() => { const at = rows.indexOf(r); setRows((rs) => rs.filter((x) => x.id !== r.id)); undo.notify('Recipient removed', () => setRows((rs) => { const n = [...rs]; n.splice(Math.min(at, n.length), 0, r); return n; })); }}>
@@ -76,6 +76,8 @@ export function DailyNavSettings({ state }: ScreenProps) {
   const [short, setShort] = useState<number | ''>(1);
   const [long, setLong] = useState<number | ''>(5);
   const [port, setPort] = useState<number | ''>(22);
+  const [sftpHost, setSftpHost] = useState('');
+  const [sftpTest, setSftpTest] = useState<'idle' | 'testing' | 'ok'>('idle');
   const [recipients, setRecipients] = useState(() => alertRecipients(state === 'recipient-added'));
   useEffect(() => {
     setMarketOpen(state === 'market-menu');
@@ -112,7 +114,7 @@ export function DailyNavSettings({ state }: ScreenProps) {
               The defaults can be superseded at a company level. If no threshold is set at the company level, these defaults will be used.
             </Text>
             <Text step="s" tone="secondary">
-              The number of trading days each delta window looks back. The short window must be less than the long window; both must be between 1 and 31 trading days.
+              Trading days each change window looks back, from 1 to 31. Short must be less than long.
             </Text>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: space.m }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
@@ -130,7 +132,7 @@ export function DailyNavSettings({ state }: ScreenProps) {
                   <Text id="short-window-error" role="alert" step="s" tone="negative">Make the short window smaller than the long window.</Text>
                 )}
               </div>
-              <NumberField label="Long Window (trading days)" value={long} onChange={setLong} min={1} max={31} unitLabel="trading days" />
+              <NumberField label="Long Window (trading days)" value={long} onChange={setLong} min={1} max={31} unitLabel="trading days" state={windowError ? 'error' : 'default'} />
             </div>
             <Overline>Capital IQ</Overline>
             <div style={grid3}>
@@ -163,7 +165,7 @@ export function DailyNavSettings({ state }: ScreenProps) {
               </Text>
               </div>
             </AccordionItem>
-            <div ref={marketRef} style={{ position: 'relative', maxWidth: '60%' }}>
+            <div ref={marketRef} style={{ position: 'relative', maxWidth: '36rem' }}>
               <FloatingLabelSelect
                 label="Trading Market"
                 value={market}
@@ -192,7 +194,7 @@ export function DailyNavSettings({ state }: ScreenProps) {
             <Text step="s" tone="secondary">
               These recipients receive the daily report at the clock time below, in the trading market's timezone (America/New_York) — not UTC and not your local timezone.
             </Text>
-            <div style={{ maxWidth: '50%' }}>
+            <div style={{ maxWidth: '28rem' }}>
               <FormField label="Report send time (America/New_York)">
                 <TimeField defaultValue="16:00" />
               </FormField>
@@ -222,12 +224,22 @@ export function DailyNavSettings({ state }: ScreenProps) {
               Delivery recipients are emailed the report when it is sent. If an SFTP host is configured, the report is also uploaded with key-based authentication.
             </Text>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.m }}>
-              <FloatingLabelInput label="SFTP host" />
-              <div style={{ maxWidth: '50%' }}>
+              <FloatingLabelInput label="SFTP host" value={sftpHost} onChange={(e) => { setSftpHost(e.target.value); setSftpTest('idle'); }} />
+              <div style={{ maxWidth: '28rem' }}>
                 <NumberField label="Port" value={port} onChange={setPort} min={1} max={65535} unitLabel="port" />
               </div>
               <FloatingLabelInput label="Path" />
               <FloatingLabelInput label="Username" autoComplete="off" />
+            </div>
+            <FormField label="Private key" helperText="Paste the private key for key-based authentication. It is stored encrypted and never shown again.">
+              <Textarea rows={4} autoComplete="off" spellCheck={false} aria-label="SFTP private key" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+            </FormField>
+            <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
+              <Button variant="secondary" disabled={!sftpHost.trim() || sftpTest === 'testing'} onClick={() => { setSftpTest('testing'); window.setTimeout(() => setSftpTest('ok'), 700); }}>
+                {sftpTest === 'testing' ? 'Testing…' : 'Test connection'}
+              </Button>
+              {!sftpHost.trim() && <Text step="s" tone="secondary">Enter an SFTP host to test it.</Text>}
+              {sftpTest === 'ok' && <Text step="s" tone="positive" role="status">Connected to {sftpHost.trim()} on port {port || 22}.</Text>}
             </div>
             <Label step="m" tone="secondary" as="span">Delivery recipients</Label>
             <RecipientList initial={noDelivery} placeholder="e.g. delivery@firm.com" label="Delivery recipient email" />

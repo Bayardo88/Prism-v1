@@ -38,6 +38,10 @@ export function Scim({ state }: ScreenProps) {
   const update = (id: number, patch: Partial<Mapping>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
 
+  const names = rows.map((r) => r.group.trim().toLowerCase()).filter(Boolean);
+  const dupes = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+  const mappingError = dupes.length ? `Each group can map to one role. Duplicate: ${dupes.join(', ')}.` : undefined;
+
   return (
     <FirmSettingsFrame tab="scim" editor={ed} overlay={undo.viewport}>
       <TwoColumn
@@ -46,7 +50,7 @@ export function Scim({ state }: ScreenProps) {
             <Heading level={2} step="l">SCIM Configuration</Heading>
             <div style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
               <Label step="l" weight="semiBold" as="span">SCIM endpoints base</Label>
-              <div style={{ alignSelf: 'flex-start' }}>
+              <div style={{ width: '100%', maxWidth: '40rem' }}>
                 <CopyField label="SCIM endpoints base" value={scim.endpoint} />
               </div>
             </div>
@@ -74,7 +78,7 @@ export function Scim({ state }: ScreenProps) {
               </div>
               {rows.map((r) => (
                 <RepeatableRow key={r.id} removeLabel={`Remove ${r.group || 'new'} mapping`} onRemove={() => { const at = rows.indexOf(r); setRows((rs) => rs.filter((x) => x.id !== r.id)); touch(ed); undo.notify('Mapping removed', () => { setRows((rs) => { const n = [...rs]; n.splice(Math.min(at, n.length), 0, r); return n; }); touch(ed); }); }}>
-                  <Input aria-label="Group name" placeholder="e.g. Admins" value={r.group} onChange={(e) => update(r.id, { group: e.target.value })} />
+                  <Input aria-label="Group name" placeholder="e.g. Admins" state={dupes.includes(r.group.trim().toLowerCase()) ? 'error' : 'default'} value={r.group} onChange={(e) => update(r.id, { group: e.target.value })} />
                   <span style={{ flex: '0 0 auto', display: 'inline-flex' }} aria-hidden>
                     <Icon size="s" tone="secondary"><icons.ArrowForward /></Icon>
                   </span>
@@ -83,6 +87,7 @@ export function Scim({ state }: ScreenProps) {
                   </Select>
                 </RepeatableRow>
               ))}
+              {mappingError && <Text step="s" tone="negative" role="alert">{mappingError}</Text>}
               <SectionRule />
               <div>
                 <Button

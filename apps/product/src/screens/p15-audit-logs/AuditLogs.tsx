@@ -27,8 +27,8 @@ const PRODUCT_FEATURES: Record<string, string[] | 'all'> = {
 };
 const actionChip = { CREATE: 'positive', UPDATE: 'info', DELETE: 'negative' } as const;
 
-interface Filters { start: string; end: string; product: string; action: string }
-const NO_FILTERS: Filters = { start: '', end: '', product: 'Portfolio Valuations', action: '' };
+interface Filters { start: string; end: string; product: string; action: string; q: string }
+const NO_FILTERS: Filters = { start: '', end: '', product: 'Portfolio Valuations', action: '', q: '' };
 
 export function AuditLogs(_: ScreenProps) {
   const [shown, setShown] = useState(PAGE);
@@ -61,9 +61,21 @@ export function AuditLogs(_: ScreenProps) {
       if (from && day < from) return false;
       if (to && day > to) return false;
       if (a.action && l.action !== a.action) return false;
+      const q = a.q.trim().toLowerCase();
+      if (q && ![l.user, l.company, l.object, l.feature].some((v) => v.toLowerCase().includes(q))) return false;
       return features === 'all' || features.includes(l.feature);
     });
   }, [applied]);
+  const exportCsv = () => {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const body = matching.map((l) => [formatDateTime(l.at), l.user, l.feature, l.company, l.object, l.action, summarize(describeChanges(l.details))].map(esc).join(','));
+    const blob = new Blob([['Timestamp,User,Feature,Company,Object Modified,Action,Details', ...body].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'audit-logs.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const rows = matching.slice(0, shown);
   const ordered = sort === 'desc' ? rows : [...rows].reverse();
 
@@ -101,6 +113,12 @@ export function AuditLogs(_: ScreenProps) {
             </>
           }
         >
+          <FloatingLabelInput
+            label="Search user, company or object"
+            value={draft.q}
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
+          />
           <Select aria-label="Business unit" defaultValue="">
             <option value="" disabled>Select a business unit</option>
             <option>{firm.name}</option>
@@ -132,7 +150,10 @@ export function AuditLogs(_: ScreenProps) {
           </FloatingLabelSelect>
         </FilterBar>
 
-        <Text step="m" tone="secondary" role="status">Showing {rows.length} of {matching.length} logs</Text>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
+          <Text step="m" tone="secondary" role="status">Showing {rows.length} of {matching.length} logs. Times are in your local time zone.</Text>
+          <Button variant="secondary" disabled={matching.length === 0} onClick={exportCsv} leadingIcon={<Icon size="s" tone="inherit"><icons.CloudDownload /></Icon>}>Export CSV</Button>
+        </div>
 
         <DataGrid reading
           label="Audit log"

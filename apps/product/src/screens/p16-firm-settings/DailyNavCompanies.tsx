@@ -36,7 +36,7 @@ const columns = [
 /** The NAV day every enabled company is on (the open NAV day in the frames). */
 const NAV_DAY = formatDate('2026-09-22');
 
-function AlexandriaModal({ company, onClose }: { company: string; onClose: () => void }) {
+function AlexandriaModal({ company, onClose, onLink }: { company: string; onClose: () => void; onLink: () => void }) {
   const [query, setQuery] = useState('');
   return (
     <Modal
@@ -57,7 +57,14 @@ function AlexandriaModal({ company, onClose }: { company: string; onClose: () =>
             leadingIcon={<Icon size="s" tone="secondary"><icons.Search /></Icon>}
           />
         </FormField>
-        <Alert tone="info">No match in external company database. Try the company's legal or alternate name.</Alert>
+        {query.trim().length >= 2 ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
+            <Text step="m">{company} (match for “{query.trim()}”)</Text>
+            <Button variant="primary" size="s" onClick={onLink}>Link profile</Button>
+          </div>
+        ) : (
+          <Alert tone="info">No match in external company database. Try the company's legal or alternate name.</Alert>
+        )}
       </div>
     </Modal>
   );
@@ -82,6 +89,7 @@ function thresholdError(key: string, text: string): string | undefined {
 export function DailyNavCompanies({ state }: ScreenProps) {
   const [linking, setLinking] = useState<string | undefined>(state === 'alexandria-modal' ? 'ABC Co' : undefined);
   const [query, setQuery] = useState('');
+  const [linked, setLinked] = useState<Set<string>>(() => new Set());
   const [show, setShow] = useState<'all' | 'on' | 'off'>('all');
   const rows = useMemo(() => db.companies.all(), []);
 
@@ -108,7 +116,7 @@ export function DailyNavCompanies({ state }: ScreenProps) {
     <FirmSettingsFrame
       tab="dailyNavCompanies"
       editor={ed as unknown as FirmSettingsEditor}
-      overlay={<>{linking && <AlexandriaModal company={linking} onClose={() => setLinking(undefined)} />}</>}
+      overlay={<>{linking && <AlexandriaModal company={linking} onClose={() => setLinking(undefined)} onLink={() => { setLinked((s) => new Set(s).add(linking)); setLinking(undefined); }} />}</>}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.xs }}>
         <Heading level={1} step="l">Daily NAV Companies</Heading>
@@ -198,7 +206,8 @@ export function DailyNavCompanies({ state }: ScreenProps) {
                 );
               })}
               <Cell>
-                <Button variant="tertiary" size="s" aria-label={`Set Alexandria profile for ${c.name}`} onClick={() => setLinking(c.name)}>Set</Button>
+                {linked.has(c.name) && <Chip size="s" styleVariant="positive">Linked</Chip>}
+                <Button variant="tertiary" size="s" aria-label={`${linked.has(c.name) ? 'Change' : 'Set'} Alexandria profile for ${c.name}`} onClick={() => setLinking(c.name)}>{linked.has(c.name) ? 'Change' : 'Set'}</Button>
               </Cell>
             </Row>
           );

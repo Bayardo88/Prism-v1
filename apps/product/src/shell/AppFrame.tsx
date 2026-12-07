@@ -96,6 +96,7 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
               {viewer === 'client' && <Chip size="s" styleVariant="warning" leadingIcon={<Icon size="xs" tone="inherit"><icons.Visibility /></Icon>}>Viewing as client</Chip>}
               <SearchBar
                 readOnly
+                placeholder={SEARCH_PLACEHOLDER}
                 onFocus={() => { if (Date.now() - closedAt.current > 300) setOpen('search'); }}
               />
               <Notification unread={overrides.unread ?? true} working={overrides.aiWorking} onClick={toggle('notifications')} />
@@ -149,6 +150,10 @@ export function AppFrame({ area, company, date, openMenu, overlay, children }: A
  * On company pages the Date selector shows the measurement in the company's
  * valuation context (P1), so every company page agrees on it.
  */
+/** The shortcut that fits the machine: Command on a Mac, Control elsewhere. */
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+const SEARCH_PLACEHOLDER = IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)';
+
 function CompanyMeasurement({ company, expanded, onClick }: { company: Company; expanded: boolean; onClick: () => void }) {
   const { measurement, model } = useValuationContext(company);
   const latest = measurement.date === model.measurements[0]!.date;

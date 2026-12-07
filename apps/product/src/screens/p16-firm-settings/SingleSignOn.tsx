@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Checkbox, ConfirmationDialog, CopyField, FloatingLabelInput, FormField, Heading, Label, Select, SelectMenu, SelectMenuOption, TagInput, Text, space,
+  Alert, Button, Checkbox, ConfirmationDialog, CopyField, FloatingLabelInput, FormField, Heading, Label, Select, SelectMenu, SelectMenuOption, TagInput, Text, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { FirmSettingsFrame, MenuAnchor, SidePanel, TwoColumn, touch, useTabEditor } from './FirmSettingsFrame.js';
@@ -13,6 +13,10 @@ export function SingleSignOn({ state }: ScreenProps) {
   const [url, setUrl] = useState('');
   const [urlTouched, setUrlTouched] = useState(false);
   const urlError = urlTouched && url.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim()) ? 'Enter the full metadata URL, starting with https://' : undefined;
+  const urlValid = url.trim() !== '' && !urlError && /^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim());
+  const [test, setTest] = useState<'idle' | 'testing' | 'ok'>('idle');
+  useEffect(() => setTest('idle'), [url]);
+  const runTest = () => { setTest('testing'); window.setTimeout(() => setTest('ok'), 700); };
   const [roleOpen, setRoleOpen] = useState(state === 'role-menu');
   const [role, setRole] = useState('Analyst');
   const [domains, setDomains] = useState<string[]>([]);
@@ -37,6 +41,13 @@ export function SingleSignOn({ state }: ScreenProps) {
               state={urlError ? 'error' : 'default'}
               helperText={urlError ?? 'The metadata URL from your identity provider, starting with https://'}
             />
+            <div style={{ display: 'flex', alignItems: 'center', gap: space.m }}>
+              <Button variant="secondary" disabled={!urlValid || test === 'testing'} onClick={runTest}>
+                {test === 'testing' ? 'Testing…' : 'Test connection'}
+              </Button>
+              {!urlValid && <Text step="s" tone="secondary">Enter a valid metadata URL to test it.</Text>}
+            </div>
+            {test === 'ok' && <Alert tone="positive">Metadata fetched: 1 sign-in endpoint and 1 signing certificate found.</Alert>}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <Checkbox
                 checked={enforced}
@@ -82,7 +93,7 @@ export function SingleSignOn({ state }: ScreenProps) {
                 onChange={(next) => { setDomains(next); touch(ed); }}
                 validate={(v) => (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v) ? undefined : 'Enter a domain such as spatical.com')}
               />
-              <Text step="s" tone="tertiary">Press Enter to add domain</Text>
+              <Text step="s" tone="secondary">Type a domain, then press Enter to add it. Users with these domains can sign in with SSO.</Text>
             </div>
           </>
         }

@@ -89,7 +89,7 @@ export function SidePanel({ children, label }: { children?: ReactNode; label: st
 export function TwoColumn({ left, right, ratio = '1fr 1fr' }: { left: ReactNode; right?: ReactNode; ratio?: string }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: ratio, gap: space['3xl'], alignItems: 'start' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, minWidth: 0 }}>{left}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, minWidth: 0, maxWidth: '40rem' }}>{left}</div>
       {right && <div style={{ display: 'flex', flexDirection: 'column', gap: space.l, minWidth: 0 }}>{right}</div>}
     </div>
   );

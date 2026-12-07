@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  Accordion, AccordionItem, Button, Chip, CodeGrid, ConfirmationDialog, FormField, Icon, Input, Modal, Switch, Text, icons, space,
+  Button, Heading, Chip, CodeGrid, ConfirmationDialog, FormField, Icon, Input, Modal, Switch, Text, icons, space,
 } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { AppFrame, PageBody } from '../../shell/AppFrame.js';
@@ -54,8 +54,9 @@ export function TwoFactor(_props: ScreenProps) {
     <AppFrame area="settings">
       <PageHeader title="Account" tabs={ACCOUNT_TABS} current="two-factor" />
       <PageBody>
-        <Accordion>
-          <AccordionItem title="Activate/Deactivate Two Factor Authentication" defaultOpen>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl }}>
+          <section aria-labelledby="tf-activate" style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
+            <Heading level={2} step="m" id="tf-activate">Two-factor authentication</Heading>
             <div style={{ display: 'flex', flexDirection: 'column', gap: space.m, paddingBottom: space.l }}>
               {firmPolicy.require2fa && (
                 <Text step="s" tone="secondary">
@@ -67,8 +68,9 @@ export function TwoFactor(_props: ScreenProps) {
                 {firmPolicy.require2fa && <Chip size="s" styleVariant="info" leadingIcon={<Icon size="xs" tone="inherit"><icons.Lock /></Icon>}>On, required by your organization</Chip>}
               </div>
             </div>
-          </AccordionItem>
-          <AccordionItem title="Two Factor Authentication Backup Codes" defaultOpen>
+          </section>
+          <section aria-labelledby="tf-codes" style={{ display: 'flex', flexDirection: 'column', gap: space.m }}>
+            <Heading level={2} step="m" id="tf-codes">Backup codes</Heading>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.xl, alignItems: 'start', paddingBottom: space.l }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: space.s }}>
                 <Text step="m">Keep these codes safe, but accessible.</Text>
@@ -98,8 +100,8 @@ export function TwoFactor(_props: ScreenProps) {
                 </Button>
               </div>
             </div>
-          </AccordionItem>
-        </Accordion>
+          </section>
+        </div>
       </PageBody>
       <Modal
         open={reauth}

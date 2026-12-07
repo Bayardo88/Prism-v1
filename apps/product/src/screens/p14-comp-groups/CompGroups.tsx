@@ -50,11 +50,11 @@ function GroupPanel({ group, onChange, onDelete }: {
       <AccordionItem
         defaultOpen
         title={group.name
-          ? <><Text as="span" step="m" weight="semiBold">{group.name}</Text><Text as="span" step="m" tone="secondary"> | {kindLabel}</Text></>
+          ? <><Text as="span" step="m" weight="semiBold">{group.name}</Text><Text as="span" step="m" tone="secondary"> | {kindLabel} · {group.companies.length} {group.companies.length === 1 ? 'company' : 'companies'}</Text></>
           : <Text as="span" step="m" tone="secondary">{kindLabel}</Text>}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.xl, padding: `0 ${space.s} ${space.s}` }}>
-          <div style={{ width: '35%' }}>
+          <div style={{ width: '100%', maxWidth: '36rem' }}>
             <DataGrid reading label={`${kindLabel} details`} columns={['minmax(max-content, 1fr)', 'minmax(max-content, 1fr)']}>
               <Row>
                 <RowLabelCell type="subtotal">Name</RowLabelCell>
@@ -72,7 +72,7 @@ function GroupPanel({ group, onChange, onDelete }: {
           </div>
 
           {isPublic && group.companies.length > 0 && (
-            <div style={{ width: '35%' }}>
+            <div style={{ width: '100%', maxWidth: '36rem' }}>
               <DataGrid reading
                 label={`${group.name} comparable companies`}
                 head={

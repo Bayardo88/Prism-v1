@@ -64,6 +64,11 @@ export function UserManagement({ state }: ScreenProps) {
     setDirty(true);
   };
 
+  const setShown = (next: Access) => {
+    const shownNames = [...funds, ...permissionCompanies].filter((e) => e.toLowerCase().includes(entityFilter.trim().toLowerCase()));
+    setPerms((p) => ({ ...p, [current.email]: { ...(p[current.email] ?? allAccess()), ...Object.fromEntries(shownNames.map((e) => [e, next])) } }));
+    setDirty(true);
+  };
   const match = (e: string) => e.toLowerCase().includes(entityFilter.trim().toLowerCase());
   const matrixGroup = (label: string, entities: string[]) => (
     <>
@@ -98,7 +103,7 @@ export function UserManagement({ state }: ScreenProps) {
                 Manage company users
               </Button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: space.s, width: '50%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: space.s, width: '100%', maxWidth: '28rem' }}>
               <div style={{ flex: 1 }}>
                 <FloatingLabelInput label="Filter users by email" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
               </div>
@@ -189,6 +194,9 @@ export function UserManagement({ state }: ScreenProps) {
               <div style={{ flex: 1 }}>
                 <FloatingLabelInput label="Filter funds and companies" type="search" value={entityFilter} onChange={(e) => setEntityFilter(e.target.value)} />
               </div>
+              <Button variant="tertiary" size="s" onClick={() => setShown({ edit: true, view: true })}>Edit all shown</Button>
+              <Button variant="tertiary" size="s" onClick={() => setShown({ edit: false, view: true })}>View all shown</Button>
+              <Button variant="tertiary" size="s" onClick={() => setShown({ edit: false, view: false })}>Clear shown</Button>
               <Text step="s" tone="secondary">Edit includes View.</Text>
             </div>
             <PermissionMatrix aria-label={`Permissions for ${current.email}`} style={{ maxHeight: '45vh', overflow: 'auto', border: `1px solid ${color.stroke.subtle}` }}>

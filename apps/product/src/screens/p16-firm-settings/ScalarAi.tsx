@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Checkbox, ConfirmationDialog, FloatingLabelSelect, Heading, Icon, SelectMenu, SelectMenuOption, icons, space } from '@scalar/design-system';
+import { Checkbox, ConfirmationDialog, FloatingLabelSelect, Heading, Icon, SelectMenu, SelectMenuOption, Text, icons, space } from '@scalar/design-system';
 import type { ScreenProps } from '../../types.js';
 import { FirmSettingsFrame, MenuAnchor, touch, useTabEditor } from './FirmSettingsFrame.js';
 import { effortLevels, premiumEfforts, type Effort } from './data.js';
 
 type Open = 'max' | 'default' | undefined;
 const fromState = (s: string): Open => (s === 'max-menu' ? 'max' : s === 'default-menu' ? 'default' : undefined);
+
+const effortHelp: Record<Effort, string> = {
+  Fastest: 'Quick answers from a lightweight pass. Lowest credit use.',
+  Standard: 'Everyday questions with a short check of the sources.',
+  Balanced: 'More sources and a longer check. Uses more credits.',
+  High: 'Thorough analysis across many sources. Slower.',
+  Maximum: 'Deepest analysis. Slowest and highest credit use.',
+};
 
 export function ScalarAi({ state }: ScreenProps) {
   const ed = useTabEditor();
@@ -47,8 +55,16 @@ export function ScalarAi({ state }: ScreenProps) {
 
   return (
     <FirmSettingsFrame tab="scalarAi" editor={ed}>
-      <section style={{ display: 'flex', flexDirection: 'column', gap: space.l, width: '30%', minWidth: '0' }}>
+      <section style={{ display: 'flex', flexDirection: 'column', gap: space.l, width: '100%', maxWidth: '28rem', minWidth: '0' }}>
         <Heading level={1} step="l">Scalar AI</Heading>
+        <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: space.m, rowGap: space.xs }}>
+          {effortLevels.map((e) => (
+            <div key={e} style={{ display: 'contents' }}>
+              <Text as="dt" step="s" weight="semiBold">{e}</Text>
+              <Text as="dd" step="s" tone="secondary" style={{ margin: 0 }}>{effortHelp[e]}</Text>
+            </div>
+          ))}
+        </dl>
         <div style={{ position: 'relative' }}>
           <FloatingLabelSelect
             label="Maximum Allowed Effort"
