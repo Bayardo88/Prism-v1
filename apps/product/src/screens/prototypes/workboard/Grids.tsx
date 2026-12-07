@@ -23,7 +23,7 @@ const H = ColumnHeader;
 export function CurrentGrid({ items, tones, update, onOpen }: GridProps) {
   const [adding, setAdding] = useState(false);
   return (
-    <DataGrid
+    <DataGrid reading
       label="Current valuations"
       columns={['220px', '260px', '150px', '150px', '160px', '180px', '180px', '130px', '130px', '130px', '130px', '130px', '140px', '160px']}
       head={(
@@ -58,7 +58,7 @@ export function CurrentGrid({ items, tones, update, onOpen }: GridProps) {
 
 export function PastGrid({ items, onOpen }: Pick<GridProps, 'items' | 'onOpen'>) {
   return (
-    <DataGrid
+    <DataGrid reading
       label="Past valuations"
       columns={['240px', '150px', '160px', '150px', '150px', '200px', '200px', '140px', '140px']}
       head={(
@@ -111,7 +111,7 @@ export function OperationsGrid({ items, tones, update, onOpen }: GridProps) {
         <Counter label="In review" value={inReview} tag="On track" tone="info" />
         <Counter label="Overdue next steps" value={overdue} tag="Action needed" tone="negative" />
       </div>
-      <DataGrid
+      <DataGrid reading
         label="Operations"
         columns={['240px', '260px', '150px', '150px', '180px', '180px', '150px', '120px']}
         head={<><H>Company Name</H><H>Next step</H><H>Due Date</H><H>Model Status</H><H>Preparer</H><H>Reviewer</H><H>Waiting on</H><H>Flags</H></>}
@@ -135,7 +135,7 @@ export function OperationsGrid({ items, tones, update, onOpen }: GridProps) {
 
 export function ModelsGrid({ items, update, onOpen }: Pick<GridProps, 'items' | 'update' | 'onOpen'>) {
   return (
-    <DataGrid
+    <DataGrid reading
       label="Models"
       columns={['240px', '160px', '100px', '190px', '190px', '170px', '110px', '110px', '150px', '140px']}
       head={(

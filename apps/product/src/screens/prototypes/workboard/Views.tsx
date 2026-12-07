@@ -123,7 +123,7 @@ export function Leaderboard() {
           </div>
         ))}
       </div>
-      <DataGrid
+      <DataGrid reading
         label="Leaderboard"
         columns={['80px', '240px', '180px', '150px', '170px', '170px', '150px']}
         head={(
