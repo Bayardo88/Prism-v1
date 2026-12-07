@@ -22,8 +22,9 @@ writing any page.
 
 **Building a product screen? Read §11 too.** It sets the product-logic rules (P1–P10): which date and version a
 value belongs to, why empty is not zero, and why maths never goes in the UI. The rules live in code in
-`apps/product/src/domain`; import them from `domain/index.ts` and read
-[`docs/product/business-logic-layer.md`](docs/product/business-logic-layer.md) for the map.
+`apps/core` (pure) and `apps/product/src/domain`; import them from `domain/index.ts` and read
+[`docs/product/business-logic-layer.md`](docs/product/business-logic-layer.md) for the map. Derived figures come
+from the backend engine through the repository: see [`docs/backend/README.md`](docs/backend/README.md).
 
 ---
 
@@ -893,7 +894,7 @@ open questions, is [`docs/product/domain-logic.md`](docs/product/domain-logic.md
 | **P3** | **Rollover, bulk market-date update and market-date edit are three different actions.** Each says which one it is in its title and its confirm button. None overwrites the source measurement. |
 | **P4** | **Versions are scenarios, not overwrites.** Save as New Version clones. A Cap Table version selects its paired Fund Ownership version. A valuation version owns its approach set. Changing version or date resets derived state. |
 | **P5** | **Empty is not zero.** A missing, uncalculated or draft value renders `—`, `Not calculated` or `Draft` (`displayValue()`), never a placeholder `$0`. |
-| **P6** | **No valuation maths in UI.** No formula goes into a DS component. Prototype numbers come from `domain/illustrative-calcs.ts`, which is labelled non-authoritative. Never derive Waterfall, OPM, DCF, note conversion or IRR yourself. |
+| **P6** | **No valuation maths in UI.** No formula goes into a DS component or a screen. Derived figures come from the backend engine (`apps/backend`, illustrative until finance signs off) as `Value`s (a number or an explained absence) through the repository; a screen shows them and never computes them. `domain/illustrative-calcs.ts` is the labelled, non-authoritative fallback for a screen not yet on the backend: import it on purpose, never extend it. Never derive Waterfall, OPM, DCF, note conversion or IRR yourself. |
 | **P7** | **Validate, never correct.** A weight group sums to exactly 100%. Custom breakpoints ascend. A transaction date is ≤ the measurement date. Show the error with `Banner issues` and the field's error state, and never rescale or reorder the user's input. |
 | **P8** | **Draft is not published.** Fund, firm and Intelligence summaries show published values only. A calibrated approach is read-only and left out of the summary. Ready for Audit is read-only for the reviewer. |
 | **P9** | **Every editor shows its save state** with `SaveState` and guards unsaved work with `useDirtyGuard`, both when leaving the page and when switching version. |
