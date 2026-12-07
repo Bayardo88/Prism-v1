@@ -9,9 +9,8 @@
  * request builder reads what was saved.
  *
  * A firm admin edits their own firm's templates. A Scalar super user also gets
- * the Firm filter in Tier 3 and can edit any firm's (Prototype panel › "Scalar
- * super user"; state `super-user` opens the page that way, `default` as a
- * firm admin).
+ * the Firm filter in Tier 3 and can edit any firm's (state `super-user` opens the
+ * page that way, `default` as a firm admin).
  *
  * Prototype (proto:request-templates): no Figma frames yet.
  */
@@ -24,14 +23,13 @@ import type { ScreenProps } from '../../../types.js';
 import { firm, firms } from '../../../data/fixtures.js';
 import { AppFrame, scrollBody } from '../../../shell/AppFrame.js';
 import { PageHeader } from '../../../shell/PageHeader.js';
-import { PrototypePanel } from '../../../shell/PrototypePanel.js';
 import { useSuperUser } from '../../../shell/viewAs.js';
 import { CompanyRow, FilterSelect, columnPanel } from '../../p05-documents/parts.js';
 import type { RequestTemplate, TemplateRequest } from '../../p10-company-documents/data.js';
 import { OptionsEditor, TypePicker } from '../../p10-company-documents/InformationRequest.js';
 import { CATEGORIES as STANDARD_CATEGORIES, MIN_OPTIONS, fewOptions, withType, writtenOptions } from '../../p10-company-documents/requestData.js';
 import { formatDay } from '../request-portal/model.js';
-import { resetTemplates, useTemplates } from './templatesStore.js';
+import { useTemplates } from './templatesStore.js';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -237,9 +235,6 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
             </>}>
             <Text step="m">{`Your changes to ${firmName}’s templates have not been saved.`}</Text>
           </Modal>
-          <PrototypePanel superUser>
-            <Button size="s" variant="secondary" onClick={() => { resetTemplates(firmId); onFirmChange(firmId); }}>Reset templates</Button>
-          </PrototypePanel>
         </>
       }
     >
@@ -293,7 +288,7 @@ function FirmTemplates({ firmId, superUser, onFirmChange }: { firmId: string; su
 
 export function RequestTemplates({ state }: ScreenProps) {
   const [superUser, setSuperUser] = useSuperUser();
-  // Each catalog link opens the page in its role; the Prototype panel's switch changes it from there.
+  // Each catalog link opens the page in its role.
   useEffect(() => {
     if (state === 'super-user') setSuperUser(true);
     else if (state === 'default') setSuperUser(false);
