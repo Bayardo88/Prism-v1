@@ -5,7 +5,9 @@ and how a new page uses it. Read it before building any product page or feature 
 AI-GUIDE §11, P1–P10).
 
 **One import.** A screen takes everything from `apps/product/src/domain/index.ts`. It never re-implements a rule,
-never compares role strings, and never reads seed data directly.
+never compares role strings, and never reads seed data directly. The pure rules live in `apps/core/src` (shared with
+the backend) and `domain/index.ts` re-exports them. **Figures come from the backend engine** through the repository;
+see [`../backend/README.md`](../backend/README.md).
 
 ```ts
 import {
@@ -21,6 +23,9 @@ contract outrank anything here.
 
 | Module | Owns | Rule |
 |---|---|---|
+| `value.ts` | `Value`: a number or an explained absence (`not-entered`, `not-calculated`, `not-applicable`, `draft`). A real zero is a value. Never `NaN`, never `Infinity` | P5 |
+| `outcome.ts` | `outcomeFromResult`: what an editor's Save learns from the server (ok, issues, conflict, retryable) | P9 |
+| `dto.ts` | The shapes that cross the API (types only) | §5 |
 | `model.ts`, `context.ts` | Which company, measurement, market date and version a value belongs to; clone and rollover | P1–P4 |
 | `validation.ts` | Weights total 100%, breakpoints ascend, transaction date ≤ measurement date. Reports, never corrects | P7 |
 | `display.ts` | `displayValue()`: a real zero, not entered, not calculated, draft | P5 |
@@ -30,9 +35,10 @@ contract outrank anything here.
 | `errors.ts` | `Result` / `Problem`, and the mapping from a failure to a state | §5 |
 | `useResource.ts` | Load through the repository, get back `{ state, data, problem, reload }` | §5 |
 | `jobs.ts` | Long-running work: pending → in-progress → completed or failed | §5 |
-| `useEditor.ts`, `useDirtyGuard.tsx` | The edit cycle, save state, unsaved-work guard | P9 |
+| `useEditor.ts`, `useDirtyGuard.tsx` | The edit cycle, save state, unsaved-work guard. `onSave` sends the document to the server: saved only on acknowledgement, the server's reasons listed, a stale revision flagged as `conflict` | P9 |
 | `illustrative-calcs.ts` | Non-authoritative demo numbers. **Import it on purpose, never extend it** | P6 |
-| `data/repository.ts` | The data-access seam: `createMemoryRepository` | §5, P8 |
+| `data/repository.ts`, `httpRepository.ts`, `staticRepository.ts` | The data-access seam: memory (tests), the local backend over HTTP, and the read-only snapshot for the static demo | §5, P8 |
+| `data/backend.tsx`, `useBackendQuery.ts`, `useBackendValuation.ts` | Which repository the app uses (chosen once at startup), the connection state (the last data stays on screen, with Retry), and the read hooks | §5 |
 
 ## 2 · Need X → use Y
 
@@ -77,7 +83,7 @@ contract outrank anything here.
 
 | Out | Because |
 |---|---|
-| Waterfall, OPM, DCF, WACC, IRR, note conversion, rounding | P6: a P0 open question that needs finance sign-off |
+| Waterfall, OPM, DCF, WACC, IRR, note conversion, rounding **in a screen** | P6: the backend engine owns them (illustrative until finance signs off). A screen shows the engine's `Value`s |
 | Status transition graph, publish-freezes-snapshot | `VERIFY` (domain-logic §8, §12) |
 | Real sign-in, SSO, billing, queues, third-party integrations | They are not prototype behaviour. Mock the outcome (a `Principal`, a `Job`), not the mechanism |
 | Paging | R15 |
@@ -85,9 +91,11 @@ contract outrank anything here.
 
 ## 6 · Moving to a real API later
 
-`ProductRepository` (`data/repository.ts`) is the only thing a screen loads through. A real adapter implements
-the same interface and maps failures with `kindFromStatus(status)`; screens, state handling and tests do not change.
-Keep any adapter's endpoint details in the adapter and out of the screens and docs.
+`ProductRepository` (`data/repository.ts`) is the only thing a screen loads through. The HTTP implementation talks to
+the local backend (`npm run dev:full`); the static implementation serves a generated snapshot read only (the Netlify
+demo). Both map failures with `kindFromStatus(status)`, so screens, state handling and tests do not change. A write
+quotes the revision it read; a stale one is a `conflict`. Endpoint details live in `docs/backend/README.md` and the
+adapters, not in screens.
 
 ## 7 · Tests
 
