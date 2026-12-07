@@ -54,7 +54,7 @@ export function BackendWeighting({ bv }: { bv: BackendValuation }) {
               : (
                 <EditCell
                   label={`${a.name} weight`}
-                  value={percent(a.weight) ?? ''}
+                  value={percent(a.weights[0]?.weight ?? null) ?? ''}
                   onCommit={(t) => { const f = toFraction(t); if (f !== undefined) void bv.saveApproach(a.id, { weight: f }); }}
                   error={approachIssue?.message ?? fieldError('weight')}
                   readOnly={readOnly}

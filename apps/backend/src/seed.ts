@@ -1,13 +1,17 @@
 /**
- * Seeding. Deterministic: the same rows every time, with a fixed as-of date and
- * stable ids (company slugs). M1 seeds the 200 companies and funds from the
- * product's seed file and one fully built valuation (Cohesity). Later milestones
- * add the rest of the placeholder data (docs/backend/seam-inventory.md).
+ * Seeding. Deterministic: the same rows every time, with a fixed as-of date and stable ids (company
+ * slugs). Each of the 200 companies gets financial statements, a cap table with fund ownership, documents,
+ * an audit trail and, where the record says so, daily NAV; each active company gets a valuation
+ * (seed/generate.ts). Cohesity and ABC Co are curated (seed/curated.ts). Each company's latest measurement
+ * has two financial versions and two cap table versions (seed/versions.ts).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, type Db } from './db.js';
+import { curate } from './seed/curated.js';
+import { versionRows } from './seed/versions.js';
+import { generateCompany, type CompanyRecord, type Context, type UserRow } from './seed/generate.js';
 
 /** The demo firm's stable id (matches `firm.id` in the product's fixtures). */
 export const DEMO_FIRM_ID = 'spatical';
@@ -22,47 +26,80 @@ interface SeedFile {
   /** The firm's display name. The id is the demo firm's stable id. */
   firm: string;
   funds: Array<{ id: string; name: string; vintage: number }>;
-  companies: Array<{ id: string; fundId: string; name: string; asOf: string; valuationStatus: string }>;
+  companies: CompanyRecord[];
+}
+
+const USERS: Array<UserRow & { email: string; grant: { scope: 'firm' | 'fund'; level: string } }> = [
+  { id: 'u-bayardo', name: 'Bayardo V', email: 'bayardo@spatical.com', role: 'firm-admin', grant: { scope: 'firm', level: 'admin' } },
+  { id: 'u-morgan', name: 'Morgan Lee', email: 'morgan@spatical.com', role: 'fund-admin', grant: { scope: 'firm', level: 'edit' } },
+  { id: 'u-avery', name: 'Avery Chen', email: 'avery@spatical.com', role: 'analyst', grant: { scope: 'firm', level: 'edit' } },
+  { id: 'u-sam', name: 'Sam Okafor', email: 'sam@spatical.com', role: 'analyst', grant: { scope: 'firm', level: 'edit' } },
+  { id: 'u-riley', name: 'Riley Novak', email: 'riley@auditco.com', role: 'auditor', grant: { scope: 'firm', level: 'view' } },
+  { id: 'u-jordan', name: 'Jordan Park', email: 'jordan@spatical.com', role: 'full-access-viewer', grant: { scope: 'firm', level: 'view' } },
+  { id: 'u-casey', name: 'Casey Ruiz', email: 'casey@spatical.com', role: 'export-viewer', grant: { scope: 'firm', level: 'view' } },
+  { id: 'u-taylor', name: 'Taylor Brooks', email: 'taylor@spatical.com', role: 'limited-viewer', grant: { scope: 'fund', level: 'view' } },
+];
+
+type Row = Record<string, string | number | null>;
+function insert(db: Db, table: string, rows: readonly Row[]): void {
+  if (rows.length === 0) return;
+  // Rows of one table can carry different optional fields (a common stock has no strike); use every column any row has.
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const stmt = db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+  for (const r of rows) stmt.run(...cols.map((c) => r[c] ?? null));
 }
 
 export function seed(db: Db, source: SeedFile = JSON.parse(readFileSync(COMPANIES_JSON, 'utf8')) as SeedFile): void {
   migrate(db);
+  const ctx: Context = { fundIds: source.funds.map((f) => f.id), users: USERS };
   db.exec('BEGIN');
   try {
-    const firm = { id: DEMO_FIRM_ID, name: source.firm };
-    db.prepare('INSERT INTO firms (id, name) VALUES (?, ?)').run(firm.id, firm.name);
-    const fund = db.prepare('INSERT INTO funds (id, firm_id, name, vintage) VALUES (?, ?, ?, ?)');
-    for (const f of source.funds) fund.run(f.id, firm.id, f.name, f.vintage);
-    const company = db.prepare(
-      'INSERT INTO companies (id, firm_id, fund_id, name, currency, as_of, valuation_status, record) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    );
-    for (const c of source.companies) {
-      company.run(c.id, firm.id, c.fundId, c.name, 'USD', c.asOf, c.valuationStatus, JSON.stringify(c));
+    db.prepare('INSERT INTO firms (id, name) VALUES (?, ?)').run(DEMO_FIRM_ID, source.firm);
+    insert(db, 'funds', source.funds.map((f) => ({ id: f.id, firm_id: DEMO_FIRM_ID, name: f.name, vintage: f.vintage })));
+    insert(db, 'users', USERS.map((u) => ({ id: u.id, firm_id: DEMO_FIRM_ID, name: u.name, email: u.email, role: u.role })));
+    insert(db, 'grants', USERS.map((u) => ({
+      user_id: u.id, scope_type: u.grant.scope, scope_id: u.grant.scope === 'firm' ? DEMO_FIRM_ID : (source.funds[0]?.id ?? DEMO_FIRM_ID), level: u.grant.level,
+    })));
+
+    for (const rec of source.companies) {
+      const data = curate(rec.id, generateCompany(rec, ctx));
+      insert(db, 'companies', [{
+        id: rec.id, firm_id: DEMO_FIRM_ID, fund_id: rec.fundId, name: rec.name, currency: 'USD', as_of: rec.asOf,
+        fiscal_year_end_month: data.fiscalYearEnd.month, fiscal_year_end_day: data.fiscalYearEnd.day,
+        valuation_status: rec.valuationStatus, record: JSON.stringify(rec),
+      }]);
+      const v = versionRows(rec.id, rec.asOf, data);
+      insert(db, 'measurements', [v.measurement]);
+      insert(db, 'financial_versions', v.financialVersions);
+      insert(db, 'cap_table_versions', v.capTableVersions);
+      insert(db, 'financial_periods', v.periods);
+      insert(db, 'securities', v.securities);
+      insert(db, 'fund_ownership', v.fundOwnership);
+      if (data.valuation) {
+        insert(db, 'valuations', [data.valuation.row]);
+        insert(db, 'approaches', data.valuation.approaches);
+        insert(db, 'comps', data.valuation.comps);
+        insert(db, 'scenarios', data.valuation.scenarios);
+        insert(db, 'scenario_weights', data.valuation.weights);
+      }
+      insert(db, 'documents', data.documents);
+      insert(db, 'audit_log', data.audit);
+      insert(db, 'daily_nav', data.nav);
     }
-    seedCohesityValuation(db);
+
+    // Comparable groups: one per sector, the first twelve companies A to Z.
+    const bySector = new Map<string, string[]>();
+    for (const c of [...source.companies].sort((a, b) => a.name.localeCompare(b.name))) {
+      const list = bySector.get(c.sector) ?? [];
+      if (list.length < 12) list.push(c.id);
+      bySector.set(c.sector, list);
+    }
+    const groups = [...bySector.entries()].map(([sector, ids]) => ({ id: `group-${sector.toLowerCase().replace(/[^a-z]+/g, '-')}`, name: `${sector} peers`, ids }));
+    insert(db, 'comp_groups', groups.map((g) => ({ id: g.id, name: g.name })));
+    insert(db, 'comp_group_members', groups.flatMap((g) => g.ids.map((company_id) => ({ group_id: g.id, company_id }))));
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;
   }
-}
-
-/**
- * Cohesity's valuation, chosen so the weighted equity equals the company record's
- * equity value (docs/backend/seam-inventory.md §3, hand-worked).
- */
-function seedCohesityValuation(db: Db): void {
-  const exists = db.prepare('SELECT 1 FROM companies WHERE id = ?').get('cohesity');
-  if (!exists) return;
-  db.prepare(
-    'INSERT INTO valuations (id, company_id, measurement_date, name, status, currency, debt, cash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  ).run('cohesity-val-1', 'cohesity', '2026-03-31', 'Valuation 1', 'draft', 'USD', 20_000_000, 8_000_000);
-  const approach = db.prepare(
-    'INSERT INTO approaches (id, valuation_id, type, name, weight, calibrated, enterprise_value, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  );
-  approach.run('cohesity-gpc', 'cohesity-val-1', 'gpc', 'Guideline Public Companies', 0.6, 0, 168_000_000, 0);
-  approach.run('cohesity-ma', 'cohesity-val-1', 'ma-comps', 'M&A Comps', 0.4, 0, 160_750_000, 1);
-  db.prepare('INSERT INTO scenarios (id, valuation_id, method, probability, position) VALUES (?, ?, ?, ?, ?)').run(
-    'cohesity-scn-1', 'cohesity-val-1', 'Waterfall', 1, 0,
-  );
 }

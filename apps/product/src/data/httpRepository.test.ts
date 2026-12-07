@@ -63,6 +63,52 @@ describe('http repository', () => {
     const { repo } = make((async () => json(404, {})) as typeof fetch);
     expect(await repo.valuations.summary('x')).toMatchObject({ ok: false, problem: { kind: 'not-found' } });
   });
+  it('asks for each company and firm read at its own address, with the requested equity value if any', async () => {
+    const f = vi.fn(async () => json(200, {}));
+    const { repo } = make(f as unknown as typeof fetch);
+    await repo.company.financials('a b'); await repo.company.capTable('a'); await repo.company.waterfall('a'); await repo.company.waterfall('a', 5);
+    await repo.company.documents('a'); await repo.company.auditLog('a'); await repo.company.dailyNav('a');
+    await repo.firm.auditLog(); await repo.firm.users(); await repo.firm.compGroups(); await repo.valuations.approach('v', 'x');
+    expect(f.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+      '/api/companies/a%20b/financials', '/api/companies/a/cap-table', '/api/companies/a/waterfall', '/api/companies/a/waterfall?equity=5',
+      '/api/companies/a/documents', '/api/companies/a/audit-log', '/api/companies/a/daily-nav',
+      '/api/audit-log', '/api/users', '/api/comp-groups', '/api/valuations/v/approaches/x',
+    ]);
+  });
+  it('reads in a context: the measurement and versions go in the query, only the ones given', async () => {
+    const f = vi.fn(async () => json(200, {}));
+    const { repo } = make(f as unknown as typeof fetch);
+    await repo.company.capTable('a', { capTable: 'ct-secondary' });
+    await repo.company.capTable('a', { measurement: '2026-03-31', capTable: 'ct-3' });
+    await repo.company.financials('a', { financial: 'fin-downside' });
+    await repo.company.waterfall('a', 5, { capTable: 'ct-secondary' });
+    await repo.versions.list('a'); await repo.versions.list('a', '2026-03-31');
+    expect(f.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+      '/api/companies/a/cap-table?capTable=ct-secondary', '/api/companies/a/cap-table?measurement=2026-03-31&capTable=ct-3',
+      '/api/companies/a/financials?financial=fin-downside', '/api/companies/a/waterfall?equity=5&capTable=ct-secondary',
+      '/api/companies/a/versions', '/api/companies/a/versions?measurement=2026-03-31',
+    ]);
+  });
+  it('saves whole documents with PUT and clones with POST, sending the body as JSON', async () => {
+    const f = vi.fn(async () => json(200, { version: { revision: 2 } }));
+    const { repo } = make(f as unknown as typeof fetch);
+    await repo.capTables.saveSecurities('a b', 'ct-primary', { revision: 1, securities: [{ name: 'X', type: 'common' }] });
+    await repo.capTables.saveOwnership('a', 'ct 2', { revision: 3, positions: [] });
+    await repo.versions.clone('a', { kind: 'capTable', fromKey: 'ct-primary', name: 'What-if' });
+    const calls = f.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map((c) => [c[0], c[1].method])).toEqual([
+      ['/api/companies/a%20b/cap-tables/ct-primary/securities', 'PUT'],
+      ['/api/companies/a/cap-tables/ct%202/ownership', 'PUT'],
+      ['/api/companies/a/versions', 'POST'],
+    ]);
+    expect(JSON.parse(calls[0]![1].body as string)).toEqual({ revision: 1, securities: [{ name: 'X', type: 'common' }] });
+    expect(calls[0]![1].headers).toMatchObject({ 'content-type': 'application/json', 'x-principal': 'auditor' });
+  });
+  it('a conflict from the server reaches the caller as a conflict (never a success)', async () => {
+    const problem = { kind: 'conflict', message: 'The cap table changed since you opened it.', retryable: false };
+    const { repo } = make((async () => json(409, { problem })) as typeof fetch);
+    expect(await repo.capTables.saveSecurities('a', 'ct-primary', { revision: 1, securities: [] })).toEqual({ ok: false, problem });
+  });
   it('sends writes as JSON PATCH', async () => {
     const f = vi.fn(async () => json(200, { valuation: { id: 'v' } }));
     const { repo } = make(f as unknown as typeof fetch);

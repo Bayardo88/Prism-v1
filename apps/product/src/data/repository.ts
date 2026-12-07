@@ -18,7 +18,9 @@
  */
 import {
   can, fail, ok, visibleTo,
-  type ApproachPatch, type Principal, type Result, type ScenarioPatch, type Target, type ValuationSummaryDto,
+  type ApproachDetailDto, type ApproachPatch, type AuditEntryDto, type CapTableDto, type CloneVersionBody, type CloneVersionDto, type CompGroupDto,
+  type DocumentDto, type FinancialsDto, type NavPointDto, type Principal, type Result, type SavePositionsBody, type SaveSecuritiesBody,
+  type ScenarioPatch, type Target, type UserDto, type ValuationSummaryDto, type VersionContext, type VersionsDto, type WaterfallDto,
 } from '../../../core/build/index.js';
 import { db as seedDb, type CompanyRecord, type FundRecord } from './db.js';
 
@@ -44,8 +46,41 @@ export interface ProductRepository {
    */
   valuations: {
     summary(companyId: string): Promise<Result<ValuationSummaryDto>>;
+    approach(valuationId: string, approachId: string): Promise<Result<ApproachDetailDto>>;
     updateApproach(valuationId: string, approachId: string, patch: ApproachPatch): Promise<Result<ValuationSummaryDto>>;
     updateScenario(valuationId: string, scenarioId: string, patch: ScenarioPatch): Promise<Result<ValuationSummaryDto>>;
+  };
+  /**
+   * Per-company data derived by the backend engine. Every figure is a `Value`. A company the backend has no data
+   * for is `not-found`; the memory repository has none of it.
+   */
+  company: {
+    /** `ctx` names the measurement and versions; without it, the latest measurement and each first version. */
+    financials(companyId: string, ctx?: VersionContext): Promise<Result<FinancialsDto>>;
+    capTable(companyId: string, ctx?: VersionContext): Promise<Result<CapTableDto>>;
+    /** At the valuation's weighted equity, or at `equity` where the backend can compute it (the read-only demo cannot). */
+    waterfall(companyId: string, equity?: number, ctx?: VersionContext): Promise<Result<WaterfallDto>>;
+    documents(companyId: string): Promise<Result<DocumentDto[]>>;
+    auditLog(companyId: string): Promise<Result<AuditEntryDto[]>>;
+    dailyNav(companyId: string): Promise<Result<NavPointDto[]>>;
+  };
+  /** The measurement and each kind of version a company has, and Save as New Version. */
+  versions: {
+    list(companyId: string, measurement?: string): Promise<Result<VersionsDto>>;
+    clone(companyId: string, body: CloneVersionBody): Promise<Result<CloneVersionDto>>;
+  };
+  /**
+   * Whole-document saves. Each quotes the `revision` it read; a stale one is a `conflict` and changes nothing. The answer
+   * is the recomputed cap table. The memory repository and the read-only demo refuse them.
+   */
+  capTables: {
+    saveSecurities(companyId: string, key: string, body: SaveSecuritiesBody): Promise<Result<CapTableDto>>;
+    saveOwnership(companyId: string, key: string, body: SavePositionsBody): Promise<Result<CapTableDto>>;
+  };
+  firm: {
+    auditLog(): Promise<Result<AuditEntryDto[]>>;
+    users(): Promise<Result<UserDto[]>>;
+    compGroups(): Promise<Result<CompGroupDto[]>>;
   };
 }
 
@@ -64,6 +99,11 @@ export interface MemoryRepositoryOptions {
 }
 
 const wait = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/** The in-memory repository has none of the backend's derived data. */
+const absentFromMemory = async (): Promise<Result<never>> => fail('not-found', 'The in-memory data has none of the backend\'s derived data.');
+
+const refuseWrite = async (): Promise<Result<never>> => fail('forbidden', 'Editing needs the backend. Start it with: npm run dev:full');
 
 export function createMemoryRepository(opts: MemoryRepositoryOptions): ProductRepository {
   const { firmId, principal, delayMs = 0, source = seedDb } = opts;
@@ -100,11 +140,16 @@ export function createMemoryRepository(opts: MemoryRepositoryOptions): ProductRe
         return ok(c);
       },
     },
+    company: {
+      financials: absentFromMemory, capTable: absentFromMemory, waterfall: absentFromMemory,
+      documents: absentFromMemory, auditLog: absentFromMemory, dailyNav: absentFromMemory,
+    },
+    firm: { auditLog: absentFromMemory, users: absentFromMemory, compGroups: absentFromMemory },
+    versions: { list: absentFromMemory, clone: refuseWrite },
+    capTables: { saveSecurities: refuseWrite, saveOwnership: refuseWrite },
     valuations: {
-      async summary() {
-        await wait(delayMs);
-        return fail('not-found', 'The in-memory data has no backend valuations.');
-      },
+      summary: absentFromMemory,
+      approach: absentFromMemory,
       async updateApproach() {
         return fail('forbidden', 'Editing needs the backend. Start it with: npm run dev:full');
       },

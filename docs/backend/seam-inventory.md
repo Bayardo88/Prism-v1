@@ -93,3 +93,32 @@ A valid empty state or an N/A row is allowed where this matrix says so; anything
 | A9 | pass | Browser, local static server with no API, and the Netlify draft |
 | A10 | pass | Browser: backend stopped at load gives the "built-in sample data" banner; Retry restores the data; backend stopped after load keeps the last figures, shows the banner, and a failed edit does not appear to save |
 | A11 | pass | Browser: ABC Co Valuations Summary unchanged |
+
+## 6 · M2 results
+
+| Check | Result |
+|---|---|
+| All 200 companies seeded with statements (no blank cell), the recorded number of securities, fund ownership matching the record, documents, audit trail | pass (seed invariants) |
+| Weighted equity of each of the 185 valuations equals its record's equity value (the record is the independent oracle) | pass, within 1e-6 |
+| Waterfall payouts add up to the equity value for every active company | pass |
+| Ownership adds up (current and FD) for every company | pass |
+| Approach weights are per scenario | pass; the weighting panel still shows and edits one weight per approach (the first scenario's, applied to all) until M3 |
+| ABC Co keeps its frame (no valuation) | pass |
+| Browser: a generated company (Captable) shows a populated Summary from the backend (DCF + GPC, two scenarios) | pass |
+
+## 7 · M4a results (the write model, infrastructure only)
+
+| Check | Result |
+|---|---|
+| Every company has one measurement, two financial versions, two cap table versions, each cap table paired with an ownership | pass (200 companies) |
+| Downside actuals equal Primary, its forecast income lines are 80%; Secondary adds exactly a 10% pool and the same positions | pass |
+| BUG-07 analog: switching version returns that version's data and names it | pass |
+| BUG-04 analog: saving Secondary (securities or ownership) does not touch Primary; Primary's revision does not move | pass |
+| A save persists, recomputes (ownership still totals 100%; the diluted total moves by exactly the new shares), and bumps the revision by exactly one | pass |
+| A stale revision is a conflict and changes nothing; the fresh one saves | pass |
+| Each validation rule reports its own field, together; a failed save leaves no partial change | pass |
+| View-only roles are refused (403); a hidden company reads as not found | pass |
+| Every write leaves an audit row naming the user, action and version | pass |
+| P4: a cloned cap table, financial version or valuation is independent of its source; a cloned valuation starts as a draft | pass |
+| `useEditor` with `onSave`: saved only on acknowledgement, server reasons listed, conflict flagged, retry after an outage without editing | pass (8 hook tests) |
+| Screens saving through the backend | not yet (M4b); the Cap Table still saves to the browser |
