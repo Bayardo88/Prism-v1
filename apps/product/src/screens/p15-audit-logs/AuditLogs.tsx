@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Button, ButtonIcon, Cell, Chip, ColumnHeader, DataGrid, FilterBar, FloatingLabelInput, FloatingLabelSelect, Icon,
-  Modal, Row, RowHeader, Select, Text, icons, space,
+  Modal, Row, RowHeader, Text, icons, space,
 } from '@scalar/design-system';
 import { PageHeader } from '../../shell/PageHeader.js';
 import { formatDateTime, parseUsDate } from '../../domain/index.js';
@@ -102,52 +102,53 @@ export function AuditLogs(_: ScreenProps) {
     >
       <PageHeader title="Audit Logs" />
       <main style={{ ...scrollBody, padding: space.l, display: 'flex', flexDirection: 'column', gap: space.m }}>
-        <FilterBar
-          label="Filter By"
-          action={
-            <>
+        <FilterBar label="Filter By">
+          {/* Two rows on a four-column grid: what to look for, then when and what. The buttons close the second row. */}
+          <div style={{ flex: '1 1 100%', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: `${space.m} ${space.s}`, alignItems: 'start' }}>
+            <div style={{ gridColumn: 'span 2' }}>
+              <FloatingLabelInput
+                label="Search user, company or object"
+                value={draft.q}
+                onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
+              />
+            </div>
+            <FloatingLabelSelect label="Business unit" defaultValue="">
+              <option value="">All business units</option>
+              <option>{firm.name}</option>
+            </FloatingLabelSelect>
+            <FloatingLabelSelect label="Product" value={draft.product} onChange={(e) => setDraft({ ...draft, product: e.target.value })}>
+              {Object.keys(PRODUCT_FEATURES).map((p) => <option key={p}>{p}</option>)}
+            </FloatingLabelSelect>
+            <FloatingLabelInput
+              label="Start date"
+              inputMode="numeric"
+              value={draft.start}
+              onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+              state={tried && startError ? 'error' : 'default'}
+              helperText={tried && startError ? startError : 'MM/DD/YYYY'}
+            />
+            <FloatingLabelInput
+              label="End date"
+              inputMode="numeric"
+              value={draft.end}
+              onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+              state={tried && endError ? 'error' : 'default'}
+              helperText={tried && endError ? endError : 'MM/DD/YYYY'}
+            />
+            <FloatingLabelSelect label="Action" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })}>
+              <option value="">All actions</option>
+              <option>CREATE</option>
+              <option>UPDATE</option>
+              <option>DELETE</option>
+            </FloatingLabelSelect>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: space.s }}>
               <Button variant="tertiary" onClick={reset}>Clear</Button>
               <Button variant="primary" leadingIcon={<Icon size="s" tone="inherit"><icons.Refresh /></Icon>} onClick={apply}>
                 Apply filters
               </Button>
-            </>
-          }
-        >
-          <FloatingLabelInput
-            label="Search user, company or object"
-            value={draft.q}
-            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
-            onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
-          />
-          <Select aria-label="Business unit" defaultValue="">
-            <option value="" disabled>Select a business unit</option>
-            <option>{firm.name}</option>
-          </Select>
-          <FloatingLabelInput
-            label="Start date"
-            inputMode="numeric"
-            value={draft.start}
-            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-            state={tried && startError ? 'error' : 'default'}
-            helperText={tried && startError ? startError : 'MM/DD/YYYY'}
-          />
-          <FloatingLabelInput
-            label="End date"
-            inputMode="numeric"
-            value={draft.end}
-            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-            state={tried && endError ? 'error' : 'default'}
-            helperText={tried && endError ? endError : 'MM/DD/YYYY'}
-          />
-          <FloatingLabelSelect label="Product" value={draft.product} onChange={(e) => setDraft({ ...draft, product: e.target.value })}>
-            {Object.keys(PRODUCT_FEATURES).map((p) => <option key={p}>{p}</option>)}
-          </FloatingLabelSelect>
-          <FloatingLabelSelect label="Action" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })}>
-            <option value="">All actions</option>
-            <option>CREATE</option>
-            <option>UPDATE</option>
-            <option>DELETE</option>
-          </FloatingLabelSelect>
+            </div>
+          </div>
         </FilterBar>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
