@@ -114,6 +114,11 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
   const self = useRef<HTMLDivElement>(null);
   // A `Row` / `ColumnHeader` with `pending` gets a brand-blue focus ring (Data Entry Style: a row or column the user must still fill in).
   const rings = useFocusRings(self, head, children);
+  // A sortable numeric column keeps the sort icon's width empty in its body cells, so figures end where the header text ends.
+  const sortPad = flatten(head).some((el) => {
+    const p = el.props as { numeric?: boolean; onSortChange?: unknown };
+    return Boolean(p.numeric && p.onSortChange);
+  });
   const gridStyle = {
     ...(tracks.length ? { gridTemplateColumns: tracks.join(' ') } : null),
     ...(maxHeight ? { maxHeight, overflowY: 'auto' as const } : null),
@@ -127,7 +132,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
       tabIndex={maxHeight ? 0 : undefined}
       {...rest}
       role="table"
-      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', reading && 'scalar-grid--reading', className)}
+      className={cx('scalar-grid', maxHeight && 'scalar-grid--bounded', entry && 'scalar-grid--entry', reading && 'scalar-grid--reading', sortPad && 'scalar-grid--sort-pad', className)}
       style={gridStyle}
     >
       {groupHead && (

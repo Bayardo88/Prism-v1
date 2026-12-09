@@ -4128,3 +4128,32 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-cell--missing { position: relative; background: var(--color-bg-brand-subtle); }
 .scalar-cell--missing::after { content: ''; position: absolute; inset: 2px; border: 1px dashed var(--color-stroke-brand); border-radius: var(--radius-xs); pointer-events: none; }
 .scalar-cell--missing > .scalar-incell:not(.scalar-incell--open, .scalar-incell--error, :hover) { background-color: transparent; }
+
+/* Sort icon: only on hover, keyboard focus, or the sorted column (the width stays reserved so labels never shift). */
+.scalar-column-header__sort-icon { transition: opacity var(--duration-fast) var(--easing-standard); }
+.scalar-column-header__sort-icon--idle { opacity: 0; }
+.scalar-column-header--sortable:hover .scalar-column-header__sort-icon--idle,
+.scalar-column-header__sort-button:focus-visible .scalar-column-header__sort-icon--idle { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .scalar-column-header__sort-icon { transition: none; } }
+
+/* Right-aligned numeric headers in Reading Data Style end at the same edge as their figures. */
+.scalar-grid--reading .scalar-grid__head > .scalar-column-header--numeric { justify-content: flex-end; text-align: right; }
+/* A grid with sortable numeric columns leaves the sort icon's width empty in every numeric column's body cells and header. */
+.scalar-grid--sort-pad .scalar-row > :is(.scalar-value-cell, .scalar-cell--numeric),
+.scalar-grid--sort-pad .scalar-grid__head > .scalar-column-header--numeric:not(.scalar-column-header--sortable) {
+  padding-right: calc(var(--space-s) + var(--space-xs) + var(--size-icon-xs));
+}
+
+/* Column-group tags follow their rule colour in Data Entry Style: LTM brown, NTM green; Projections stays blue and bold. */
+.scalar-grid--entry .scalar-column-header--mark-warning .scalar-column-header__tag { background: var(--color-chart-series-6); }
+.scalar-grid--entry .scalar-column-header--mark-positive .scalar-column-header__tag { background: var(--color-stroke-positive); }
+.scalar-grid--entry .scalar-column-header__tag { font-weight: var(--font-weight-semi-bold); }
+
+/* Inline editing keeps the cell's right alignment and the focus outline traces the whole cell. */
+.scalar-grid--entry .scalar-value-cell:has(.scalar-inline-edit) { padding: 0; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit { flex: 1 1 auto; align-self: stretch; justify-content: flex-end; text-align: right; padding: 0 var(--space-s); border-radius: 0; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit--editing { outline-offset: -2px; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit { width: 100%; box-sizing: border-box; min-width: 0; }
+.scalar-grid--entry .scalar-value-cell .scalar-inline-edit__pencil { display: none; }
+.scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit--placeholder { color: var(--color-text-link); }
+.scalar-toolbar-filter-dot { position: absolute; top: var(--space-2xs); right: var(--space-2xs); width: var(--space-s); height: var(--space-s); border-radius: var(--radius-full); background: var(--color-bg-brand); }
