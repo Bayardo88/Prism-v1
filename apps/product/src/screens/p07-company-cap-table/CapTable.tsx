@@ -207,7 +207,7 @@ export function CapTable({ state, params }: ScreenProps) {
             (s) => v('total', lp(s) ? amt(lp(s)) : undefined), v('total', amt(totalLp)))}
         </DataGrid>
 
-        <DataGrid entry data-icon-space label={`${firm.name} holdings`} columns={columns} style={{ width, overflow: 'visible' }}>
+        <DataGrid entry label={`${firm.name} holdings`} columns={columns} style={{ width, overflow: 'visible' }}>
           {row(`${firm.name} Ownership %`, 'line-item', (s) => v('calculated', share(s.firmShares)), v('calculated', share(firmShares)), { expandable: true })}
           {row(`${firm.name} Shares`, 'line-item',
             (s) => v('calculated', num.format(s.firmShares)), v('calculated', num.format(firmShares)), { expandable: true })}
