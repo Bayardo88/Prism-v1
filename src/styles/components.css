@@ -4151,5 +4151,5 @@ button.scalar-step-assign__step:focus-visible { outline: 2px solid var(--color-s
 .scalar-grid--entry .scalar-value-cell--editable .scalar-inline-edit--placeholder { color: var(--color-text-link); }
 .scalar-toolbar-filter-dot { position: absolute; top: var(--space-2xs); right: var(--space-2xs); width: var(--space-s); height: var(--space-s); border-radius: var(--radius-full); background: var(--color-bg-brand); }
 /* A sheet with in-cell controls: every figure leaves the control icon's width empty, so values end with the date text. */
-.scalar-grid--entry:has(.scalar-incell) .scalar-row > .scalar-value-cell,
-.scalar-grid--entry:has(.scalar-incell) .scalar-grid__head > .scalar-column-header--numeric { padding-right: calc(var(--space-s) + var(--space-xs) + var(--size-icon-s)); }
+.scalar-grid--entry:is(:has(.scalar-incell), [data-icon-space]) .scalar-row > .scalar-value-cell,
+.scalar-grid--entry:is(:has(.scalar-incell), [data-icon-space]) .scalar-grid__head > .scalar-column-header--numeric { padding-right: calc(var(--space-s) + var(--space-xs) + var(--size-icon-s)); }
